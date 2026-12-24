@@ -166,3 +166,93 @@ test('approved agent attribution, withdrawals and once-only payouts', () => {
   assert.throws(() => payout(id, true))
   assert.equal(balance().withdrawable, 0)
 })
+import {
+  review,
+  outlets,
+  requestStock,
+  transfers,
+  routeStock,
+  newStaff,
+  lead,
+  leads,
+} from '../src/features/partners/network.ts'
+import {
+  open,
+  hold,
+  basket,
+  held,
+  close,
+  charge,
+  drawer,
+  cashMovement,
+  refund,
+  shifts,
+} from '../src/features/pos/register.ts'
+test('outlet onboarding, stock transfer, terminal controls, split payment, return and shift reconciliation', () => {
+  login('partner')
+  const ref = activeUser().ref
+  shop('data', { kind: 'applications', revision: 0, value: [{ role: 1, city: 0 }] })
+  assert.throws(() => requestStock('HQ', 0, 5))
+  review(ref, 0, 'Approved')
+  const outlet = outlets()[0].id
+  newStaff(outlet, 'Clerk')
+  requestStock(outlet, 0, 5)
+  const id = transfers()[0].id
+  routeStock(id, 'Quoted', 2000)
+  login('other')
+  assert.throws(() => routeStock(id, 'Accepted'))
+  login('partner')
+  routeStock(id, 'Accepted')
+  routeStock(id, 'Sent')
+  assert.equal(balances(2)[0], 35)
+  assert.equal(balances(2, outlet)[0], 0)
+  routeStock(id, 'Received')
+  assert.throws(() => routeStock(id, 'Received'))
+  assert.equal(balances(2, outlet)[0], 5)
+  assert.throws(() => open(outlet, 'T1', 'Stranger', 100))
+  const shift = open(outlet, 'T1', 'Clerk', 100)
+  assert.throws(() => open(outlet, 'T1', 'Clerk', 200))
+  save('basket.' + shift, { 0: 2 })
+  hold(shift)
+  assert.equal(held(shift).length, 1)
+  assert.deepEqual(basket(shift), {})
+  assert.throws(() => close(shift, 100))
+  hold(shift, 0)
+  const tender = { method: 'Split', customer: '', discount: 0, points: 0, cash: 700, electronic: 250 }
+  assert.throws(() => charge(shift, tender))
+  const bill = charge(shift, { ...tender, cash: 800 })
+  assert.equal(drawer(shifts()[0]), 850)
+  assert.equal(balances(2, outlet)[0], 3)
+  assert.equal(balances(2)[0], 35)
+  assert.throws(() => charge(shift, tender))
+  refund(shift, bill.id, 'Test return')
+  assert.throws(() => refund(shift, bill.id, 'Repeat'))
+  assert.equal(balances(2, outlet)[0], 5)
+  cashMovement(shift, -25, 'Test cash out')
+  assert.equal(drawer(shifts()[0]), 75)
+  close(shift, 75)
+  assert.throws(() => cashMovement(shift, 5, 'Closed'))
+  review(ref, 0, 'Suspended')
+  assert.throws(() => open(outlet, 'T1', 'Clerk', 0))
+})
+test('trade minimum and owner-scoped leads require approval', () => {
+  login('trade')
+  const ref = activeUser().ref
+  shop('data', {
+    kind: 'applications',
+    revision: 0,
+    value: [
+      { role: 2, city: 1 },
+      { role: 0, city: 1 },
+    ],
+  })
+  review(ref, 0, 'Approved')
+  assert.throws(() => requestStock('Trade', 0, 9))
+  requestStock('Trade', 0, 10)
+  assert.throws(() => lead('', 'Sample', '2030-01-01', 'New', 'Call'))
+  review(ref, 1, 'Approved')
+  lead('', 'Sample', '2030-01-01', 'New', 'Call')
+  assert.equal(leads(ref).length, 1)
+  login('other')
+  assert.equal(leads(activeUser().ref).length, 0)
+})

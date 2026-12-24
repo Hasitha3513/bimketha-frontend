@@ -19,7 +19,8 @@ import {
 } from 'lucide-react'
 import { Inventory } from '../inventory/Inventory'
 import { Orders, stages, webOrders } from '../orders/Orders'
-import { Customers, Applications } from '../customers/Customers'
+import { Network } from '../partners/Network'
+import { Customers } from '../customers/Customers'
 import { Terminal } from '../pos/Terminal'
 import { Packaging } from '../packaging/Packaging'
 import { Reports } from '../finance/Reports'
@@ -40,7 +41,7 @@ const pages = [
   ['pos', 'Point of sale', Store, Terminal],
   ['warehouse', 'Procurement', Truck, Warehouse],
   ['packaging', 'Packaging', Package, Packaging],
-  ['applications', 'Applications', Truck, Applications],
+  ['applications', 'Partners', Truck, Network],
   ['reports', 'Reports', Receipt, Reports],
   ['records', 'Workspaces', Layers, Workspace],
 ] as const

@@ -139,3 +139,13 @@ html:not([lang=en]) #panel:is(.aAccount,.cuPage,.ccBox) .dhead h3{font:700 clamp
 body:not(.siteQuiet) #panel .cuHomeBody,body:not(.siteQuiet) #panel .cuBody{animation:cuIn .22s ease-out}
 @keyframes cuIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){body:not(.siteQuiet) #panel .cuHomeBody,body:not(.siteQuiet) #panel .cuBody{animation:none}}
+.partnerHub{padding:16px 22px;display:grid;gap:12px;overflow-wrap:anywhere}
+.partnerHub .line,.partnerHub .metrics,.partnerHub .actions{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.partnerHub .panel,.partnerHub .metrics{border:1px solid var(--line);padding:16px;border-radius:18px;min-width:0}
+.partnerHub button:not(.primary),.partnerHub .tag{padding:8px 16px;border:1px solid var(--line);border-radius:24px;font-size:14px}
+.partnerHub summary{cursor:pointer;font-weight:600}
+.partnerHub input,.partnerHub select,.partnerHub .primary{margin:8px 0;width:100%}
+.partnerHub .metrics strong{font-size:24px;display:block}
+.partnerHub form label{display:block;margin-top:10px}
+.partnerHub .notice,.partnerHub [role=alert]{margin:8px 0;font-weight:600}
+.partnerHub section,.partnerHub>*{min-width:0}

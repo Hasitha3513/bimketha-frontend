@@ -7,6 +7,8 @@ import { Hero, type HeroProps } from '../home/Hero'
 import { SignIn, type LoginProps } from '../account/SignIn'
 
 import { Checkout, type CheckoutProps } from '../cart/Checkout'
+import { Partner } from '../partners/Network'
+import { subscribe } from '../../shared/storage'
 const roots = new WeakMap<Element, Root>()
 function mount(target: Element, view: ReactNode) {
   let root = roots.get(target)
@@ -17,6 +19,24 @@ function mount(target: Element, view: ReactNode) {
   flushSync(() => root.render(view))
 }
 const views = {
+  partner(apply: (n: number) => void, qr: (text: string) => string) {
+    const el = document.getElementById('partnerView')!
+    const render = () => mount(el, <Partner apply={apply} qr={qr} />)
+    render()
+    const off = subscribe(() =>
+      queueMicrotask(() => {
+        if (el.isConnected) render()
+      }),
+    )
+    const obs = new MutationObserver(() => {
+      if (!el.isConnected) {
+        off()
+        obs.disconnect()
+        roots.get(el)?.unmount()
+      }
+    })
+    obs.observe(document.getElementById('panel')!, { childList: true })
+  },
   checkout(props: CheckoutProps) {
     mount(document.getElementById('checkoutView')!, <Checkout {...props} />)
   },

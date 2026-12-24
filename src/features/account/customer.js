@@ -76,6 +76,7 @@ const Customer=(()=>{
    row('award',L.rewards,go('rewards'),deals?deals+' '+T('live','සක්‍රියයි','நடப்பில்'):''),
    c.kitchen||hasGift()?row('saved',c.kitchen&&hasGift()?L.collection:c.kitchen?L.recipes:L.gifts,go('collection'),howMany(recipes+gifts)):'',
    c.plans?row('plans',tr(ClubData.labels.plans),"Customer.related(()=>Club.open('plans'))"):'',
+   isPreview||site.showPartners===false?'':row('discover',T('Partner workspace','හවුල්කරු පිටුව','கூட்டாளர் பகுதி'),'partnerWorkspace()'),
    isPreview?'':row('shield',L.security,"Account.open('security')"),
    row('tune',L.preferences,go('preferences'),names[lang])
   ]

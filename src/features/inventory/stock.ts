@@ -8,25 +8,34 @@ export interface Movement {
   at: number
   note: string
   units: Record<string, number>
+  outlet?: string
+  shift?: string
+  customer?: string
+  method?: string
+  electronic?: number
+  discount?: number
+  points?: number
+  reversed?: string
   sale?: number
   paid?: number
   prices?: Record<string, number>
   batch?: { source: string; output: string; weight: number; loss: number; size: number }
 }
 export const journal = () => read<Movement[]>('journal', [])
-export function balances(length: number) {
+export function balances(length: number, outlet = 'HQ') {
   // Opening quantity is a fixture. A rejected web order releases its reservation.
-  const qty = Array<number>(length).fill(40)
+  const qty = Array<number>(length).fill(outlet === 'HQ' ? 40 : 0)
   function apply(items: Record<string, number>, factor: number) {
     for (const [id, n] of Object.entries(items)) if (+id < length) qty[+id] += n * factor
   }
-  for (const item of journal()) apply(item.units, 1)
+  for (const item of journal()) if ((item.outlet || 'HQ') === outlet) apply(item.units, 1)
+  if (outlet !== 'HQ') return qty
   for (const user of customers())
     for (const order of orders(user)) if (order.stage !== 4 && !order.claim?.restock) apply(order.items, -1)
   return qty
 }
 export function record(length: number, value: Omit<Movement, 'id' | 'at'>) {
-  const balance = balances(length)
+  const balance = balances(length, value.outlet)
   if (!value.note.trim() || !Object.keys(value.units).length)
     throw Error('A reason and a product are required.')
   for (const [id, delta] of Object.entries(value.units)) {
@@ -87,8 +96,8 @@ export function saleable(content: Content, index: number) {
     (!lot?.expiry || lot.expiry >= today)
   )
 }
-export function availableUnits(content: Content) {
-  return balances(content.products.length).map((qty, i) => (saleable(content, i) ? qty : 0))
+export function availableUnits(content: Content, outlet = 'HQ') {
+  return balances(content.products.length, outlet).map((qty, i) => (saleable(content, i) ? qty : 0))
 }
 export function sell(content: Content, items: Record<string, number>, paid: number) {
   const prices: Record<string, number> = {},

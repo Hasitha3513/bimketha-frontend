@@ -1,42 +1,310 @@
-import {useState} from 'react'
-import { read, save } from '../../shared/storage'
-import {availableUnits,journal,sell} from '../inventory/stock'
-import {money,photo,useSearch} from '../admin/ui'
-export function Terminal(){
- const content=window.BimContent,items=content.products,stock=availableUnits(content)
- const shift=read('shift',0),held=read<Record<string,number>|null>('held',null)
- const {input,matches}=useSearch('Search name or batch')
- const [cart,update]=useState<Record<string,number>>(()=>read('terminal',{})),[cash,set]=useState(''),[message,notify]=useState('')
- const rows=Object.entries(cart),last=journal().find(t=>t.sale)
- const total=rows.reduce((t,[key,n])=>t+n*(items[+key]?.price||0),0)
- function replace(next:Record<string,number>){update(next);save('terminal',next)}
- function change(i:number,n:number){
-   if(n>stock[i]&&n>(cart[i]||0)){notify('Insufficient stock.');return}
-   const next={...cart};if(n<1)delete next[i];else next[i]=n
-   notify('');replace(next)
- }
- function charge(){
-   try{const entry=sell(content,cart,+cash);replace({});set('');notify('Receipt '+entry.id+' · Change '+money(+cash-total))}
-   catch(e){notify(String(e))}
- }
- return <>
-   <div className="tools">{input}<button disabled={!!shift&&!!(rows.length||held)} onClick={()=>save('shift',shift?0:Date.now())}>{shift?'Close shift':'Open shift'}</button>
-   <span className="tag">{shift?'Shift open':'Shift closed'}</span></div>
-   <div className="split"><div className="tiles">{items.map((p,i)=>p.hidden||!matches(p.name.join(' ')+(content.club.lots[i]?.code||''))?null:
-    <button key={i} disabled={!shift||stock[i]<=0||content.club.lots[i]?.status==='hold'} onClick={()=>change(i,(cart[i]||0)+1)}>
-    <img src={photo(p.img)} alt=""/>{p.name[0]}<small>{money(p.price)} · {stock[i]} in stock</small></button>)}</div>
-   <div><section className="panel"><h2>Counter sale</h2><p className="muted">Catalog prices · simulated cash</p>
-   {rows.map(([key,n])=><div className="line" key={key}>{items[+key]?.name[0]||'Unavailable product'}
-     <div className="actions"><button onClick={()=>change(+key,n-1)}>−</button>{n}<button onClick={()=>change(+key,n+1)}>+</button></div></div>)}
-   <div className="line"><b>Total</b><b>{money(total)}</b></div>
-   <label>Cash received<input type="number" min={0} value={cash} onChange={e=>set(e.target.value)}/></label>
-   <div className="actions">
-    <button disabled={!shift||!rows.length} onClick={()=>replace({})}>Clear</button>
-    <button disabled={!shift||(held?!!rows.length:!rows.length)} onClick={()=>{save('held',held?null:cart);replace(held||{})}}>{held?'Resume bill':'Hold'}</button>
-    <button className="primary" disabled={!shift||!rows.length||+cash<total} onClick={charge}>Complete sale</button>
-   </div><p role="status">{message}</p></section>
-   {last&&<article className="panel receipt"><h2>Receipt · {last.id}</h2>
-     {Object.entries(last.units).map(([i,n])=><p key={i}>{items[+i]?.name[0]||'SKU '+(+i+1)} × {-n} · {money(-n*(last.prices?.[i]||0))}</p>)}
-     <b>{money(last.sale!)}</b><p>Cash {money(last.paid!)} · Change {money(last.paid!-last.sale!)}</p><button onClick={()=>print()}>Print receipt</button></article>}</div></div>
- </>
+import { useState } from 'react'
+import { save } from '../../shared/storage'
+import { customers } from '../account/profiles'
+import { balance } from '../orders/fulfillment'
+import { outlets } from '../partners/network'
+import { availableUnits, journal } from '../inventory/stock'
+import { money, photo, useSearch, Grid } from '../admin/ui'
+import { EditorForm, choices, useNotice, Tabs } from '../admin/controls'
+import {
+  activeShift,
+  shifts,
+  open,
+  close,
+  charge,
+  drawer,
+  refund,
+  cashMovement,
+  hold,
+  held,
+  basket,
+  receipts,
+} from './register'
+
+export function Terminal() {
+  const [location, locate] = useState('HQ'),
+    [device, pick] = useState('T1')
+  const options = outlets().filter((o) => o.active)
+  const branch = options.find((x) => x.id === location)
+  const shift = activeShift(location, device)
+  return (
+    <>
+      <div className="tools">
+        <select aria-label="Outlet" value={location} onChange={(e) => locate(e.target.value)}>
+          <option value="HQ">Head office</option>
+          {options.map((x) => (
+            <option key={x.id} value={x.id}>
+              {x.name}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Terminal" value={device} onChange={(e) => pick(e.target.value)}>
+          {['T1', 'T2', 'Mobile'].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        <span className="tag">{shift ? shift.cashier + ' · ' + shift.id : 'Shift closed'}</span>
+      </div>
+      {shift ? (
+        <Tabs
+          key={shift.id}
+          items={{
+            Billing: <Billing id={shift.id} outlet={location} />,
+            Drawer: (
+              <>
+                <div className="line">
+                  <h2>Expected cash · {money(drawer(shift))}</h2>
+                  <button onClick={() => print()}>Print</button>
+                </div>
+                <EditorForm
+                  title="Cash movement"
+                  fields={[
+                    ['value', 'Cash in (+) or out (−)', 'integer'],
+                    ['reason', 'Reason'],
+                  ]}
+                  submit={(v) => cashMovement(shift.id, +v.value, v.reason)}
+                />
+                <EditorForm
+                  title="Close this shift"
+                  fields={[['counted', 'Counted cash', 'zero']]}
+                  label="Close shift"
+                  submit={(v) => close(shift.id, +v.counted)}
+                />
+              </>
+            ),
+            Returns: (
+              <EditorForm
+                title="Reverse a receipt and return stock"
+                fields={[
+                  [
+                    'ref',
+                    'Receipt',
+                    journal()
+                      .filter(
+                        (m) =>
+                          m.outlet === location &&
+                          Number(m.sale) > 0 &&
+                          !journal().some((x) => x.reversed === m.id),
+                      )
+                      .map((m) => [m.id, m.id + ' · ' + money(m.sale!)]),
+                  ],
+                  ['reason', 'Reason'],
+                ]}
+                label="Record refund"
+                submit={(v) => refund(shift.id, v.ref, v.reason)}
+              />
+            ),
+          }}
+        />
+      ) : (
+        <EditorForm
+          key={location + device}
+          title="Start trading"
+          fields={[
+            ['cashier', 'Cashier', choices(...(branch?.staff || ['Counter', 'Manager']))],
+            ['opening', 'Opening cash', 'zero', 0],
+          ]}
+          label="Open shift"
+          submit={(v) => open(location, device, v.cashier, +v.opening)}
+        />
+      )}
+      <h2>Shift register</h2>
+      <Grid head={['Shift', 'Operator', 'Sales · net', 'Expected cash', 'Variance']}>
+        {shifts()
+          .filter((s) => s.outlet === location)
+          .map((s) => (
+            <tr key={s.id}>
+              <td>
+                {s.id}
+                <small>
+                  {s.device} · {new Date(s.start).toLocaleString()}
+                </small>
+              </td>
+              <td>{s.cashier}</td>
+              <td>{money(receipts(s.id).reduce((a, x) => a + (x.sale || 0), 0))}</td>
+              <td>{money(drawer(s))}</td>
+              <td>{s.end ? money(s.counted! - drawer(s)) : 'Open'}</td>
+            </tr>
+          ))}
+      </Grid>
+    </>
+  )
+}
+function Billing({ id, outlet }: { id: string; outlet: string }) {
+  const c = window.BimContent,
+    items = c.products,
+    stock = availableUnits(c, outlet),
+    cart = basket(id),
+    rows = Object.entries(cart),
+    last = receipts(id).find((x) => Number(x.sale) > 0)
+  const [customer, identify] = useState(''),
+    [points, use] = useState(0),
+    [cash, set] = useState(0),
+    [other, split] = useState(0),
+    [method, choose] = useState('Cash'),
+    [discount, reduce] = useState(0)
+  const { input, matches } = useSearch('Search name, SKU or batch'),
+    { run, notice } = useNotice()
+  const gross = rows.reduce((sum, [k, n]) => sum + n * (items[+k]?.price || 0), 0),
+    total = gross - points - discount
+  const electronic = method === 'Cash' ? 0 : method === 'Split' ? other : total,
+    received = ['Cash', 'Split'].includes(method) ? cash : 0
+  function change(i: number, qty: number) {
+    run(() => {
+      if (qty > stock[i] && qty > (cart[i] || 0)) throw Error('Insufficient stock.')
+      if (qty > 0) cart[i] = qty
+      else delete cart[i]
+      save('basket.' + id, cart)
+    }, 'Bill updated')
+  }
+  return (
+    <>
+      <div className="tools">
+        {input}
+        {held(id).map((bill, i) => (
+          <button key={i} disabled={!!rows.length} onClick={() => run(() => hold(id, i))}>
+            Resume {i + 1} · {Object.values(bill).reduce((a, b) => a + b, 0)} units
+          </button>
+        ))}
+      </div>
+      <div className="split">
+        <div className="tiles">
+          {items.map((p, i) =>
+            p.hidden ||
+            !matches(p.name.join(' ') + ' SKU ' + (i + 1) + ' ' + (c.club.lots[i]?.code || '')) ? null : (
+              <button key={i} disabled={!stock[i]} onClick={() => change(i, (cart[i] || 0) + 1)}>
+                <img src={photo(p.img)} alt="" />
+                {p.name[0]}
+                <small>
+                  {money(p.price)} · {stock[i]} in stock
+                </small>
+              </button>
+            ),
+          )}
+        </div>
+        <div>
+          <section className="panel">
+            <h2>Counter sale</h2>
+            <small>Local payment simulation</small>
+            {rows.map(([key, n]) => (
+              <div className="line" key={key}>
+                {items[+key]?.name[0] || 'Unavailable'}
+                <div className="actions">
+                  <button onClick={() => change(+key, n - 1)}>−</button>
+                  {n}
+                  <button onClick={() => change(+key, n + 1)}>+</button>
+                </div>
+              </div>
+            ))}
+            <label>
+              Member
+              <select
+                value={customer}
+                onChange={(e) => {
+                  identify(e.target.value)
+                  use(0)
+                }}
+              >
+                <option value="">Walk-in</option>
+                {customers().map((u) => (
+                  <option key={u.ref} value={u.ref}>
+                    {u.name} · {u.ref}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {customer && (
+              <label>
+                Redeem · {balance(customer).available} available
+                <input type="number" min={0} value={points} onChange={(e) => use(+e.target.value)} />
+              </label>
+            )}
+            <label>
+              Discount LKR
+              <input type="number" min={0} value={discount} onChange={(e) => reduce(+e.target.value)} />
+            </label>
+            <label>
+              Payment
+              <select value={method} onChange={(e) => choose(e.target.value)}>
+                {['Cash', 'Card', 'QR', 'Split'].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            {method === 'Split' && (
+              <label>
+                Card portion
+                <input type="number" min={1} value={other} onChange={(e) => split(+e.target.value)} />
+              </label>
+            )}
+            {['Cash', 'Split'].includes(method) && (
+              <label>
+                Cash received
+                <input type="number" min={0} value={cash} onChange={(e) => set(+e.target.value)} />
+              </label>
+            )}
+            <div className="line">
+              <strong>Total</strong>
+              <strong>{money(total)}</strong>
+            </div>
+            <div className="actions">
+              <button
+                disabled={!rows.length}
+                onClick={() => {
+                  save('basket.' + id, {})
+                  reduce(0)
+                  use(0)
+                }}
+              >
+                Clear
+              </button>
+              <button
+                disabled={!rows.length || !!(discount || points || customer)}
+                onClick={() => run(() => hold(id), 'Bill held')}
+              >
+                Hold
+              </button>
+              <button
+                className="primary"
+                disabled={!rows.length || total <= 0 || received + electronic < total}
+                onClick={() => {
+                  if (
+                    discount &&
+                    !confirm('Approve the simulated manager discount of ' + money(discount) + '?')
+                  )
+                    return
+                  run(() => {
+                    charge(id, { customer, points, discount, method, cash: received, electronic })
+                    set(0)
+                    split(0)
+                    use(0)
+                    identify('')
+                    reduce(0)
+                  }, 'Sale recorded')
+                }}
+              >
+                Complete sale
+              </button>
+            </div>
+            {notice}
+          </section>
+          {last && (
+            <article className="panel receipt">
+              <h2>Receipt · {last.id}</h2>
+              {Object.entries(last.units).map(([i, n]) => (
+                <p key={i}>
+                  {items[+i]?.name[0] || 'SKU ' + (+i + 1)} × {-n} · {money(-n * (last.prices?.[i] || 0))}
+                </p>
+              ))}
+              <b>{money(last.sale!)}</b>
+              <p>
+                {last.method} · Change {money(last.paid! - last.sale!)}
+              </p>
+              <button onClick={() => print()}>Print receipt</button>
+            </article>
+          )}
+        </div>
+      </div>
+    </>
+  )
 }
