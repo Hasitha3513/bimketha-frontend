@@ -1,67 +1,40 @@
+// Test fixtures run in an isolated VM with fictional sessions, clocks and inventory.
+// Production bundles use native module imports and never evaluate source strings.
 import ts from 'typescript'
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs'
-import { Script } from 'node:vm'
-import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-// These classic scripts keep the storefront's existing handlers in a shared scope.
-// Resolve the includes at build time, never by evaluating text inside the browser.
-const base = fileURLToPath(new URL('../src/features/', import.meta.url))
-const output = fileURLToPath(new URL('../public/runtime/', import.meta.url))
-const entries = {
-  customer: [
-    'gifting/trio',
-    'home/reserve',
-    'gifting/gifting',
-    'promotions/flash',
-    'storefront/storefront',
-    'account/membership',
-    'seasons/season-art',
-    'explore/club',
-    'account/account',
-    'account/customer',
-    'storefront/app',
-  ],
+import { readFileSync } from 'node:fs'
+const aliases = {
+  'storefront/app': 'storefront/start',
+  'storefront/storefront': 'storefront/sections',
+  'gifting/gifting': 'gifting/hamper',
 }
-
-export function feature(path, seen = new Set()) {
-  if (!/^[a-z-]+\/[a-z0-9-]+\.js$/.test(path)) throw Error('Invalid feature ' + path)
-  const typed = path.replace(/\.js$/, '.ts')
-  if (existsSync(resolve(base, typed))) path = typed
-  if (seen.has(path)) throw Error('Repeated or circular feature ' + path)
-  seen.add(path)
-  const code = readFileSync(resolve(base, path), 'utf8')
-  if (path.endsWith('.ts')) {
-    return ts.transpileModule(code.replace(/^import .*$/gm, '').replace(/^export /gm, ''), {
-      fileName: path,
-      compilerOptions: {
-        module: ts.ModuleKind.None,
-        target: ts.ScriptTarget.ES2022,
-        moduleDetection: ts.ModuleDetectionKind.Legacy,
-      },
-    }).outputText
-  }
-  return code.replace(/^\/\/ @feature ([\w/.-]+)$/gm, (_, name) => feature(name, seen))
+function source(key) {
+  const text = readFileSync(new URL('../src/features/' + key + '.ts', import.meta.url), 'utf8')
+  return ts
+    .transpileModule(text, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+    })
+    .outputText.replace(/^import .*$/gm, '')
+    .replace(/^export \{.*$/gm, '')
+    .replace(/^export /gm, '')
 }
-
-export function assemble() {
-  const seen = new Set()
-  const sources = {}
-  for (const [key, parts] of Object.entries(entries)) {
-    const source = parts.map((part) => feature(part + '.js', seen)).join('\n;\n')
-    new Script(source, { filename: key + '.js' })
-    sources[key] = source
-  }
-  return { sources, included: [...seen] }
+export function feature(path) {
+  if (!/^[a-z-]+\/[a-z0-9-]+\.js$/.test(path)) throw Error('Invalid feature')
+  const key = path.slice(0, -3)
+  const code = source(aliases[key] || key)
+  if (key !== 'explore/club') return code
+  const nested = [
+    'seasons/effects',
+    'assistant/advisor',
+    'recipes/reader',
+    'passport/lookup',
+    'gifting/designer',
+    'rewards/rewards',
+    'subscriptions/refills',
+    'delivery/guide',
+    'community/feed',
+    'mobile/install',
+  ]
+    .map(source)
+    .join('\n')
+  return code.replace('const Club =', () => nested + '\nconst Club =')
 }
-
-export function prepare() {
-  const { sources } = assemble()
-  mkdirSync(output, { recursive: true })
-  for (const [key, source] of Object.entries(sources)) {
-    const dest = resolve(output, key + '.js')
-    if (!existsSync(dest) || readFileSync(dest, 'utf8') !== source) writeFileSync(dest, source)
-  }
-}
-
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) prepare()

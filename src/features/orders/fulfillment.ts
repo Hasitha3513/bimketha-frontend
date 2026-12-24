@@ -2,7 +2,18 @@ import { canDispatch, type Allocation } from '../inventory/lots.ts'
 import { inactive, activeUser, customers, changeAccount, type Account } from '../account/profiles.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 
-export type Recipient = { name: string; address: string; city: string; date?: string }
+export type Recipient = {
+  name: string
+  address: string
+  city: string
+  note?: string
+  phone?: string
+  postcode?: string
+  from?: string
+  message?: string
+  slot?: string
+  date?: string
+}
 export type Payment = {
   method: 'Online' | 'Transfer'
   reference?: string
@@ -20,6 +31,7 @@ export type Benefits = {
   commission: number
 }
 export interface Order {
+  promo?: import('../storefront/model').Deal
   allocations?: Allocation[]
   id: string
   amount: number
@@ -28,7 +40,16 @@ export interface Order {
   names?: Record<string, string[]>
   shipping?: number
   delivery?: { address?: string; date?: string; slot?: string; fee?: number }
-  gift?: { recipient: Recipient; others?: Recipient[]; slot?: string; kind: string }
+  gift?: {
+    recipient: Recipient
+    others?: Recipient[]
+    slot?: string | null
+    kind: string
+    packaging?: number
+    delivery?: number
+    design?: import('../storefront/model').GiftDesign
+    attachment?: import('../storefront/model').Attachment
+  }
   at?: number
   payment?: Payment
   benefits?: Benefits

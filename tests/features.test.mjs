@@ -1,20 +1,17 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
-import { Script, runInNewContext } from 'node:vm'
-import { assemble, feature } from '../scripts/features.mjs'
-
-test('all classic features are included once and both pages compile with the shared runtime', () => {
-  const { included, sources } = assemble()
+import { feature } from '../scripts/features.mjs'
+test('all shipped feature modules are TypeScript modules without script includes', () => {
   const files = readdirSync('src/features', { recursive: true })
-    .filter((f) => f.endsWith('.js') || f.endsWith('.shared.ts'))
-    .map((f) => f.replaceAll('\\', '/'))
-  assert.deepEqual(included.sort(), files.sort())
-  for (const name of ['customer']) {
-    const code = sources[name]
-    assert.doesNotMatch(code, /\/\/ @feature /)
-    new Script(code)
-  }
+  assert.deepEqual(
+    files.filter((f) => /\.jsx?$/.test(f)),
+    [],
+  )
+  const typed = files.filter((f) => /\.tsx?$/.test(f))
+  assert.ok(typed.length >= 70)
+  for (const f of typed)
+    assert.doesNotMatch(readFileSync('src/features/' + f, 'utf8'), /\/\/ @feature |@ts-nocheck/)
   assert.throws(() => feature('../account/profiles.ts'), /Invalid feature/)
 })
 

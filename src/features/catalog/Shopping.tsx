@@ -177,14 +177,7 @@ export function ProductDetail(p: DetailView) {
     </div>
   )
 }
-type Deal = {
-  key: string
-  name: string
-  min: number
-  discount: number
-  better?: boolean
-  lines?: { qty: number; i: number; discount: number }[]
-}
+type Deal = import('../storefront/model').Deal
 export type BagView = ShopView & {
   bag: Record<number, number>
   deal?: Deal
@@ -252,7 +245,7 @@ export function Bag(p: BagView) {
           <strong>
             {d.discount
               ? '−' + money(d.discount)
-              : t('Minimum', 'අවම මුදල', 'குறைந்தபட்சம்') + ' ' + money(d.min)}
+              : t('Minimum', 'අවම මුදල', 'குறைந்தபட்சம்') + ' ' + money(d.min || 0)}
           </strong>
         </div>
       )}

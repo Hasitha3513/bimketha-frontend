@@ -351,3 +351,21 @@ test('customer experience links and sign-in gates open across the shop', async (
     await width(page)
   }
 })
+
+test('create a refill, adjust quantities and reopen the saved subscription', async ({ page }) => {
+  await page.goto('/?discover=plans')
+  await button(page, 'Use demo account').click()
+  await page.getByRole('button', { name: /Create a refill/ }).click()
+  const items = page.locator('#ccPlanItems')
+  await items
+    .getByRole('button', { name: /Increase/ })
+    .first()
+    .click()
+  await expect(items.locator('output').first()).toHaveText('2')
+  await page.locator('#ccDays').selectOption('14')
+  await page.locator('#panel button[onclick*="planSave"]').click()
+  await expect(page.locator('#ccPlans')).toContainText('× 2')
+  await page.reload()
+  await expect(page.locator('#ccPlans')).toContainText('14 days')
+  await width(page)
+})

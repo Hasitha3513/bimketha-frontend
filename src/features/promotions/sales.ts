@@ -14,7 +14,7 @@ type SaleState = {
   products: { price: number; name: string[]; hidden?: boolean }[]
   club?: { lots?: { status: string; expiry?: string }[] }
 }
-type SalePrice = {
+export type SalePrice = {
   i: number
   original: number
   price: number

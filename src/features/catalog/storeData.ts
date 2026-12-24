@@ -20,6 +20,10 @@ type Published = {
   providers: Record<string, boolean>
 }
 interface CustomerData {
+  applications: import('../orders/fulfillment').Application[]
+  dailyPrize: import('../storefront/model').Prize | null
+  myDesign: Partial<import('../storefront/model').GiftDraft> | null
+  giftDraft: Partial<import('../storefront/model').GiftDraft> | null
   bag: Record<string, number>
   orders: Order[]
   likes: number[]

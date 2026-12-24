@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 const files = [
   'admin.html',
-  ...['assets', 'media', 'runtime'].flatMap((d) =>
+  ...['assets', 'media'].flatMap((d) =>
     readdirSync('dist/' + d, { recursive: true, withFileTypes: true })
       .filter((x) => x.isFile())
       .map((x) => x.parentPath.slice(5) + '/' + x.name),

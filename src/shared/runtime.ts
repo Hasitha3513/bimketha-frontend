@@ -47,16 +47,6 @@ declare global {
     BimContent: Content
   }
 }
-export async function load(names: string[]) {
-  for (const name of names)
-    await new Promise<void>((ok, fail) => {
-      const script = document.createElement('script')
-      script.src = '/runtime/' + name + '.js'
-      script.onload = () => ok()
-      script.onerror = () => fail(Error('Could not load ' + name))
-      document.body.append(script)
-    })
-}
 export async function bootstrap(overrides: Partial<FrontendServices> = {}) {
   await prepareFiles().catch(() => console.warn('Device media storage unavailable'))
   window.BimLocal = createServices(overrides)
@@ -80,6 +70,5 @@ export async function bootstrap(overrides: Partial<FrontendServices> = {}) {
     providers: { factor: true },
   })
   document.head.append(metadata)
-  const core = await import('../features/storefront/core')
-  Object.assign(window,core)
+  await import('../features/storefront/site-model')
 }
