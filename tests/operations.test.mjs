@@ -286,3 +286,96 @@ test('automatic ledger offsets the original sale and commission when a web order
   assert.equal(trial().result, 0)
   assert.equal(trial().cash, 0)
 })
+import {
+  directory,
+  labels,
+  flow,
+  route,
+  upsert,
+  transition,
+  rows,
+} from '../src/features/records/directory.ts'
+import {
+  ticket,
+  reply,
+  tickets,
+  lesson,
+  courses,
+  toggleCourse,
+  attempt,
+  awards,
+  audience,
+  optIn,
+  sendLocal,
+  messages,
+} from '../src/features/engagement/service.ts'
+test('every one of the 310 register definitions has editable fields, a route and a valid status sequence', () => {
+  assert.equal(directory.length, 310)
+  assert.equal(new Set(directory.map((x) => x.key)).size, 310)
+  for (const s of directory) {
+    memory.clear()
+    assert(labels(s).length > 1, s.title)
+    assert.match(route(s), /^(#|\?studio=)/)
+    const id = upsert(
+      s,
+      labels(s).map((_, i) => 'Sample ' + i),
+    )
+    const hd = () => rows(s).find((r) => r.id === id)
+    assert.equal(hd().status, flow(s)[0])
+    const row = hd()
+    transition(s, row, 'next')
+    assert.throws(() => transition(s, row, 'next'))
+    for (const step of flow(s).slice(2)) {
+      if (hd().status === 'In review') {
+        assert.throws(() => transition(s, hd(), 'next'))
+        save('operator', 'Reviewer')
+      }
+      transition(s, hd(), 'next')
+      assert.equal(hd().status, step)
+    }
+    assert.throws(() => transition(s, hd(), 'next'))
+  }
+})
+test('a rejected request can be fixed and resubmitted, and archive preserves data', () => {
+  const screen = directory.find((x) => x.type === 'approval')
+  const data = labels(screen).map(() => 'Test')
+  upsert(screen, data)
+  const first = () => rows(screen)[0]
+  transition(screen, first(), 'next')
+  save('operator', 'Reviewer')
+  transition(screen, first(), 'reject', 'Evidence')
+  assert.equal(first().reason, 'Evidence')
+  upsert(screen, data, first())
+  transition(screen, first(), 'archive')
+  assert.equal(first().status, 'Archived')
+  transition(screen, first(), 'restore')
+  assert.equal(first().status, 'Draft')
+})
+test('only opted-in local recipients are included and support tickets retain the reply', () => {
+  login('demo')
+  const ref = activeUser().ref
+  const id = ticket('Topic', 'Where is my sample order?')
+  assert.throws(() => sendLocal('All', 'Sample'))
+  optIn(true)
+  login('second')
+  assert.deepEqual(audience('All'), [ref])
+  sendLocal('All', 'New batch')
+  assert.deepEqual(messages()[0].recipients, [ref])
+  login('demo')
+  optIn(false)
+  assert.deepEqual(audience('All'), [])
+  reply(id, 'Ready')
+  assert.equal(tickets()[0].response, 'Ready')
+  assert.throws(() => reply(id, 'Repeat'))
+})
+test('a certificate requires a published lesson, correct answer and unique participant', () => {
+  login('learner')
+  lesson('Intro', 'The answer is Tea', 'What is the answer?', 'Tea')
+  const id = courses()[0].id
+  assert.throws(() => attempt(id, 'Tea'))
+  toggleCourse(id)
+  assert.throws(() => attempt(id, 'Coffee'))
+  attempt(id, 'tea')
+  assert.throws(() => attempt(id, 'Tea'))
+  assert.equal(awards().length, 1)
+})

@@ -1,69 +1,246 @@
-import {useState} from 'react'
-import modules from './modules.json'
-import { read, save } from '../../shared/storage'
-import {Grid,useSearch,Export,Empty} from '../admin/ui'
-type Module={title:string;fields:string[];type:string}
-type Row={id:string;values:string[];status:string}
-const spaces:Record<string,Module[]>=modules
-const groups=Object.keys(spaces)
-const actions:Record<string,string>={
- 'Products & variants':'#inventory','Orders command center':'#orders','Manual payment review':'#orders','Customer 360':'#customers','Inventory control':'#inventory','Stock availability':'#inventory','Outlet inventory':'#inventory','Agent applications':'#applications','Franchise applications':'#applications','Visual CMS builder':'?studio=site','Marketing campaigns':'?studio=offers','Promotions & coupons':'?studio=offers','Campaign builder':'?studio=offers','Campaign calendar':'?studio=offers','Packaging workbench':'#packaging','Finished stock conversion':'#packaging','Packaging orders':'#packaging','Sales history':'#reports','Custom reports':'#reports','Website editor':'?studio=site','Dispatch overview':'#orders','Order routing':'#orders'
-}
-const pathFor=(screen:Module,group:string)=>{
- if(actions[screen.title])return actions[screen.title]
- if(group==='Outlet POS'&&/shift|terminal|payment|receipt|bill|cash|checkout|product lookup/i.test(screen.title))return '#pos'
- if(screen.type==='cms')return '?studio=site'
- if(screen.type==='inventory')return '#inventory'
- if(screen.type==='pack')return '#packaging'
- return ''
-}
-export function Workspace(){
- const [group,pick]=useState('Head office ERP'),[index,select]=useState(0),[q,query]=useState('')
- const screen=spaces[group][index],path=pathFor(screen,group)
- return <>
-   <div className="tools">
-    <select aria-label="Workspace" value={group} onChange={e=>{pick(e.target.value);select(0);query('')}}>{groups.map(g=><option key={g}>{g}</option>)}</select>
-    <input type="search" aria-label="Find module" value={q} placeholder="Find a module" onChange={e=>query(e.target.value)}/>
-   </div>
-   <div className="records">
-     <div className="moduleList">{spaces[group].map(({title},i)=>title.toLowerCase().includes(q.toLowerCase())&&<button key={i} className={index===i?'current':''} onClick={()=>select(i)}>{title}</button>)}</div>
-     <section><div className="line"><h2>{screen.title}</h2>{path&&<a className="primary" href={path}>Open workspace</a>}</div>
-       <RecordList key={group+index} screen={screen} name={group+' / '+screen.title}/>
-     </section>
-   </div>
- </>
-}
+import { useState } from 'react'
+import { operator, read, save } from '../../shared/storage'
+import { Grid, Empty, Export } from '../admin/ui'
+import { EditorForm, useNotice, type Field } from '../admin/controls'
+import { directory, groups, labels, flow, rows, upsert, transition, route, type Screen } from './directory'
+import { Insight } from './Insight'
 
-function RecordList({screen,name}:{screen:Module;name:string}){
- const key='register.'+name
- const rows=read<Row[]>(key,[])
- const [edit,set]=useState<Row|null>(null)
- const {input,matches}=useSearch('Search entries')
- const fields=screen.fields.length?[...new Set(screen.fields)]:['Reference','Details','Notes']
- const filtered=rows.filter(r=>matches(r.values.join(' ')+r.status))
- const update=(value:Row)=>save(key,[value,...rows.filter(r=>r.id!==value.id)])
- const approve=screen.type==='approval'
- return <>
-  <p className="muted">Local register · Each module has its own entries. No external actions are sent.</p>
-  <div className="tools">{input}<button className="primary" onClick={()=>set({id:crypto.randomUUID(),values:[],status:'Open'})}>Add entry</button>
-  <Export name={screen.title} rows={[[...fields,'Workflow'],...filtered.map(r=>[...r.values,r.status])]}/></div>
-  {edit&&<form className="panel form" key={edit.id} onSubmit={e=>{
-    e.preventDefault()
-    const form=new FormData(e.currentTarget)
-    update({...edit,values:fields.map((_,i)=>String(form.get(String(i))||'').trim())})
-    set(null)
-  }}>
-    {fields.map((label,i)=><label key={i}>{label}<input type={/password|pin|secret|card number|token/i.test(label)?'text':/date|birthday/i.test(label)?'date':'text'}
-       name={String(i)} autoComplete="off" required={i===0} placeholder="Sample data only" maxLength={180} defaultValue={edit.values[i]}/></label>)}
-    <button className="primary">Save entry</button><button type="button" onClick={()=>set(null)}>Cancel</button>
-  </form>}
-  {!filtered.length?<Empty text="No matching entries. Add an entry or change your filter."/>:
-   <Grid head={[...fields,'Workflow','Actions']}>{filtered.map(r=><tr key={r.id}>{r.values.map((v,i)=><td key={i}>{v}</td>)}<td>{r.status}</td>
-    <td><div className="actions">
-      <button onClick={()=>set(r)}>Edit</button>
-      <button onClick={()=>update({...r,status:r.status==='Open'?(approve?'Approved':'Complete'):'Open'})}>{r.status==='Open'?(approve?'Approve':'Complete'):'Reopen'}</button>
-      {approve&&r.status==='Open'&&<button onClick={()=>update({...r,status:'Rejected'})}>Reject</button>}
-      <button onClick={()=>{if(confirm('Remove this entry from this browser?')){save(key,rows.filter(x=>x.id!==r.id));if(edit?.id===r.id)set(null)}}}>Delete</button>
-    </div></td></tr>)}</Grid>}
- </>
+export function Workspace() {
+  const initial = new URLSearchParams(location.hash.split('?')[1]).get('module')
+  const [screen, select] = useState(
+    directory.find((x) => x.id === initial) || directory.find((x) => x.group === 'Head office ERP')!,
+  )
+  const [q, search] = useState(''),
+    [group, choose] = useState(screen.group)
+  const favorites = read<string[]>('favorites', []),
+    saved = favorites.includes(screen.id)
+  const list = directory.filter(
+    (s) =>
+      (q ||
+        s.group === group ||
+        group === 'Everything' ||
+        (group === 'Pinned' && favorites.includes(s.id))) &&
+      (s.title + ' ' + s.id + ' ' + s.group).toLowerCase().includes(q.trim().toLowerCase()),
+  )
+  function visit(s: Screen) {
+    select(s)
+    history.replaceState(null, '', '#records?module=' + s.id)
+  }
+  return (
+    <>
+      <div className="tools">
+        <select
+          aria-label="Workspace"
+          value={group}
+          onChange={(e) => {
+            const name = e.target.value
+            search('')
+            choose(name)
+            const target = directory.find(
+              (s) =>
+                s.group === name ||
+                name === 'Everything' ||
+                (name === 'Pinned' && favorites.includes(s.id)),
+            )
+            if (target) visit(target)
+          }}
+        >
+          {['Everything', 'Pinned', ...groups].map((g) => (
+            <option key={g}>{g}</option>
+          ))}
+        </select>
+        <input
+          type="search"
+          aria-label="Find module"
+          value={q}
+          placeholder="Search all modules"
+          onChange={(e) => search(e.target.value)}
+        />
+        <span className="tag">
+          {list.length} / {directory.length}
+        </span>
+        <select
+          aria-label="Demo operator"
+          value={operator()}
+          onChange={(e) => save('operator', e.target.value)}
+        >
+          <option>Manager</option>
+          <option>Reviewer</option>
+          <option>Accounts</option>
+        </select>
+      </div>
+      <div className="records">
+        <div className="moduleList">
+          {list.map((s) => (
+            <button key={s.id} className={s.id === screen.id ? 'current' : ''} onClick={() => visit(s)}>
+              {s.title}
+            </button>
+          ))}
+        </div>
+        {list.length ? (
+          <section key={screen.id}>
+            <small>
+              {screen.group} · {screen.id}
+            </small>
+            <div className="line">
+              <h2>{screen.title}</h2>
+              <div className="actions">
+                <button
+                  onClick={() =>
+                    save(
+                      'favorites',
+                      saved ? favorites.filter((id) => id !== screen.id) : [...favorites, screen.id],
+                    )
+                  }
+                >
+                  {saved ? 'Unpin' : 'Pin'}
+                </button>
+                <a className="primary" href={route(screen)}>
+                  Open related tools
+                </a>
+              </div>
+            </div>
+            <Insight screen={screen} />
+            <Register s={screen} />
+          </section>
+        ) : (
+          <Empty text="No matching modules." />
+        )}
+      </div>
+    </>
+  )
+}
+type Row = ReturnType<typeof rows>[number]
+function Register({ s }: { s: Screen }) {
+  const [draft, edit] = useState<Row | null | undefined>(undefined),
+    [text, query] = useState(''),
+    [filter, status] = useState('Active')
+  const { run, notice } = useNotice(),
+    names = labels(s),
+    steps = flow(s),
+    records = rows(s)
+  const shown = records.filter(
+    (r) =>
+      (filter === 'Active' ? r.status !== 'Archived' : r.status === filter) &&
+      r.values.join(' ').toLowerCase().includes(text.toLowerCase()),
+  )
+  const fields: Field[] = names.map((n, i) => [
+    String(i),
+    /password|secret|token|card number|bank account|^nic$|^pin$/i.test(n) ? 'Sample reference' : n,
+    /date|birthday/i.test(n)
+      ? 'date'
+      : /^(amount|price|quantity|units|weight|points|cost|rate|grams per pack|waste)$/i.test(n)
+        ? 'zero'
+        : 'text',
+    draft?.values[i],
+    i > 0 && i >= 2,
+  ])
+  return (
+    <>
+      <h2>{s.title} register</h2>
+      <p className="muted">
+        {steps.join(' → ')} · Local records. Use the linked tools for inventory and financial transactions.
+      </p>
+      <div className="tools">
+        <input
+          type="search"
+          placeholder="Search entries"
+          aria-label="Search entries"
+          value={text}
+          onChange={(e) => query(e.target.value)}
+        />
+        <select aria-label="Filter by state" value={filter} onChange={(e) => status(e.target.value)}>
+          {[...new Set(['Active', ...steps, 'Rejected', 'Archived'])].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        <button className="primary" onClick={() => edit(null)}>
+          Add entry
+        </button>
+        <Export
+          name={s.title}
+          rows={[
+            [...names, 'State', 'Maker', 'Reviewer'],
+            ...shown.map((r) => [...r.values, r.status, r.by, r.reviewer]),
+          ]}
+        />
+      </div>
+      {draft !== undefined && (
+        <EditorForm
+          key={draft?.id || 'new'}
+          title={draft ? 'Edit entry' : 'New entry'}
+          fields={fields}
+          submit={(v) => {
+            upsert(
+              s,
+              names.map((_, i) => v[i]),
+              draft ?? undefined,
+            )
+            edit(undefined)
+            query('')
+            status('Active')
+          }}
+        >
+          <button type="button" onClick={() => edit(undefined)}>
+            Cancel
+          </button>
+        </EditorForm>
+      )}
+      {notice}
+      {!shown.length ? (
+        <Empty text="No matching entries." />
+      ) : (
+        <Grid head={[...names, 'State', 'Actions']}>
+          {shown.map((r) => {
+            const next = steps[steps.indexOf(r.status) + 1]
+            return (
+              <tr key={r.id}>
+                {r.values.map((x, i) => (
+                  <td key={i}>{x}</td>
+                ))}
+                <td>
+                  {r.status}
+                  <small>
+                    {r.by} {r.reviewer} {r.reason}
+                  </small>
+                </td>
+                <td>
+                  <div className="actions">
+                    {r.status === 'Archived' ? (
+                      <button onClick={() => run(() => transition(s, r, 'restore'))}>Restore</button>
+                    ) : (
+                      <>
+                        {[steps[0], 'Open', 'Rejected'].includes(r.status) && (
+                          <button onClick={() => edit(r)}>Edit</button>
+                        )}
+                        {next && r.status !== 'Rejected' && (
+                          <button onClick={() => run(() => transition(s, r, 'next'), next)}>
+                            Move to {next}
+                          </button>
+                        )}
+                        {r.status === 'In review' ? (
+                          <button
+                            onClick={() => {
+                              const why = prompt('Reason for rejection')
+                              if (why) run(() => transition(s, r, 'reject', why))
+                            }}
+                          >
+                            Reject
+                          </button>
+                        ) : (
+                          !['Posted', 'Settled'].includes(r.status) && (
+                            <button onClick={() => run(() => transition(s, r, 'archive'))}>Archive</button>
+                          )
+                        )}
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
+        </Grid>
+      )}
+    </>
+  )
 }

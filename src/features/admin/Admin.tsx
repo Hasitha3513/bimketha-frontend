@@ -33,6 +33,8 @@ import './admin.css'
 import { Warehouse } from '../warehouse/Warehouse'
 import { Rewards } from '../rewards/Rewards'
 import { Finance } from '../finance/Finance'
+import { Governance } from '../governance/Governance'
+import { Engagement } from '../engagement/Engagement'
 const pages = [
   ['overview', 'Overview', LayoutDashboard, Overview],
   ['rewards', 'Rewards & payouts', Tag, Rewards],
@@ -45,6 +47,8 @@ const pages = [
   ['applications', 'Partners', Truck, Network],
   ['finance', 'Finance', Receipt, Finance],
   ['reports', 'Reports', Receipt, Reports],
+  ['engagement', 'Customer services', MessagesSquare, Engagement],
+  ['governance', 'Approvals & audit', Settings2, Governance],
   ['records', 'Workspaces', Layers, Workspace],
 ] as const
 const shop = [
@@ -56,7 +60,7 @@ const shop = [
   ['features', 'Customer features', Settings2],
   ['insights', 'Activity & reviews', MessagesSquare],
 ] as const
-const route = () => pages.find((p) => p[0] === location.hash.slice(1)) || pages[0]
+const route = () => pages.find((p) => p[0] === location.hash.slice(1).split('?')[0]) || pages[0]
 export default function Admin() {
   const [page, select] = useState(route),
     [, refresh] = useReducer((n) => n + 1, 0)

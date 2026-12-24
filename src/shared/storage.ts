@@ -3,8 +3,15 @@ export const prefix = 'bimketha.web.1.'
 type Data = Record<string, unknown>
 const stateKey = prefix + 'operations'
 let draft: Data | undefined
+let prior: string | undefined,
+  parsed: Data = {}
 function snapshot(): Data {
-  return JSON.parse(localStorage.getItem(stateKey) ?? '{}')
+  const raw = localStorage.getItem(stateKey) ?? '{}'
+  if (prior !== raw) {
+    parsed = JSON.parse(raw)
+    prior = raw
+  }
+  return parsed
 }
 const managed = (key: string) => !['releases', 'session', 'contrast', 'stats'].includes(key)
 export function read<T>(key: string, fallback: T): T {

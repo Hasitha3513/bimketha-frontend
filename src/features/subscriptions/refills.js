@@ -51,6 +51,7 @@
   if(action==='collect'&&Object.keys(obj).some(k=>!items().includes(+k)))return planBuilder(undefined,i)
   btn.disabled=true
   try{
+   if(action==='collect'&&Object.entries(obj).some(([k,n])=>n+(bag[id(+k)]||0)>(window.BimLocal.stock()[id(+k)]||0)))throw Error(s('Not enough stock','තොග ප්‍රමාණවත් නැහැ','போதிய இருப்பு இல்லை'))
    await api('plans',{id:p.id,action})
    if(action==='collect'){Object.entries(obj).forEach(([k,n])=>add(id(+k),n));cart()}else plans()
   }catch(e){btn.disabled=false;toast(e.message)}

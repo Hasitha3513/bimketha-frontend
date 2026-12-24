@@ -7,6 +7,7 @@ import { Hero, type HeroProps } from '../home/Hero'
 import { SignIn, type LoginProps } from '../account/SignIn'
 
 import { Checkout, type CheckoutProps } from '../cart/Checkout'
+import { Inbox } from '../engagement/Engagement'
 import { Partner } from '../partners/Network'
 import { subscribe } from '../../shared/storage'
 const roots = new WeakMap<Element, Root>()
@@ -18,24 +19,30 @@ function mount(target: Element, view: ReactNode) {
   }
   flushSync(() => root.render(view))
 }
+function renderAccount(renderView: () => ReactNode) {
+  const el = document.getElementById('partnerView')!
+  const render = () => mount(el, renderView())
+  render()
+  const off = subscribe(() =>
+    queueMicrotask(() => {
+      if (el.isConnected) render()
+    }),
+  )
+  const obs = new MutationObserver(() => {
+    if (!el.isConnected) {
+      off()
+      obs.disconnect()
+      roots.get(el)?.unmount()
+    }
+  })
+  obs.observe(document.getElementById('panel')!, { childList: true })
+}
 const views = {
   partner(apply: (n: number) => void, qr: (text: string) => string) {
-    const el = document.getElementById('partnerView')!
-    const render = () => mount(el, <Partner apply={apply} qr={qr} />)
-    render()
-    const off = subscribe(() =>
-      queueMicrotask(() => {
-        if (el.isConnected) render()
-      }),
-    )
-    const obs = new MutationObserver(() => {
-      if (!el.isConnected) {
-        off()
-        obs.disconnect()
-        roots.get(el)?.unmount()
-      }
-    })
-    obs.observe(document.getElementById('panel')!, { childList: true })
+    renderAccount(() => <Partner apply={apply} qr={qr} />)
+  },
+  inbox(lang: number) {
+    renderAccount(() => <Inbox lang={lang} />)
   },
   checkout(props: CheckoutProps) {
     mount(document.getElementById('checkoutView')!, <Checkout {...props} />)
