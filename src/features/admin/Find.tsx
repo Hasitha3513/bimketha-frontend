@@ -82,7 +82,11 @@ export function Find({ links }: { links: Destination[] }) {
           />
           <button onClick={() => box.current?.close()}>Close</button>
         </div>
-        <small role="status">{q ? list.length + ' matches' : 'Pinned pages & shortcuts · Ctrl K'}</small>
+        <small role="status">
+          {q
+            ? list.length + (list.length === 1 ? ' match' : ' matches')
+            : 'Pinned pages & shortcuts · Ctrl K'}
+        </small>
         {list.map((item) => (
           <a key={item.href + item.detail} href={item.href} onClick={() => box.current?.close()}>
             {item.label}
