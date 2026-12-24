@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {demoCode,enter} from '../shared/storage'
+import { demoCode, enter } from '../account/profiles.ts'
 export type LoginProps={title:string,reason:string,lang:number,complete:()=>Promise<void>,cancel:()=>void}
 export function SignIn({title,reason,lang,complete,cancel}:LoginProps){
   const t=(en:string,si:string,ta:string)=>[en,si,ta][lang]

@@ -1,4 +1,6 @@
-import {customers,orders,read,save} from '../../shared/storage'
+import { customers } from '../account/profiles.ts'
+import { orders } from '../orders/fulfillment.ts'
+import { read, save } from '../../shared/storage'
 import {Empty,Grid,useSearch} from '../admin/ui'
 export function Customers(){
   const {input,matches}=useSearch('Search by name, email or phone')

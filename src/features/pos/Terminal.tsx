@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {read,save} from '../../shared/storage'
+import { read, save } from '../../shared/storage'
 import {balances,journal,sell} from '../inventory/stock'
 import {money,photo,useSearch} from '../admin/ui'
 export function Terminal(){

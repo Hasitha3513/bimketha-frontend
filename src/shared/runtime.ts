@@ -1,7 +1,8 @@
-import { access,activeUser,latest,publish,releases,shop } from './storage.ts'
-import { community } from './community.ts'
+import { access, activeUser, shop } from '../features/account/profiles.ts'
+import { latest, publish, releases } from '../features/website-editor/releases.ts'
+import { community } from '../features/community/community.ts'
 import { media,prepareFiles,upload } from './media.ts'
-import type {Content} from './storage.ts'
+import type { Content } from '../features/catalog/types.ts'
 
 async function editor(path:string,body?:{content:Content,revision:number}|File){
   if(path==='upload'&&body instanceof File)return upload(body)
@@ -23,7 +24,7 @@ declare global {
 export async function load(names:string[]){
   for(const name of names)await new Promise<void>((ok,fail)=>{
     const script=document.createElement('script')
-    script.src='/features/'+name+'.js'
+    script.src='/runtime/'+name+'.js'
     script.onload=()=>ok()
     script.onerror=()=>fail(Error('Could not load '+name))
     document.body.append(script)
@@ -38,5 +39,5 @@ export async function bootstrap(){
   metadata.id='published'
   metadata.textContent=JSON.stringify({...latest(),member:access(),data:activeUser()?.data||{},preview,providers:{factor:true}})
   document.head.append(metadata)
-  await load(['catalog','season-calendar','recipe-book','club-data','sales','site-model'])
+  await load(['shared'])
 }

@@ -1,5 +1,6 @@
 import {useState} from 'react'
-import {advance,customers,orders} from '../../shared/storage'
+import { advance, orders } from '../orders/fulfillment.ts'
+import { customers } from '../account/profiles.ts'
 import {money,Export,useSearch,Empty} from '../admin/ui'
 
 export const stages=['Review payment','Confirmed','Dispatched','Delivered','Rejected']

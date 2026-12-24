@@ -67,7 +67,7 @@ const Member=(()=>{
  }
  const problem=()=>t('Could not confirm your account. Check your connection and allow site cookies, then try again.','ගිණුම තහවුරු කළ නොහැක. සම්බන්ධතාව සහ cookies පරීක්ෂා කර නැවත උත්සාහ කරන්න.','கணக்கை உறுதிப்படுத்த முடியவில்லை. இணைப்பையும் குக்கீகளையும் சரிபார்த்து மீண்டும் முயலவும்.')
  async function request(op){return window.BimLocal.shop(op,undefined,state.scope)}
- function notify(){try{localStorage.setItem('bim08.shopUpdate',crypto.randomUUID())}catch{}}
+ function notify(){try{localStorage.setItem('bimketha.browser.shopUpdate',crypto.randomUUID())}catch{}}
  function mark(){
   document.body.classList.toggle('storeMember',active())
   const el=document.querySelector('#header .acc')
@@ -138,7 +138,7 @@ const Member=(()=>{
   }catch{if(state.scope&&!active())reset()}
   finally{checking=false}
  }
- window.addEventListener('storage',e=>{if(e.key==='bim08.shopUpdate')sync()})
+ window.addEventListener('storage',e=>{if(e.key==='bimketha.browser.shopUpdate')sync()})
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()})
  if(!isPreview)setInterval(()=>{if(!document.hidden&&active())sync()},45000)
  return {active,complete,block,badge,mark,leave,verify,reset,sign}

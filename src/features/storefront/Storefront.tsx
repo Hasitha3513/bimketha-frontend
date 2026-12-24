@@ -1,10 +1,10 @@
 import {useEffect,type ReactNode} from 'react'
 import {createRoot,type Root} from 'react-dom/client'
 import {flushSync} from 'react-dom'
-import {load} from '../shared/runtime'
-import {Filters,Products,type CatalogProps} from './Catalog'
-import {Hero,type HeroProps} from './Hero'
-import {SignIn,type LoginProps} from './SignIn'
+import {load} from '../../shared/runtime'
+import {Filters,Products,type CatalogProps} from '../catalog/Catalog'
+import {Hero,type HeroProps} from '../home/Hero'
+import {SignIn,type LoginProps} from '../account/SignIn'
 
 const roots=new WeakMap<Element,Root>()
 function mount(target:Element,view:ReactNode){
@@ -28,7 +28,7 @@ declare global{interface Window{BimViews:typeof views}}
 export default function Storefront(){
   useEffect(()=>{
     window.BimViews=views
-    void load(['trio','reserve','gifting','flash','storefront','membership','season-art','club','account','customer','app'])
+    void load(['customer'])
       .catch(e=>{document.getElementById('header')!.textContent=e.message})
   },[])
   return <>

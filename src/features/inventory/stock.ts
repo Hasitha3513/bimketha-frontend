@@ -1,5 +1,7 @@
-import {customers,orders,read,save} from '../../shared/storage.ts'
-import type {Content} from '../../shared/storage.ts'
+import { customers } from '../account/profiles.ts'
+import { orders } from '../orders/fulfillment.ts'
+import { read, save } from '../../shared/storage.ts'
+import type { Content } from '../catalog/types.ts'
 
 export interface Movement {id:string;at:number;note:string;units:Record<string,number>;sale?:number;paid?:number;prices?:Record<string,number>;batch?:{source:string,output:string,weight:number,loss:number,size:number}}
 export const journal=()=>read<Movement[]>('journal',[])

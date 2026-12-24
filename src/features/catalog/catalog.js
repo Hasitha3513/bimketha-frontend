@@ -9,17 +9,17 @@ if(published.preview&&window.top!==window)try{
 const memory=new Map(),store=isolated?{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}:{getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)}
 const personal=new Set(['likes','giftDraft','myDesign','orders','applications','addresses','cookbook','dailyPrize','appliedCampaign'])
 function storageKey(key){
- if(!personal.has(key)||isolated)return 'bim08.'+key
- return member.scope&&(member.admin||member.until>Date.now())?'bim08.'+member.scope+'.'+key:null
+ if(!personal.has(key)||isolated)return 'bimketha.browser.'+key
+ return member.scope&&(member.admin||member.until>Date.now())?'bimketha.browser.'+member.scope+'.'+key:null
 }
 function useMember(fresh){
  Object.assign(member,fresh)
  if(isolated)return
  // Only the existing site editor can adopt this browser's earlier owner-only demo data.
  try{
-  localStorage.removeItem('bim08.user')
+  localStorage.removeItem('bimketha.browser.user')
   if(member.legacy&&member.scope)for(const k of personal){
-   const old='bim08.'+k,dest=storageKey(k),v=localStorage.getItem(old)
+   const old='bimketha.browser.'+k,dest=storageKey(k),v=localStorage.getItem(old)
    if(dest&&v!=null&&localStorage.getItem(dest)==null){
     localStorage.setItem(dest,v)
     if(localStorage.getItem(dest)===v)localStorage.removeItem(old)
@@ -53,7 +53,7 @@ function write(key,v,importEarlier=false){
   try{
    const r=await api('data',{kind:key,value:data,revision:entry.revision,importEarlier})
    entry.revision=r.revision
-   try{localStorage.setItem('bim08.records',crypto.randomUUID())}catch{}
+   try{localStorage.setItem('bimketha.browser.records',crypto.randomUUID())}catch{}
    return true
   }catch(e){
    if(e.status===401){Member.reset();return false}
@@ -89,7 +89,7 @@ async function hydrate(fresh){
  if(Object.keys(guest).length){
   const merged={...get('bag',{})}
   for(const [k,q] of Object.entries(guest))merged[k]=(merged[k]||0)+q
-  if(await write('bag',merged))try{localStorage.removeItem('bim08.bag')}catch{}
+  if(await write('bag',merged))try{localStorage.removeItem('bimketha.browser.bag')}catch{}
  }
 }
 async function refresh(){

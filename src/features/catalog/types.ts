@@ -1,0 +1,2 @@
+export type Product={name:string[],desc:string[],size:string,price:number,img:string,hidden?:boolean,cat:number}
+export type Content={products:Product[],categories:string[][],brand:string,order:number[],club:{lots:{code:string,status:string,expiry:string}[],recipes:{on:boolean}[]},campaigns:{on:boolean}[],flashSales:unknown[]}

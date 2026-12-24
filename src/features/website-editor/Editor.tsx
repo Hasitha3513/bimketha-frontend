@@ -1,10 +1,10 @@
 import {useEffect} from 'react'
 import {Monitor,Smartphone} from 'lucide-react'
-import {load} from '../shared/runtime'
+import {load} from '../../shared/runtime'
 
 export default function Editor(){
   useEffect(()=>{
-    void load(['studio']).catch(e=>{const notice=document.getElementById('cNotice')!;notice.hidden=false;notice.textContent=e.message})
+    void load(['editor']).catch(e=>{const notice=document.getElementById('cNotice')!;notice.hidden=false;notice.textContent=e.message})
   },[])
   return <>
     <header className="cmsBar">

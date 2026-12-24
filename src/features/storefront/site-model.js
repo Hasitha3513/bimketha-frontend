@@ -36,7 +36,7 @@ const SiteModel=(()=>{
   return {...base(),...content,flashSales:raw.flashSales??(!live.revision&&!raw.products?[Sales.demo()]:[]),club:ClubData.merge(raw.club)}
  }
  let data=live.content
- if(preview)try{data=JSON.parse(sessionStorage.getItem('bim08.studioPreview'))||data}catch{}
+ if(preview)try{data=JSON.parse(sessionStorage.getItem('bimketha.browser.studioPreview'))||data}catch{}
  const cfg=defaults(data)
  const studio=location.pathname.endsWith('admin.html')&&q.has('studio')
  const localProducts=BK.items.length-12, localCats=BK.categories.length-10

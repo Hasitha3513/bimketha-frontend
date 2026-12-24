@@ -1,4 +1,4 @@
-import type {Product} from '../shared/storage'
+import type { Product } from '../catalog/types.ts'
 
 export interface HeroProps{
   lang:number; products:Product[]

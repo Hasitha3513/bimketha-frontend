@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import modules from './modules.json'
-import {read,save} from '../../shared/storage'
+import { read, save } from '../../shared/storage'
 import {Grid,useSearch,Export,Empty} from '../admin/ui'
 type Module={title:string;fields:string[];type:string}
 type Row={id:string;values:string[];status:string}

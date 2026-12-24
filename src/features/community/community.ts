@@ -1,4 +1,5 @@
-import {activeUser,read,save} from './storage.ts'
+import { activeUser } from '../account/profiles.ts'
+import { read, save } from '../../shared/storage.ts'
 type Plan={owner:string,id:string,contents:string,status:string,due:string,days:number,ready:boolean}
 type Post={owner:string,id:string,kind:string,item:number,score:number,comment:string,media:string,state:string,reply:string}
 const tally=(items:string[])=>Object.entries(items.reduce<Record<string,number>>((r,k)=>{r[k]=(r[k]||0)+1;return r},Object.create(null)))
