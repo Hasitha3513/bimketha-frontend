@@ -369,3 +369,22 @@ test('create a refill, adjust quantities and reopen the saved subscription', asy
   await expect(page.locator('#ccPlans')).toContainText('14 days')
   await width(page)
 })
+
+test('the customer can search a saved catalog without a connection', async ({ page, context }) => {
+  await store(page)
+  await expect
+    .poll(() => page.evaluate(async () => !!(await caches.match('/offline-bag'))), { timeout: 30000 })
+    .toBe(true)
+  await context.setOffline(true)
+  try {
+    await page.goto('/offline.html')
+    await expect(page.getByRole('article').first()).toBeVisible()
+    await page.getByRole('searchbox').fill('zz-no-product')
+    await expect(page.getByRole('status')).toHaveText('No matching products')
+    await page.getByRole('searchbox').fill('pepper')
+    await expect(page.locator('main')).toContainText(/pepper/i)
+    await width(page)
+  } finally {
+    await context.setOffline(false)
+  }
+})

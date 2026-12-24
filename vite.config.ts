@@ -7,5 +7,5 @@ export default defineConfig({
     host: process.env.SITES_MANAGED_LINUX_CONTAINER === '1' ? '0.0.0.0' : 'localhost',
     allowedHosts: ['terminal.local'],
   },
-  build: { rollupOptions: { input: { shop: 'index.html', admin: 'admin.html' } } },
+  build: { rollupOptions: { input: { shop: 'index.html', admin: 'admin.html', offline: 'offline.html' } } },
 })
