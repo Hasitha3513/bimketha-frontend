@@ -43,7 +43,13 @@ export function session() {
   const value = read<Session | null>('session', null)
   return value && value.until > Date.now() ? value : null
 }
-export const activeUser = () => customers().find((c) => c.ref === session()?.scope)
+export const inactive = (ref: string) => read('disabled.' + ref, false)
+export const activeUser = () => {
+  const value = session()
+  if (!value || inactive(value.scope)) return undefined
+  return customers().find((c) => c.ref === value.scope)
+}
+export const visits = (ref: string) => read<{ at: number; method: string }[]>('logins.' + ref, [])
 export function access() {
   const data = session(),
     user = activeUser()
@@ -77,6 +83,7 @@ export function enter(email: string, name: string, method: string, code = '') {
     people.push(user)
     save('accounts', people)
   }
+  if (inactive(user.ref)) throw Error('This demo account is closed.')
   if (user.factor && code !== demoCode) {
     const key = code.replaceAll('-', '')
     if (!user.codes.includes(key)) return false
@@ -85,6 +92,7 @@ export function enter(email: string, name: string, method: string, code = '') {
   }
   const device = crypto.randomUUID(),
     until = Date.now() + 43200000
+  save('logins.' + user.ref, [{ method, at: Date.now() }, ...visits(user.ref)].slice(0, 12))
   save('session', { scope: user.ref, method, until, device })
   return true
 }

@@ -1,3 +1,5 @@
+import { requests, reviewClosure } from '../account/privacy'
+import { inactive } from '../account/profiles'
 import { EditorForm, useNotice } from '../admin/controls'
 import { issueCredit, verifications, verifyID } from '../account/services'
 import { customers } from '../account/profiles.ts'
@@ -6,6 +8,7 @@ import { Empty, Grid, useSearch } from '../admin/ui'
 export function Customers() {
   const { run, notice } = useNotice()
   const { input, matches } = useSearch('Search by name, email or phone')
+  const latest = requests().filter((x, i, a) => a.findIndex((y) => y.owner === x.owner) === i)
   const rows = customers().filter((u) => matches([u.ref, u.name, u.phone, u.email].join(' ')))
   return (
     <>
@@ -31,6 +34,27 @@ export function Customers() {
         ))}
       </Grid>
       {notice}
+      {latest
+        .filter((x) => x.state === 'Requested' || x.state === 'Closed')
+        .map((x) => (
+          <section className="panel" key={x.owner}>
+            <h2>Account closure · {x.owner}</h2>
+            <p>
+              Closing a demo account stops sign-in and pauses refills. Prior orders and financial records
+              stay on this browser.
+            </p>
+            {x.state === 'Closed' ? (
+              <button onClick={() => run(() => reviewClosure(x.owner, 'Reopened'))}>Reopen account</button>
+            ) : (
+              <div className="actions">
+                <button onClick={() => run(() => reviewClosure(x.owner, 'Closed'))}>Confirm closure</button>
+                <button onClick={() => run(() => reviewClosure(x.owner, 'Declined'))}>
+                  Decline closure
+                </button>
+              </div>
+            )}
+          </section>
+        ))}
       {verifications().map((x) => (
         <section className="panel line" key={x.owner}>
           <b>
@@ -48,7 +72,13 @@ export function Customers() {
       <EditorForm
         title="Issue demo gift credit"
         fields={[
-          ['ref', 'Member', customers().map((x) => [x.ref, x.name + ' · ' + x.ref])],
+          [
+            'ref',
+            'Member',
+            customers()
+              .filter((x) => !inactive(x.ref))
+              .map((x) => [x.ref, x.name + ' · ' + x.ref]),
+          ],
           ['amount', 'Amount LKR', 'count'],
           ['note', 'Reason'],
         ]}

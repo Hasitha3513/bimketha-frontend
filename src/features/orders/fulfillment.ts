@@ -1,5 +1,5 @@
 import { canDispatch, type Allocation } from '../inventory/lots.ts'
-import { activeUser, customers, changeAccount, type Account } from '../account/profiles.ts'
+import { inactive, activeUser, customers, changeAccount, type Account } from '../account/profiles.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 
 export type Recipient = { name: string; address: string; city: string; date?: string }
@@ -133,12 +133,13 @@ export function payout(id: string, approve: boolean) {
 export type Application = { role: number; city: number; business?: string }
 export const applications = (u: Account) => (u.data.applications?.value || []) as Application[]
 export const approved = (u: Account, role: number) =>
+  !inactive(u.ref) &&
   applications(u).some(
     (a, i) => a.role === role && read<Record<string, string>>('applications', {})[u.ref + i] === 'Approved',
   )
 export function capture(user: Account, order: Order, points = 0, code = '', credit = 0) {
   const plan = settings(),
-    source = customers().find((c) => c.ref.toLowerCase() === code.trim().toLowerCase())
+    source = customers().find((c) => !inactive(c.ref) && c.ref.toLowerCase() === code.trim().toLowerCase())
   ensure(!code.trim() || (source && source.ref !== user.ref), 'Use a different valid referral ID.')
   ensure(
     integer(points, 0) && points <= Math.max(0, balance(user.ref).available) && points <= order.amount,

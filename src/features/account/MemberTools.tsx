@@ -1,3 +1,5 @@
+import { requestClosure, requests, exportSelf } from './privacy'
+import { visits } from './profiles'
 import { customerLabel } from './labels'
 import { useState } from 'react'
 import { activeUser } from './profiles'
@@ -33,6 +35,16 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
   const identity = verifications().find((x) => x.owner === user.ref)
   const itemName = (i: number) => site.products[i]?.name[lang] || site.products[i]?.name[0]
   const linkURL = location.origin + '/?ref=' + encodeURIComponent(user.ref)
+  const closing = requests().find((x) => x.owner === user.ref)
+  function downloadProfile() {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(exportSelf(), null, 2)], { type: 'application/json' }),
+    )
+    a.download = 'BIMKETHA-account.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+  }
   const receipt = list.find((x) => x.id === printId)
   if (receipt)
     return (
@@ -191,6 +203,35 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
             </button>
           ))}
         </div>
+      </details>
+      <details className="panel">
+        <summary>
+          {t('Privacy & sign-in history', 'පෞද්ගලිකත්වය සහ පිවිසුම්', 'தனியுரிமை மற்றும் உள்நுழைவுகள்')}
+        </summary>
+        {visits(user.ref).map((v, i) => (
+          <p key={i}>
+            {v.method} · {new Date(v.at).toLocaleString()}
+          </p>
+        ))}
+        <button onClick={downloadProfile}>
+          {t('Download my data', 'මගේ දත්ත බාගන්න', 'எனது தரவைப் பதிவிறக்கு')}
+        </button>
+        <p>
+          {t(
+            'Closing disables login and pauses refills after review. Previous records remain in this browser.',
+            'අනුමැතියෙන් පසු පිවිසීම හා නැවත ඇණවුම් නවතයි. පැරණි වාර්තා මෙම බ්‍රවුසරයේ පවතී.',
+            'அனுமதிக்குப் பின் உள்நுழைவும் சந்தாக்களும் நிறுத்தப்படும். பதிவுகள் இந்த உலாவியில் இருக்கும்.',
+          )}
+        </p>
+        {closing?.state === 'Requested' ? (
+          <button onClick={() => requestClosure(true)}>
+            {t('Withdraw closure request', 'ඉල්ලීම ඉවත් කරන්න', 'கோரிக்கையைத் திரும்பப் பெறவும்')}
+          </button>
+        ) : (
+          <button onClick={() => requestClosure()}>
+            {t('Request account closure', 'ගිණුම වැසීමට ඉල්ලන්න', 'கணக்கை மூடக் கோரவும்')}
+          </button>
+        )}
       </details>
     </section>
   )
