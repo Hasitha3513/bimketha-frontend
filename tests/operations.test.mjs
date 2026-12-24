@@ -1,3 +1,4 @@
+import { scenario } from './workspace-fixtures.mjs'
 import { test, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { read, save, transaction, activity } from '../src/shared/storage.ts'
@@ -316,12 +317,11 @@ test('every one of the 310 register definitions has editable fields, a route and
     memory.clear()
     assert(labels(s).length > 1, s.title)
     assert.match(route(s), /^(#|\?studio=)/)
-    const id = upsert(
-      s,
-      labels(s).map((_, i) => 'Sample ' + i),
-    )
+    const id = upsert(s, scenario(s))
     const hd = () => rows(s).find((r) => r.id === id)
     assert.equal(hd().status, flow(s)[0])
+    assert.equal(hd().assessment.allowed, true, s.id)
+    assert.ok(hd().assessment.summary.length, s.id)
     const row = hd()
     transition(s, row, 'next', 'Reviewed')
     assert.throws(() => transition(s, row, 'next'))
@@ -339,7 +339,7 @@ test('every one of the 310 register definitions has editable fields, a route and
 })
 test('a rejected request can be fixed and resubmitted, and archive preserves data', () => {
   const screen = directory.find((x) => x.type === 'approval')
-  const data = labels(screen).map(() => 'Test')
+  const data = scenario(screen)
   upsert(screen, data)
   const first = () => rows(screen)[0]
   transition(screen, first(), 'next')
