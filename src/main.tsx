@@ -23,6 +23,12 @@ async function start() {
   }
   if (admin) {
     await import('./features/admin/admin.css')
+    const display = url.searchParams.get('display')
+    if (display) {
+      const { CustomerDisplay } = await import('./features/pos/CustomerDisplay')
+      root.render(<CustomerDisplay id={display} />)
+      return
+    }
     const { default: Admin } = await import('./features/admin/Admin')
     root.render(<Admin />)
     return

@@ -122,7 +122,14 @@ export function book() {
   for (const j of journal())
     if (j.sale) {
       add(j.id + '-C', j.note, j.at, 'Cash', 'Retail sales', j.sale - (j.electronic || 0))
-      add(j.id + '-E', j.note, j.at, 'Bank', 'Retail sales', j.electronic || 0)
+      add(
+        j.id + '-E',
+        j.note,
+        j.at,
+        j.method === 'Store credit' ? 'Store credit' : 'Bank',
+        'Retail sales',
+        j.electronic || 0,
+      )
     }
   for (const p of purchases())
     if (p.status === 'Available') add(p.id, p.supplier, p.at, 'Bulk stock', 'Supplier payable', p.cost)

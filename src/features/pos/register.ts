@@ -1,7 +1,8 @@
+import { customers, inactive } from '../account/profiles.ts'
 import { allocate } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { availableUnits, record, journal } from '../inventory/stock.ts'
-import { balance } from '../orders/fulfillment.ts'
+import { balance, settings } from '../orders/fulfillment.ts'
 import { outlets } from '../partners/network.ts'
 export type Bill = Record<string, number>
 type Shift = {
@@ -112,6 +113,12 @@ export function charge(id: string, t: Tender) {
   ensure(integer(t.discount, 0) && t.discount < gross, 'Check the discount.')
   const due = gross - t.points - t.discount
   ensure(
+    !t.customer || customers().some((x) => x.ref === t.customer && !inactive(x.ref)),
+    'Select an active member.',
+  )
+  if (t.method === 'Store credit')
+    ensure(t.customer && balance(t.customer).credit >= due, 'Insufficient member credit.')
+  ensure(
     integer(due) &&
       integer(t.cash, 0) &&
       integer(t.electronic, 0) &&
@@ -121,7 +128,7 @@ export function charge(id: string, t: Tender) {
   )
   ensure(
     (t.method === 'Cash' && !t.electronic) ||
-      (['Card', 'QR'].includes(t.method) && !t.cash && t.electronic === due) ||
+      (['Card', 'QR', 'Store credit'].includes(t.method) && !t.cash && t.electronic === due) ||
       (t.method === 'Split' && t.electronic > 0 && t.electronic < due),
     'Incorrect split or payment type.',
   )
@@ -137,6 +144,7 @@ export function charge(id: string, t: Tender) {
         )
       const sale = record(c.products.length, {
         offline,
+        earned: t.customer && !offline ? Math.floor(due / settings().perPoint) : 0,
         allocations: allocate(c, items, shift.outlet),
         note: 'POS sale',
         outlet: shift.outlet,
@@ -148,6 +156,7 @@ export function charge(id: string, t: Tender) {
         sale: due,
       })
       pointsUsed(t.customer, t.points)
+      postMember(t.customer, sale.earned || 0, t.method === 'Store credit' ? due : 0)
       save('basket.' + id, {})
       return sale
     },
@@ -182,6 +191,7 @@ export function refund(id: string, receipt: string, reason: string) {
       method: sale.method,
     })
     pointsUsed(sale.customer || '', -(sale.points || 0))
+    postMember(sale.customer || '', -(sale.earned || 0), sale.method === 'Store credit' ? -sale.sale! : 0)
   })
 }
 
@@ -201,4 +211,12 @@ export function reconcileSale(id: string) {
   perform('Offline receipt reviewed', id, () =>
     save('offlineReviewed', [...read<string[]>('offlineReviewed', []), id]),
   )
+}
+
+function postMember(ref: string, earned: number, credit: number) {
+  if (!ref) return
+  const all = read<Record<string, { earned: number; credit: number }>>('posBenefits', {})
+  const value = all[ref] || { earned: 0, credit: 0 }
+  all[ref] = { earned: value.earned + earned, credit: value.credit + credit }
+  save('posBenefits', all)
 }

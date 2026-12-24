@@ -16,6 +16,7 @@ export interface Movement {
   electronic?: number
   discount?: number
   points?: number
+  earned?: number
   reversed?: string
   sale?: number
   paid?: number

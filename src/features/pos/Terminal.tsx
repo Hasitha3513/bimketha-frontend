@@ -1,7 +1,8 @@
+import { useAdjustments } from './CustomerDisplay'
 import { lotStock, pickText } from '../inventory/lots'
 import { useState } from 'react'
 import { save } from '../../shared/storage'
-import { customers } from '../account/profiles'
+import { customers, inactive } from '../account/profiles'
 import { balance } from '../orders/fulfillment'
 import { outlets } from '../partners/network'
 import { availableUnits, journal } from '../inventory/stock'
@@ -47,6 +48,11 @@ export function Terminal() {
             <option key={x}>{x}</option>
           ))}
         </select>
+        {shift && (
+          <a className="primary" target="_blank" rel="noopener" href={'?display=' + shift.id}>
+            Customer display
+          </a>
+        )}
         <span className="tag">{shift ? shift.cashier + ' · ' + shift.id : 'Shift closed'}</span>
       </div>
       {notice}
@@ -161,6 +167,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
     [other, split] = useState(0),
     [method, choose] = useState('Cash'),
     [discount, reduce] = useState(0)
+  useAdjustments(id, points, discount)
   const { input, matches } = useSearch('Search name, SKU or batch'),
     { run, notice } = useNotice()
   const gross = rows.reduce((sum, [k, n]) => sum + n * (items[+k]?.price || 0), 0),
@@ -235,11 +242,13 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                 }}
               >
                 <option value="">Walk-in</option>
-                {customers().map((u) => (
-                  <option key={u.ref} value={u.ref}>
-                    {u.name} · {u.ref}
-                  </option>
-                ))}
+                {customers()
+                  .filter((u) => !inactive(u.ref))
+                  .map((u) => (
+                    <option key={u.ref} value={u.ref}>
+                      {u.name} · {u.ref}
+                    </option>
+                  ))}
               </select>
             </label>
             {customer && (
@@ -255,11 +264,18 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
             <label>
               Payment
               <select value={method} onChange={(e) => choose(e.target.value)}>
-                {['Cash', 'Card', 'QR', 'Split'].map((t) => (
+                {['Cash', 'Card', 'QR', 'Split', 'Store credit'].map((t) => (
                   <option key={t}>{t}</option>
                 ))}
               </select>
             </label>
+            {method === 'Store credit' && (
+              <p>
+                {customer
+                  ? 'Available credit · ' + money(balance(customer).credit)
+                  : 'Select a member with credit.'}
+              </p>
+            )}
             {method === 'Split' && (
               <label>
                 Card portion
@@ -283,6 +299,10 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   save('basket.' + id, {})
                   reduce(0)
                   use(0)
+                  set(0)
+                  split(0)
+                  identify('')
+                  choose('Cash')
                 }}
               >
                 Clear
@@ -327,6 +347,9 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               ))}
               <p>Lots · {pickText(last.allocations) || 'Legacy receipt'}</p>
               {last.offline && <p>Offline cash</p>}
+              {!!last.earned && <p>Earned · {last.earned} points</p>}
+              {!!last.points && <p>Points used · {last.points}</p>}
+              {!!last.discount && <p>Discount · {money(last.discount)}</p>}
               <b>{money(last.sale!)}</b>
               <p>
                 {last.method} · Change {money(last.paid! - last.sale!)}

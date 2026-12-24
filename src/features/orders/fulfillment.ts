@@ -72,7 +72,9 @@ export function balance(ref = activeUser()?.ref) {
   let credit = credits()
     .filter((x) => x.owner === ref)
     .reduce((s, x) => s + x.amount, 0)
-  let loyalty = 0,
+  const retail = read<Record<string, { earned: number; credit: number }>>('posBenefits', {})[ref || '']
+  credit -= retail?.credit || 0
+  let loyalty = retail?.earned || 0,
     referrals = 0,
     commission = 0,
     pending = 0,

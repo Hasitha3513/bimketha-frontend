@@ -609,3 +609,23 @@ test('global lookup links to exact member, order, SKU and module', async () => {
   assert.equal(results('SKU 2', [])[0].href, '#inventory?q=Coffee')
   assert.equal(results('UX-05-001', [])[0].href, '#records?module=UX-05-001')
 })
+test('POS credit and earned loyalty are shared with web and restored once on reversal', async () => {
+  const { book } = await import('../src/features/finance/books.ts')
+  login('pos')
+  const ref = activeUser().ref
+  issueCredit(ref, 600, 'Gift')
+  const shift = open('HQ', 'T2', 'Counter', 0)
+  const tender = { method: 'Store credit', customer: ref, points: 0, discount: 0, cash: 0, electronic: 500 }
+  save('basket.' + shift, { 0: 1 })
+  const bill = charge(shift, tender)
+  assert.equal(balance().available, 5)
+  assert.equal(balance().credit, 100)
+  assert.equal(drawer(shifts()[0]), 0)
+  assert.equal(book().find((x) => x.id === bill.id + '-E').debit, 'Store credit')
+  save('basket.' + shift, { 0: 1 })
+  assert.throws(() => charge(shift, tender), /credit/)
+  refund(shift, bill.id, 'Sample')
+  assert.equal(balance().credit, 600)
+  assert.equal(balance().available, 0)
+  assert.throws(() => refund(shift, bill.id, 'Sample'))
+})
