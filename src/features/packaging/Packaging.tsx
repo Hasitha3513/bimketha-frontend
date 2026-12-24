@@ -1,8 +1,13 @@
+import { Designer } from './Designer'
+import { Tabs } from '../admin/controls'
 import { EditorForm, useNotice } from '../admin/controls'
 import { Grid, money, Metrics, Empty } from '../admin/ui'
 import { materials, purchases, reserve, finish, pouches, runs, type Run } from '../warehouse/supply'
 import { today } from '../../shared/storage'
 export function Packaging() {
+  return <Tabs items={{ Production: <Runs />, 'Labels & QR': <Designer /> }} />
+}
+function Runs() {
   const lots = purchases(),
     active = lots
       .filter((x) => x.left && x.expiry >= today())

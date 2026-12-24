@@ -175,3 +175,23 @@ test('keyboard scanner, lot QR, ambiguous codes, whole packs and isolated simula
   assert.equal(read('drawerTests.T1', 0), 1)
   assert.deepEqual(read('journal', []), [])
 })
+import {
+  requestPrint,
+  jobs as labelJobs,
+  printable,
+  lookupBatch,
+} from '../src/features/packaging/labels.ts'
+test('label printing gates, expiry, reprint reason and production passport recall', () => {
+  const design = { width: 50, accent: '#116622', heading: 'Tea', price: true }
+  assert.equal(printable()[0].code, 'OPEN')
+  requestPrint(0, 'OPEN', 2, design, '')
+  assert.throws(() => requestPrint(0, 'OPEN', 2, design, ''))
+  requestPrint(0, 'OPEN', 1, design, 'Damaged')
+  assert.equal(labelJobs().length, 2)
+  save('batches', [{ parent: 'A', sku: 0, label: 'L1', status: 'Recalled', size: 100 }])
+  save('purchases', [{ id: 'A', lot: 'L0', expiry: '2099-01-01' }])
+  assert.equal(lookupBatch('l1').blocked, true)
+  save('recallHolds', [0])
+  assert.throws(() => requestPrint(0, 'OPEN', 2, design, 'On hold'))
+  assert.deepEqual(printable(), [])
+})

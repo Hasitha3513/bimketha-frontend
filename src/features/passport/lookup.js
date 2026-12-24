@@ -18,6 +18,11 @@
   try{code=new URL(code).searchParams.get('batch')||code}catch{}
   const i=items().find(i=>(c.lots[i]||D.lot(i)).code.toLowerCase()===code.trim().toLowerCase())
   if(i!==undefined){metric('scan.'+i);return passport(i)}
+  const batch=window.BimLocal?.lookupBatch?.(code)
+  if(batch&&P[batch.sku]){
+   const state=batch.blocked?s('On hold or expired','අත්හිටුවා ඇත හෝ කල් ඉකුත් වී ඇත','நிறுத்தப்பட்டது அல்லது காலாவதியானது'):s('Released','නිකුත් කර ඇත','வெளியிடப்பட்டது')
+   return openBox(L('passport'),line(N()[1],esc(tr(P[batch.sku].name)))+line(s('Batch','කාණ්ඩය','தொகுதி'),esc(batch.code))+line(s('Source lot','මූලාශ්‍ර කාණ්ඩය','மூலத் தொகுதி'),esc(batch.source))+line(s('Best before','කල් ඉකුත් වීම','சிறந்த பயன்பாட்டு நாள்'),esc(batch.expiry))+'<p>'+batch.size+' g · '+state+'</p>')
+  }
   openBox(L('passport'),s('No matching batch. Check the printed code.','කාණ්ඩය හමු නොවීය. අංකය පරීක්ෂා කරන්න.','தொகுதி கிடைக்கவில்லை.')+link('passport'))
  }
  async function scan(){

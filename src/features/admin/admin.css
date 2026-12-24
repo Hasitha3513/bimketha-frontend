@@ -1,3 +1,4 @@
+@import '../packaging/designer.css';
 .admin{--paper:#fff;--base:#f4f7f6;--ink:#182f2a;--muted:#586e66;--line:#dae4df;--accent:#155a45;--green:#14553f;--pale:#e1f1e9;min-height:100dvh;display:grid;grid-template-columns:242px minmax(0,1fr);font:15px/1.5 system-ui,sans-serif;background:var(--base);color:var(--ink)}
 .admin.contrast{--paper:#182e29;--base:#0d1d19;--ink:#f5fbf8;--muted:#b8cec6;--line:#38594f;--accent:#b0f4cc;--pale:#1f4438;color-scheme:dark}
 .admin aside{background:#0e352d;color:#d8ece3;position:sticky;height:100dvh;top:0;overflow:auto;padding:24px 14px}

@@ -1,3 +1,4 @@
+import { lookupBatch } from '../features/packaging/labels'
 import { balance, customerAction } from '../features/orders/fulfillment.ts'
 import { storefrontRequest as shop } from '../features/cart/submit.ts'
 import { availableUnits } from '../features/inventory/stock.ts'
@@ -19,6 +20,7 @@ async function editor(path: string, body?: { content: Content; revision: number 
 }
 import { remember, alerts, toggleAlert, viewed } from '../features/account/services.ts'
 const client = {
+  lookupBatch,
   addDevice,
   remember,
   alerts,
