@@ -301,6 +301,19 @@
     transform: scaleY(0.06);
   }
 }
+/* A side flight remains in view while the other animals cross behind the catalog mask. */
+@keyframes gardenEdge {
+  0%,100% { transform: translate(1vw, 22svh) rotate(15deg); }
+  25% { transform: translate(5vw, 40svh) rotate(33deg); }
+  45% { transform: translate(2vw, 53svh) rotate(-8deg); }
+  60% { transform: translate(.5vw, 63svh) rotate(8deg); }
+  78% { transform: translate(4vw, 44svh) rotate(-28deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .storefront:has(#header.pinned) .wildlife .flight2 {
+    animation: gardenEdge 15s -3s ease-in-out infinite;
+  }
+}
 /* Leave the centre of the product grid and all of the sticky controls clear. */
 .storefront:has(#header.pinned) .wildlife :is(.dayGarden, .nightGarden) {
   mask-image: linear-gradient(

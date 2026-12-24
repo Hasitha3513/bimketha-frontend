@@ -128,3 +128,17 @@ test('real nature audio plays, switches with the theme, stays muted after reload
   await page.locator('#quickMute').click()
   await expect(page.locator('#gardenSounds')).toHaveJSProperty('paused', true)
 })
+
+test('audio follows the device clock at sunset and resumes after a page restore', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-25T17:59:30+05:30') })
+  await page.goto('/')
+  await page.locator('header .shopTheme').click()
+  await page.keyboard.press('Escape')
+  await expectPlayback(page, 'day')
+  await page.clock.fastForward(31_000)
+  await expectPlayback(page, 'night')
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await expect(page.locator('audio')).toHaveJSProperty('paused', true)
+  await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+  await expectPlayback(page, 'night')
+})

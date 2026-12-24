@@ -1,6 +1,6 @@
 # BIM KETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/frontend-typed-release`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/customer-day-night`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
@@ -17,13 +17,21 @@ Open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.
 
 On Ubuntu, `bash scripts/sync-local.sh` targets the BIMKETHA frontend directory in Documents. Pass another directory as the first argument to override it. The script clones into an empty directory or fast-forwards a clean checkout with a matching origin. It leaves other branches in place. It stops on uncommitted files, unexpected origins, diverged integration commits or an active Git operation. It runs a clean npm dependency install, tests and a build. It does not push or deploy.
 
+## Customer appearance and nature sounds
+
+Use the sun or moon in the shop header to choose **Auto**, **Light** or **Dark** without signing in. Auto follows the device clock from 06:00 through 17:59 for light mode and from 18:00 through 05:59 for dark mode. A new visitor starts in Auto. Existing manual choices are retained. Choose Auto again to resume the schedule. The account preferences and gift dialog use the same setting. Seasonal campaigns still use the Sri Lanka calendar.
+
+Daytime shows swallows and butterflies. At night bats fly past a perched owl. The shop keeps the wildlife layer separate from pointer input and pauses motion for reduced-motion preferences. The website editor can turn motion or sound off. Its theme selector changes the isolated preview, leaving customer choices intact.
+
+Original day and night ambience loops are bundled in `public/media/`. Browsers can require a tap, click or keyboard activation before playback. The sound button is at the bottom of the opening scene and in the header after scrolling. Mute persists in this browser, and background pages pause playback. Browser playback tests need an audio output device or a virtual output on a headless machine.
+
 ## Feature folders
 
 Start with `src/main.tsx` for route selection. Each feature owns its components, state and browser handlers. If a change spans the shop and editor, keep both sides with the feature.
 
 | Folder under `src/features/` | Responsibility |
 | --- | --- |
-| `storefront`, `home`, `catalog`, `explore` | Shop shell, hero motion, story, filters, product detail, catalog editing and navigation |
+| `storefront`, `home`, `catalog`, `explore`, `ambience` | Shop shell, hero motion, story, filters, product detail, catalog editing and navigation |
 | `account`, `customers` | Local sign-in, guest restrictions, profile, simulated verification, addresses and admin customer views |
 | `cart`, `orders`, `delivery`, `gifting` | Bag, stock validation, order status, delivery options and multi-recipient gifts |
 | `promotions`, `rewards`, `seasons` | Campaigns, popups, flash prices, games, Colombo calendar and seasonal effects |

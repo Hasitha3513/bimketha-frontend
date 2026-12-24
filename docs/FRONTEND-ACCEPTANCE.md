@@ -1,6 +1,6 @@
 # BIM KETHA frontend acceptance
 
-Use `feature/frontend-typed-release` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/customer-day-night` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -46,7 +46,11 @@ Each branch includes its predecessors. The release branch contains all changes w
 | react-storefront-views | Change language, check navigation and catalog, and open a dialog from the footer. |
 | workspace-posting-checks | Check mismatched amounts, gram precision, stale balances, ticket replies and the 20 local actions. |
 | static-build-cleanup | Verify a previous checkout with generated storefront scripts produces a clean distribution. |
-| frontend-typed-release | Use the integration branch for the complete changes and Ubuntu update script. |
+| frontend-typed-release | Previous React and TypeScript release and workspace rule index. |
+| device-theme | Check both clock boundaries outside Sri Lanka and switch between light, dark and automatic appearance without signing in. |
+| garden-wildlife | Check the moving day and night scenes, scroll to the catalog and add an item. Check reduced motion. |
+| garden-sound | Play the bundled audio. Change theme, mute, reload, and resume from the header. |
+| customer-day-night | Test automatic sound changes at sunset, page restoration, and updating an earlier checkout. |
 
 ## Offline handover
 
@@ -60,11 +64,11 @@ Use the production preview on localhost or HTTPS. Install the current release be
 
 ## Coverage
 
-Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. The suite runs 21 scenarios in each of the three configurations. Each workspace test visits all 310 definitions, opens each form, checks the inputs, action link and layout. Separate tests perform selected journeys, including the supplier action and correction of a held receivable.
+Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. The suite runs 26 scenarios in each of the three configurations. Each workspace test visits all 310 definitions, opens each form, checks the inputs, action link and layout. Separate tests perform selected journeys, including the supplier action and correction of a held receivable.
 
 The customer offline test saves a catalog, disconnects and searches through the shop navigation in all three browser engines. It also tests a disconnected reload of the standalone catalog in Chromium and Firefox. Direct disconnected reload in WebKit remains unverified. Use the in-shop offline link in that browser.
 
-The Node suite has 92 tests, including loops for all 310 rules, negative inputs, transitions, stale data and local posting checks. These checks cover frontend behavior with fictional data. Real tax rules, pricing authority, limits and approval policies still require business review.
+The Node suite has 93 tests, including loops for all 310 rules, negative inputs, transitions, stale data and local posting checks. These checks cover frontend behavior with fictional data. Real tax rules, pricing authority, limits and approval policies still require business review.
 
 ## Reproducible checks
 
