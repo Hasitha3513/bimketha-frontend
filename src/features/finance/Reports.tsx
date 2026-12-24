@@ -6,7 +6,10 @@ export function Reports() {
     items = journal()
   const revenue = orders.reduce(
     (total, { order: o }) =>
-      total + (o.stage > 0 && o.stage < 4 && o.claim?.state !== 'Refunded' ? o.amount : 0),
+      total +
+      (o.stage > 0 && o.stage < 4 && o.claim?.state !== 'Refunded'
+        ? o.amount + (o.benefits?.credit || 0)
+        : 0),
     0,
   )
   const pos = items.reduce((sum, item) => sum + (item.sale || 0), 0)

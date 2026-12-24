@@ -41,7 +41,10 @@
   const budget=amt?Math.floor(parseFloat(amt)*(/k/i.test(amt)?1000:1)):type==='gift'?c.limit:Infinity
   const prefer=q.toLowerCase().replace(/\bgift\b|\bhamper\b|තෑග්ගක්|பரிசு/g,'')
   const score=i=>[...prod(i).name,...C[prod(i).cat]].join(' ').toLowerCase().split(/\s+/).filter(w=>w.length>=2&&prefer.includes(w)).length
-  const allP=items().sort((a,b)=>score(b)-score(a)||Number(b===c.featured)-Number(a===c.featured)),matched=allP.filter(i=>score(i))
+  const stock=isPreview?null:window.BimLocal.stock()
+  const history=isPreview?[]:window.BimLocal.viewed()
+  const affinity=i=>Number(likes.includes(id(i)))*3+history.filter(n=>P[n]?.cat===prod(i).cat).length+Number(i===c.featured)
+  const allP=items().filter(i=>!stock||stock[id(i)]>0).sort((a,b)=>score(b)-score(a)||affinity(b)-affinity(a)),matched=allP.filter(i=>score(i))
   lastIntent=type
   let body=''
   if(type==='kitchen'&&F('kitchen')){

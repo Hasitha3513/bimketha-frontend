@@ -1,7 +1,7 @@
 import { balance, customerAction } from '../features/orders/fulfillment.ts'
 import { storefrontRequest as shop } from '../features/cart/submit.ts'
 import { availableUnits } from '../features/inventory/stock.ts'
-import { access, activeUser } from '../features/account/profiles.ts'
+import { access, activeUser, addDevice } from '../features/account/profiles.ts'
 import { latest, publish, releases } from '../features/website-editor/releases.ts'
 import { community } from '../features/community/community.ts'
 import { media, prepareFiles, upload } from './media.ts'
@@ -17,7 +17,13 @@ async function editor(path: string, body?: { content: Content; revision: number 
   }
   throw Error('Version unavailable')
 }
+import { remember, alerts, toggleAlert, viewed } from '../features/account/services.ts'
 const client = {
+  addDevice,
+  remember,
+  alerts,
+  toggleAlert,
+  viewed,
   balance,
   customerAction,
   shop,

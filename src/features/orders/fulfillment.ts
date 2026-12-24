@@ -8,7 +8,9 @@ export type Payment = {
   slip?: string
   correction?: string
 }
+import { credits } from '../account/services.ts'
 export type Benefits = {
+  credit?: number
   earned: number
   points: number
   referral: number
@@ -64,6 +66,9 @@ type Withdrawal = {
 }
 export const withdrawals = () => read<Withdrawal[]>('withdrawals', [])
 export function balance(ref = activeUser()?.ref) {
+  let credit = credits()
+    .filter((x) => x.owner === ref)
+    .reduce((s, x) => s + x.amount, 0)
   let loyalty = 0,
     referrals = 0,
     commission = 0,
@@ -73,7 +78,10 @@ export function balance(ref = activeUser()?.ref) {
     for (const { user, order: o } of allOrders()) {
       const b = o.benefits
       if (!b || o.stage === 4 || o.claim?.state === 'Refunded') continue
-      if (user.ref === ref) redeemed += b.points
+      if (user.ref === ref) {
+        redeemed += b.points
+        credit -= b.credit || 0
+      }
       if (o.stage === 3) {
         if (user.ref === ref) loyalty += b.earned
         if (b.sponsor === ref) referrals += b.referral
@@ -89,6 +97,7 @@ export function balance(ref = activeUser()?.ref) {
     loyalty,
     referrals,
     redeemed: redeemed + used,
+    credit,
     available: loyalty + referrals - redeemed - used,
     commission,
     pending,
@@ -123,7 +132,7 @@ export const approved = (u: Account, role: number) =>
   applications(u).some(
     (a, i) => a.role === role && read<Record<string, string>>('applications', {})[u.ref + i] === 'Approved',
   )
-export function capture(user: Account, order: Order, points = 0, code = '') {
+export function capture(user: Account, order: Order, points = 0, code = '', credit = 0) {
   const plan = settings(),
     source = customers().find((c) => c.ref.toLowerCase() === code.trim().toLowerCase())
   ensure(!code.trim() || (source && source.ref !== user.ref), 'Use a different valid referral ID.')
@@ -136,11 +145,16 @@ export function capture(user: Account, order: Order, points = 0, code = '') {
   const sponsor = !agent && first && source && order.amount >= plan.minimum ? source.ref : ''
   ensure(!source || agent || sponsor, 'Referral applies on an eligible first order only.')
   const net = Math.max(0, order.amount - points - (order.delivery?.fee || 0))
-  order.amount -= points
+  ensure(
+    integer(credit, 0) && credit <= balance(user.ref).credit && credit <= order.amount - points,
+    'Check store credit.',
+  )
+  order.amount -= points + credit
   order.at = Date.now()
   order.benefits = {
     earned: Math.floor(net / plan.perPoint),
     points,
+    credit,
     agent,
     sponsor,
     referral: sponsor ? plan.referral : 0,

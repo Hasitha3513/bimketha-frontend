@@ -77,6 +77,7 @@ const Customer=(()=>{
    c.kitchen||hasGift()?row('saved',c.kitchen&&hasGift()?L.collection:c.kitchen?L.recipes:L.gifts,go('collection'),howMany(recipes+gifts)):'',
    c.plans?row('plans',tr(ClubData.labels.plans),"Customer.related(()=>Club.open('plans'))"):'',
    isPreview||site.showPartners===false?'':row('discover',T('Partner workspace','හවුල්කරු පිටුව','கூட்டாளர் பகுதி'),'partnerWorkspace()'),
+   isPreview?'':row('award',T('Wallet, invoices & alerts','ගිණුම, ඉන්වොයිසි සහ දැනුම්දීම්','பணப்பை, ரசீதுகள், அறிவிப்புகள்'),'memberTools()'),
    isPreview?'':row('discover',T('Inbox, help & learning','පණිවිඩ, සහාය සහ පාඩම්','செய்திகள், உதவி மற்றும் பாடங்கள்'),'customerInbox()'),
    isPreview?'':row('shield',L.security,"Account.open('security')"),
    row('tune',L.preferences,go('preferences'),names[lang])
@@ -287,4 +288,10 @@ function customerInbox(){
  if(Member.block('account',customerInbox)||isPreview)return
  show(t('Inbox & learning','පණිවිඩ සහ පාඩම්','செய்திகள் மற்றும் பாடங்கள்'),'<div id="partnerView"></div>')
  window.BimViews.inbox(lang)
+}
+
+function memberTools(){
+ if(Member.block('account',memberTools)||isPreview)return
+ show(t('My wallet','මගේ ගිණුම','எனது பணப்பை'),'<div id="partnerView"></div>')
+ window.BimViews.member({lang,open:detail,price:Flash.unit,currency:money,qr:Club.qr})
 }

@@ -379,3 +379,59 @@ test('a certificate requires a published lesson, correct answer and unique parti
   assert.throws(() => attempt(id, 'Tea'))
   assert.equal(awards().length, 1)
 })
+import {
+  issueCredit,
+  remember,
+  viewed,
+  alerts,
+  toggleAlert,
+  submitID,
+  verifyID,
+  verifications,
+  link,
+  connections,
+} from '../src/features/account/services.ts'
+import { addDevice } from '../src/features/account/profiles.ts'
+test('store credit is reserved only once, restored after refund and held separately from loyalty', () => {
+  login('gift')
+  const ref = activeUser().ref
+  issueCredit(ref, 400, 'Gift')
+  assert.throws(() => place('A', 1, { credit: 401 }))
+  place('A', 1, { credit: 300 })
+  assert.equal(balance().credit, 100)
+  assert.equal(orders(activeUser())[0].amount, 700)
+  assert.equal(trial().sales, 1000)
+  assert.throws(() => place('B', 1, { credit: 101 }))
+  advance(ref, 'A', 1)
+  advance(ref, 'A', 2)
+  customerAction('A', 'Return', 'Example')
+  resolveClaim(ref, 'A', 'Approved')
+  resolveClaim(ref, 'A', 'Refunded')
+  assert.equal(balance().credit, 400)
+  assert.equal(trial().sales, 0)
+})
+test('local device revocation, identity review and customer tools are scoped by profile', () => {
+  login('test')
+  const ref = activeUser().ref
+  addDevice('Demo phone')
+  assert.equal(shop('profile').devices.length, 2)
+  shop('revoke', { ref: shop('profile').devices[1].ref })
+  assert.equal(shop('profile').devices.length, 1)
+  assert.throws(() => submitID('12345'))
+  submitID('DEMO-01')
+  verifyID(ref, true)
+  assert.equal(verifications()[0].status, 'Verified')
+  remember(0)
+  remember(1)
+  remember(0)
+  assert.deepEqual(viewed(), [0, 1])
+  toggleAlert(0, 500)
+  link('Google')
+  login('other')
+  assert.deepEqual(alerts(), [])
+  assert.deepEqual(viewed(), [])
+  assert.deepEqual(connections(), [])
+  login('test')
+  assert.equal(alerts().length, 1)
+  assert.equal(connections().length, 1)
+})

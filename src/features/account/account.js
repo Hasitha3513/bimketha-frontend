@@ -45,12 +45,17 @@ const Account=(()=>{
  }
  function devices(u){
   draw('devices',`<p>${s('Local browser session','මෙම බ්‍රවුසරයේ සැසිය','இந்த உலாவியின் அமர்வு')}</p>`+
+   b(s('Add demo device','ආදර්ශ උපාංගයක් එක් කරන්න','மாதிரி சாதனத்தைச் சேர்'),'Account.device()','ccBtn')+
    u.devices.map(d=>`<div class="aSummary"><b>${esc(d.label||'Web')}</b>
     <span>${d.current?s('This device','මෙම උපාංගය','இந்தச் சாதனம்')+' · ':''}${d.method==='facebook'?'Facebook':d.method==='neon'?'Google / Email':d.method||'Local'}</span>
     <small>${s('Last active','අවසන් භාවිතය','கடைசிச் செயல்பாடு')} · ${fmt(d.seen)}</small>
     <small>${s('Expires','කල් ඉකුත් වීම','காலாவதி')} · ${fmt(d.until)}</small>
     ${d.current?b(s('Sign out','ඉවත් වන්න','வெளியேறு'),'Member.leave(this)','aText'):b(s('Remove device','උපාංගය ඉවත් කරන්න','சாதனத்தை நீக்கு'),"Account.remove(this,'"+d.ref+"')",'aText')}</div>`).join('')+
     (u.devices.length>1?b(s('Sign out all other devices','අනෙක් සියලු උපාංගවලින් ඉවත් වන්න','பிற சாதனங்களிலிருந்து வெளியேறு'),'Account.remove(this)','primary'):''))
+ }
+ async function device(){
+  const name=prompt(s('Demo device name','ආදර්ශ උපාංග නම','மாதிரி சாதனப் பெயர்'))
+  if(name?.trim())try{window.BimLocal.addDevice(name);await open('devices')}catch(e){warn(e)}
  }
  async function remove(btn,ref){
   btn.disabled=true
@@ -103,5 +108,5 @@ const Account=(()=>{
   btn.disabled=true
   try{if(await BK.importOld())location.reload();else btn.disabled=false}catch(e){warn(e);btn.disabled=false}
  }
- return {open,remove,setup,challenge,send,migrate}
+ return {device,open,remove,setup,challenge,send,migrate}
 })()

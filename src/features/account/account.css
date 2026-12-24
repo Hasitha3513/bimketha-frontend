@@ -149,3 +149,5 @@ body:not(.siteQuiet) #panel .cuHomeBody,body:not(.siteQuiet) #panel .cuBody{anim
 .partnerHub form label{display:block;margin-top:10px}
 .partnerHub .notice,.partnerHub [role=alert]{margin:8px 0;font-weight:600}
 .partnerHub section,.partnerHub>*{min-width:0}
+.memberReceipt{padding:20px;border:1px solid var(--line);border-radius:18px}
+@media print{body:has(.memberReceipt) #root>*:not(#panel),body:has(.memberReceipt) #panel :is(button,.dhead){display:none!important}body:has(.memberReceipt) #panel{position:static;width:100%;max-height:none;overflow:visible;background:white;color:black}}

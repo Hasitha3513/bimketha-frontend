@@ -10,6 +10,8 @@ import { Checkout, type CheckoutProps } from '../cart/Checkout'
 import { Inbox } from '../engagement/Engagement'
 import { Partner } from '../partners/Network'
 import { subscribe } from '../../shared/storage'
+import { MemberTools, type MemberProps } from '../account/MemberTools'
+import { Help } from './Help'
 const roots = new WeakMap<Element, Root>()
 function mount(target: Element, view: ReactNode) {
   let root = roots.get(target)
@@ -38,6 +40,12 @@ function renderAccount(renderView: () => ReactNode) {
   obs.observe(document.getElementById('panel')!, { childList: true })
 }
 const views = {
+  help(lang: number, contact: () => void) {
+    renderAccount(() => <Help lang={lang} contact={contact} />)
+  },
+  member(props: MemberProps) {
+    renderAccount(() => <MemberTools {...props} />)
+  },
   partner(apply: (n: number) => void, qr: (text: string) => string) {
     renderAccount(() => <Partner apply={apply} qr={qr} />)
   },

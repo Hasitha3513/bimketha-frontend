@@ -11,6 +11,7 @@ type Submission = {
   pickup: boolean
   save: boolean
   payment: Payment
+  credit: number
   redeem: number
   referral: string
 }
@@ -34,6 +35,9 @@ export function Checkout(p: CheckoutProps) {
   const [ref] = useState(() => uid('BANK')),
     [error, show] = useState(''),
     [busy, wait] = useState(false)
+  const [credit, setCredit] = useState(0),
+    [decline, simulate] = useState(false)
+  const available = balance().credit
   const fee = pickup ? 0 : p.fee,
     max = Math.max(0, Math.min(p.total, balance().available))
   const fail = t(
@@ -53,6 +57,16 @@ export function Checkout(p: CheckoutProps) {
         wait(true)
         show('')
         try {
+          if (decline && !bank) {
+            simulate(false)
+            throw Error(
+              t(
+                'Demo payment declined. Your bag is saved. Try again.',
+                'ආදර්ශ ගෙවීම අසාර්ථකයි. මල්ල සුරක්ෂිතයි. නැවත උත්සාහ කරන්න.',
+                'மாதிரி கட்டணம் தோல்வி. பை சேமிக்கப்பட்டது. மீண்டும் முயலவும்.',
+              ),
+            )
+          }
           const address = pickup ? p.zone : text('street')
           if (!pickup && p.delivery && address.length < 4) throw Error(fail)
           const payment: Payment = bank
@@ -65,6 +79,7 @@ export function Checkout(p: CheckoutProps) {
             form.isConnected &&
             !(await p.submit({
               payment,
+              credit,
               address,
               date: text('date'),
               slot: text('slot'),
@@ -173,6 +188,27 @@ export function Checkout(p: CheckoutProps) {
           defaultValue={new URLSearchParams(location.search).get('ref') || ''}
         />
       </label>
+      {!bank && (
+        <details>
+          <summary>{t('Test payment options', 'ගෙවීම පරීක්ෂා කරන්න', 'கட்டணச் சோதனை')}</summary>
+          <label className="ccRow">
+            <input type="checkbox" checked={decline} onChange={(e) => simulate(e.target.checked)} />
+            {t('Decline next attempt', 'ඊළඟ උත්සාහය අසාර්ථක කරන්න', 'அடுத்த முயற்சியை நிராகரி')}
+          </label>
+        </details>
+      )}
+      {available > 0 && (
+        <label>
+          {t('Use store credit', 'ගිණුමේ මුදල් භාවිතය', 'கடை வரவைப் பயன்படுத்து')} · {p.currency(available)}
+          <input
+            type="number"
+            min={0}
+            max={Math.max(0, Math.min(available, p.total - points))}
+            value={credit}
+            onChange={(e) => setCredit(+e.target.value)}
+          />
+        </label>
+      )}
       {max > 0 && (
         <label>
           {t('Redeem points', 'ලකුණු භාවිත කරන්න', 'புள்ளிகளைப் பயன்படுத்தவும்')} · {max}
@@ -191,7 +227,7 @@ export function Checkout(p: CheckoutProps) {
       </div>
       <div className="row total">
         <strong>{t('Total', 'මුළු මුදල', 'மொத்தம்')}</strong>
-        <strong>{p.currency(p.total + fee - points)}</strong>
+        <strong>{p.currency(p.total + fee - points - credit)}</strong>
       </div>
       {error && <p role="alert">{error}</p>}
       <button className="primary wide" disabled={busy}>

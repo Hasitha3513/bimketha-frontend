@@ -47,6 +47,10 @@ function show(title,body,cl=''){
 function toast(s){let x=$('toast');if(!x){x=document.createElement('div');x.id='toast';x.setAttribute('role','status')}if(dlg.open)dlg.append(x);else document.body.append(x);x.textContent=s;x.className='up';clearTimeout(toastTimer);toastTimer=setTimeout(()=>x.className='',2100)}
 // @feature catalog/details.js
 // @feature cart/checkout.js
+function shopHelp(){
+ show(t('Help & FAQs','සහාය සහ ප්‍රශ්න','உதவி மற்றும் கேள்விகள்'),'<div id="partnerView"></div>')
+ window.BimViews.help(lang,customerInbox)
+}
 function account(){if(Member.block('account',account))return;Customer.open('home')}
 
 // @feature partners/partners.js

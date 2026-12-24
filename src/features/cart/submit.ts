@@ -65,10 +65,11 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
               old.gift.slot = order.gift.slot
             }
           }
-          Object.assign(order, old)
+          after[after.indexOf(order)] = old
         } else {
-          const extra = order as Order & { redeem?: number; referral?: string }
-          capture(user, order, extra.redeem, extra.referral)
+          const extra = order as Order & { redeem?: number; referral?: string; credit?: number }
+          capture(user, order, extra.redeem, extra.referral, extra.credit)
+          delete extra.credit
           delete extra.redeem
           delete extra.referral
         }

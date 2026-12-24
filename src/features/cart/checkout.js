@@ -20,8 +20,8 @@ function checkout(){
   submit:async v=>{
    if(isPreview||!count()||!await Member.verify(true)||!container.isConnected||!dlg.open)return false
    if(total!==sum()-(discountFor(sum())?.discount||0)){pricesUpdated();checkout();return false}
-   const {payment,redeem,referral,address,date,slot}=v
-   const o={id:'BK-'+crypto.randomUUID().slice(0,8).toUpperCase(),items:bag,names:orderCaptions(bag),promo:saveDeal(discountFor(sum())),amount:total+v.fee,delivery:{address,date,slot,fee:v.fee},shipping:v.pickup?1:0,stage:payment.method==='Transfer'?0:1,payment,redeem,referral}
+   const {payment,redeem,referral,credit,address,date,slot}=v
+   const o={id:'BK-'+crypto.randomUUID().slice(0,8).toUpperCase(),items:bag,names:orderCaptions(bag),promo:saveDeal(discountFor(sum())),amount:total+v.fee,delivery:{address,date,slot,fee:v.fee},shipping:v.pickup?1:0,stage:payment.method==='Transfer'?0:1,payment,redeem,referral,credit}
    if(!await BK.write('orders',[o,...get('orders',[])]))return false
    if(!v.pickup&&v.save&&addresses.length<8&&!addresses.some(a=>a.toLowerCase()===address.toLowerCase()))set('addresses',[...addresses,address])
    Club.metric('checkout');usedDeal(o.promo);bag={};set('bag',bag);$('count').textContent=count();Customer.open('orders')
