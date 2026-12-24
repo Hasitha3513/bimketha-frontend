@@ -32,6 +32,7 @@ import './admin.css'
 
 import { Warehouse } from '../warehouse/Warehouse'
 import { Rewards } from '../rewards/Rewards'
+import { Finance } from '../finance/Finance'
 const pages = [
   ['overview', 'Overview', LayoutDashboard, Overview],
   ['rewards', 'Rewards & payouts', Tag, Rewards],
@@ -42,6 +43,7 @@ const pages = [
   ['warehouse', 'Procurement', Truck, Warehouse],
   ['packaging', 'Packaging', Package, Packaging],
   ['applications', 'Partners', Truck, Network],
+  ['finance', 'Finance', Receipt, Finance],
   ['reports', 'Reports', Receipt, Reports],
   ['records', 'Workspaces', Layers, Workspace],
 ] as const

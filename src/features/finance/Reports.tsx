@@ -17,7 +17,9 @@ export function Reports() {
       o.claim?.state === 'Refunded' ? 'Refunded' : stages[o.stage],
       o.amount,
     ]),
-    ...items.filter((i) => i.sale).map((i) => [i.id, 'POS', 'Cash', i.sale]),
+    ...items
+      .filter((i) => i.sale)
+      .map((i) => [i.id, i.outlet || 'POS', i.reversed ? 'Refund' : i.method || 'Cash', i.sale]),
   ]
   return (
     <>

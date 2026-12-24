@@ -256,3 +256,33 @@ test('trade minimum and owner-scoped leads require approval', () => {
   login('other')
   assert.equal(leads(activeUser().ref).length, 0)
 })
+import { raise, decide, trial, book, closeThrough } from '../src/features/finance/books.ts'
+import { today } from '../src/shared/storage.ts'
+test('posting requires a distinct reviewer, journals balance, closed periods block new entries', () => {
+  assert.throws(() => raise('invalid', 'Cash', 'Cash', 400))
+  const id = raise('Rent', 'Operating expense', 'Bank', 200)
+  assert.equal(book().length, 0)
+  assert.throws(() => decide(id, true))
+  assert.throws(() => closeThrough(today()))
+  save('operator', 'Reviewer')
+  decide(id, true)
+  assert.throws(() => decide(id, true))
+  closeThrough(today())
+  assert.throws(() => raise('New', 'Cash', 'Bank', 1))
+  const t = trial()
+  assert.equal(t.expenses, 200)
+  assert.equal(t.assets, t.liabilities + t.equity + t.result)
+})
+test('automatic ledger offsets the original sale and commission when a web order is refunded', () => {
+  login('buyer')
+  const ref = activeUser().ref
+  place('FIN', 1)
+  assert.equal(trial().sales, 1000)
+  advance(ref, 'FIN', 1)
+  advance(ref, 'FIN', 2)
+  customerAction('FIN', 'Return', 'Test')
+  resolveClaim(ref, 'FIN', 'Approved')
+  resolveClaim(ref, 'FIN', 'Refunded')
+  assert.equal(trial().result, 0)
+  assert.equal(trial().cash, 0)
+})
