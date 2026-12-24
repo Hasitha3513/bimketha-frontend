@@ -1,3 +1,4 @@
+import { CatalogRoute } from '../mobile/Offline'
 import { RefillItems, type RefillProps } from '../subscriptions/RefillItems'
 import { Shelf, Recipe, type ShelfProps, type RecipeProps } from '../recipes/Kitchen'
 import {
@@ -153,6 +154,7 @@ export default function Storefront() {
         <div id="store" />
       </main>
       <footer id="foot" />
+      <CatalogRoute />
       <dialog id="panel" />
       <dialog id="memberGate" aria-labelledby="mHeading" aria-describedby="mWhy" />
       <div id="toast" role="status" aria-live="polite" />

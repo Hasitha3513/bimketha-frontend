@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
-import { createRoot } from 'react-dom/client'
+
 type Catalog = {
   brand: string
   lang: number
   items: { title: string[]; img: string; size: string; price: number }[]
 }
 
-function OfflineCatalog() {
+export function OfflineCatalog({ back }: { back?: () => void }) {
   const [catalog, set] = useState<Catalog>(),
     [query, search] = useState('')
   useEffect(() => {
@@ -17,7 +17,7 @@ function OfflineCatalog() {
         if (!response) return
         const data: Catalog = await response.json()
         if (!Array.isArray(data.items)) return
-        document.documentElement.lang = ['en', 'si', 'ta'][data.lang] || 'en'
+        if (!back) document.documentElement.lang = ['en', 'si', 'ta'][data.lang] || 'en'
         set(data)
       })
       .catch(() => set(undefined))
@@ -29,7 +29,13 @@ function OfflineCatalog() {
   return (
     <>
       <h1>{catalog?.brand || 'BIM KETHA'}</h1>
-      <a href="/">Open shop · වෙළඳසැල · கடை</a>
+      {back ? (
+        <button type="button" onClick={back}>
+          Open shop · වෙළඳසැල · கடை
+        </button>
+      ) : (
+        <a href="/">Open shop · වෙළඳසැල · கடை</a>
+      )}
       <p>
         {catalog
           ? [
@@ -53,7 +59,7 @@ function OfflineCatalog() {
           {['No matching products', 'ගැළපෙන නිෂ්පාදන නැහැ', 'பொருட்கள் கிடைக்கவில்லை'][lang]}
         </p>
       )}
-      <main>
+      <section id="savedItems">
         {products?.map((item, i) => (
           <article key={i}>
             <img src={item.img} alt="" />
@@ -63,8 +69,49 @@ function OfflineCatalog() {
             </span>
           </article>
         ))}
-      </main>
+      </section>
     </>
   )
 }
-createRoot(document.getElementById('offline')!).render(<OfflineCatalog />)
+
+// Offline navigation cannot depend on the browser opening another document.
+export function CatalogRoute() {
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const sync = () => setOpen(location.pathname === '/offline.html')
+    function follow(e: MouseEvent) {
+      if (
+        navigator.onLine ||
+        !(e.target instanceof Element) ||
+        !e.target.closest('a[href="/offline.html"]')
+      )
+        return
+      e.preventDefault()
+      document.querySelector<HTMLDialogElement>('#panel')?.close()
+      history.pushState(null, '', '/offline.html')
+      sync()
+    }
+    window.addEventListener('popstate', sync)
+    document.addEventListener('click', follow)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      document.removeEventListener('click', follow)
+    }
+  }, [])
+  if (!open) return null
+  return (
+    <dialog
+      className="savedCatalog"
+      ref={(el) => {
+        if (el && !el.open) el.showModal()
+      }}
+      aria-label="Offline catalog"
+      onCancel={(e) => {
+        e.preventDefault()
+        history.back()
+      }}
+    >
+      <OfflineCatalog back={() => history.back()} />
+    </dialog>
+  )
+}

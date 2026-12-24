@@ -178,6 +178,7 @@ test('catalog search, product quantity, bag changes, line removal', async ({ pag
   await expect(page.locator('#bagView')).toContainText('Nothing here yet')
 })
 
+import { policies } from '../src/features/records/policies/index'
 import modules from '../src/features/records/modules.json' with { type: 'json' }
 test('each of the 310 workspace screens opens its own check, form, action link and layout', async ({
   page,
@@ -202,6 +203,17 @@ test('each of the 310 workspace screens opens its own check, form, action link a
       await section.getByRole('button', { name: 'Add entry', exact: true }).click()
       await expect(section.getByRole('heading', { name: 'New entry' })).toBeVisible()
       await expect(section.getByRole('combobox', { name: 'Assign to', exact: true })).toBeVisible()
+      const code =
+        'UX-' +
+        String(groups.findIndex(([name]) => name === group) + 5).padStart(2, '0') +
+        '-' +
+        String(index + 1).padStart(3, '0')
+      const controls = await section.locator('form label').allTextContents()
+      for (const control of policies[code].inputs)
+        expect(
+          controls.some((t) => t.startsWith(control.label)),
+          code + ' ' + control.label,
+        ).toBeTruthy()
       await width(page)
       count++
     }
@@ -373,21 +385,65 @@ test('create a refill, adjust quantities and reopen the saved subscription', asy
   await width(page)
 })
 
-test('the customer can search a saved catalog without a connection', async ({ page, context }) => {
-  await store(page)
+test('the customer can search a saved catalog without a connection', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await page.goto('/?discover=mobile')
   await expect
-    .poll(() => page.evaluate(async () => !!(await caches.match('/offline-bag'))), { timeout: 30000 })
+    .poll(
+      () =>
+        page.evaluate(
+          async () => !!navigator.serviceWorker.controller && !!(await caches.match('/offline-bag')),
+        ),
+      { timeout: 30000 },
+    )
     .toBe(true)
   await context.setOffline(true)
   try {
-    await page.goto('/offline.html')
+    await page.getByRole('link', { name: 'Open offline catalog' }).click()
+    await expect(page).toHaveURL(/offline\.html$/)
     await expect(page.getByRole('article').first()).toBeVisible()
     await page.getByRole('searchbox').fill('zz-no-product')
-    await expect(page.getByRole('status')).toHaveText('No matching products')
+    await expect(page.locator('.savedCatalog').getByRole('status')).toHaveText('No matching products')
     await page.getByRole('searchbox').fill('pepper')
-    await expect(page.locator('main')).toContainText(/pepper/i)
+    await expect(page.locator('#savedItems')).toContainText(/pepper/i)
+    if (browserName !== 'webkit') {
+      await page.reload()
+      await expect(page.locator('#offline #savedItems article').first()).toBeVisible()
+    }
     await width(page)
   } finally {
     await context.setOffline(false)
   }
+})
+
+test('workspace close, supplier registration and follow-up survive navigation', async ({ page }) => {
+  await page.goto('/admin.html#records?module=UX-09-002')
+  await button(page, 'Add entry').click()
+  const form = page.locator('.records form')
+  for (const [field, value] of Object.entries({
+    Supplier: 'Lanka demo',
+    Category: 'Tea',
+    'Quality score': '95',
+    'Required score': '80',
+  })) {
+    await form.getByLabel(field).fill(value)
+  }
+  await button(page, 'Save').click()
+  const table = page.getByRole('table')
+  await table.getByRole('button', { name: /Move to/ }).click()
+  await table.locator('input').first().fill('Quality review complete')
+  await table.getByRole('button', { name: modules['Warehouse & procurement'][1].task, exact: true }).click()
+  await table.locator('summary').filter({ hasText: 'Register supplier' }).click()
+  await table.getByLabel('Contact alias').fill('Supply desk')
+  await button(page, 'Register supplier').click()
+  await expect(table).toContainText('SUP-')
+  await button(page, 'Assign follow-up').click()
+  await page.getByRole('link', { name: 'Assigned work', exact: true }).click()
+  await page.getByRole('link', { name: /Supplier qualification margin/ }).click()
+  await expect(page.getByRole('table')).toContainText('Lanka demo')
+  await expect(button(page, 'Register supplier')).toHaveCount(0)
+  await width(page)
 })
