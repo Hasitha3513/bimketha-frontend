@@ -1,3 +1,4 @@
+import { splitJournal } from './operations.ts'
 import { credits } from '../account/services.ts'
 import { ensure, integer, operator, perform, read, save, today, uid } from '../../shared/storage.ts'
 import { allOrders, withdrawals } from '../orders/fulfillment.ts'
@@ -11,6 +12,8 @@ export const chart = {
   'Finished goods': 'Asset',
   Receivables: 'Asset',
   Equipment: 'Asset',
+  'Accumulated depreciation': 'Asset',
+  'Recoverable tax': 'Asset',
   'Store credit': 'Liability',
   'Supplier payable': 'Liability',
   'Commission payable': 'Liability',
@@ -28,6 +31,7 @@ export const chart = {
 } as const
 export type AccountKey = keyof typeof chart
 export type Entry = {
+  centre?: string
   id: string
   at: number
   detail: string
@@ -75,13 +79,16 @@ export function closeThrough(date: string) {
     date > closed() &&
       date <= today() &&
       Number.isFinite(Date.parse(date)) &&
+      new Date(date).toISOString().slice(0, 10) === date &&
       !journals().some((x) => x.status === 'Pending'),
     'Resolve all journal requests and choose a later valid date through today.',
   )
   perform('Manual periods closed', date, () => save('closed', date))
 }
 export function book() {
-  const rows: Entry[] = journals().filter((x) => x.status === 'Approved')
+  const rows: Entry[] = journals()
+    .filter((x) => x.status === 'Approved')
+    .flatMap(splitJournal)
   function add(id: string, detail: string, at: number, debit: AccountKey, credit: AccountKey, n: number) {
     if (n)
       rows.push({

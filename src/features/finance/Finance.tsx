@@ -1,3 +1,5 @@
+import { FinanceDesk } from './FinanceDesk'
+import { unmatch } from './operations'
 import { useState } from 'react'
 import { read, save, operator } from '../../shared/storage'
 import { EditorForm, choices, Tabs, useNotice } from '../admin/controls'
@@ -49,9 +51,8 @@ export function Finance() {
               {[r.debit, r.credit].includes('Bank') && (
                 <button
                   onClick={() =>
-                    save(
-                      'matches',
-                      matched.includes(r.id) ? matched.filter((v) => v !== r.id) : [...matched, r.id],
+                    run(() =>
+                      matched.includes(r.id) ? unmatch(r.id) : save('matches', [...matched, r.id]),
                     )
                   }
                 >
@@ -97,12 +98,13 @@ export function Finance() {
         ]}
       />
       <p className="muted">
-        Illustrative books in LKR. Source sales and approved journals post here. Enter taxes, costs of sales
-        and depreciation as manual adjustments where applicable.
+        Illustrative LKR books. Use Financial operations to record bills, payments, assets and sample tax.
+        Sales and approved journals appear in the ledger.
       </p>
       <Tabs
         items={{
           Ledger: ledger,
+          'Financial operations': <FinanceDesk />,
           'Trial balance': statements,
           'Journal review': (
             <>

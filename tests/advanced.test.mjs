@@ -1,0 +1,96 @@
+import { test, beforeEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { read, save, today } from '../src/shared/storage.ts'
+import { decide, trial, book } from '../src/features/finance/books.ts'
+import {
+  issue,
+  aging,
+  allocatePayment,
+  buyAsset,
+  assetReport,
+  depreciate,
+  matchBank,
+  bankLinks,
+  unmatch,
+  setBudget,
+  periodReport,
+} from '../src/features/finance/operations.ts'
+const data = new Map()
+Object.defineProperty(globalThis, 'localStorage', {
+  value: {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => data.set(k, v),
+    removeItem: (k) => data.delete(k),
+  },
+})
+globalThis.window = new EventTarget()
+beforeEach(() => {
+  data.clear()
+  window.BimContent = { products: [{ price: 600, name: ['Tea'] }], club: { lots: [{ code: 'OPEN' }] } }
+})
+function approve(id) {
+  save('operator', 'Accounts')
+  decide(id, true)
+  save('operator', 'Manager')
+}
+const doc = {
+  type: 'Invoice',
+  party: 'Shop',
+  ref: 'AR-01',
+  centre: 'Galle',
+  due: '2020-01-31',
+  amount: 1000,
+}
+test('invoices, partial payments, credit notes and atomic statement imports reconcile', () => {
+  const id = issue(doc, 10)
+  assert.throws(() => issue(doc, 10))
+  assert.throws(() => allocatePayment(id, 500, 'Payment'))
+  approve(id)
+  assert.equal(trial().sales, 1000)
+  assert.equal(trial().liabilities, 100)
+  const p = allocatePayment(id, 550, 'Payment')
+  assert.throws(() => allocatePayment(id, 551, 'Payment'))
+  approve(p)
+  approve(allocatePayment(id, 550, 'Credit'))
+  assert.equal(aging()[0].open, 0)
+  assert.equal(trial().sales, 500)
+  assert.equal(trial().liabilities, 50)
+  assert.equal(trial().cash, 550)
+  assert.throws(() => matchBank('S1,' + p + ',550\nS2,' + p + ',550'))
+  assert.deepEqual(bankLinks(), [])
+  matchBank('S1,' + p + ',550')
+  assert.throws(() => matchBank('S1,' + p + ',550'))
+  unmatch(p)
+  assert.deepEqual(read('matches', []), [])
+})
+test('expense budget, input tax and credit offset the correct cost centre', () => {
+  const month = today().slice(0, 7)
+  setBudget('Galle', month, 1200)
+  const id = issue({ ...doc, type: 'Bill' }, 20)
+  approve(id)
+  assert.equal(periodReport(month, 'Galle').remaining, 200)
+  approve(allocatePayment(id, 600, 'Credit'))
+  approve(allocatePayment(id, 600, 'Payment'))
+  assert.equal(periodReport(month, 'Galle').remaining, 700)
+  assert.equal(periodReport(month, 'Galle').spent, 600)
+  assert.equal(trial().assets, trial().result)
+})
+test('depreciation rounds across periods, cannot double post and protects salvage', () => {
+  const a = buyAsset({
+    name: 'Scale',
+    cost: 1001,
+    residual: 100,
+    months: 3,
+    start: '2021-01',
+    centre: 'Galle',
+  })
+  approve(a)
+  for (let i = 0; i < 3; i++) {
+    const dep = depreciate(a)
+    assert.throws(() => depreciate(a))
+    approve(dep)
+  }
+  assert.equal(assetReport()[0].value, 100)
+  assert.equal(trial(book()).expenses, 901)
+  assert.throws(() => depreciate(a))
+})
