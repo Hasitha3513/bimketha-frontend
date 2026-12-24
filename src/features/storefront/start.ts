@@ -2,7 +2,7 @@ export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
-import { reserveHeader, renderSound, reserveMenu, reserveHero, reserveStore } from '../home/reserve'
+import { reserveHeader, reserveMenu, reserveHero, reserveStore } from '../home/reserve'
 import { refreshTheme, openGift } from '../gifting/hamper'
 import { Club } from '../explore/club'
 import { footer } from './footer'
@@ -112,7 +112,6 @@ document.addEventListener('keydown', (e) => {
 function header() {
   reserveHeader()
   refreshTheme()
-  if ($('rsound')) renderSound()
 }
 function menu() {
   reserveMenu()

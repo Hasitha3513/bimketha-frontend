@@ -91,3 +91,40 @@ test.describe('garden motion', () => {
     await expect.poll(() => layer.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
   })
 })
+
+async function expectPlayback(page: Page, period: 'day' | 'night') {
+  const audio = page.locator('#gardenSounds')
+  await expect(audio).toHaveAttribute('src', '/media/garden-' + period + '.mp3')
+  await expect
+    .poll(() =>
+      audio.evaluate((node: HTMLAudioElement) => ({
+        loop: node.loop,
+        playing: !node.paused && node.currentTime > 0,
+        error: node.error?.message || '',
+      })),
+    )
+    .toEqual({ loop: true, playing: true, error: '' })
+  await expect(page.locator('#rsound')).toHaveAttribute('aria-pressed', 'true')
+}
+test('real nature audio plays, switches with the theme, stays muted after reloading and resumes at the catalog', async ({
+  page,
+}) => {
+  await page.goto('/?theme=light')
+  const button = page.locator('#rsound')
+  await expect(button).toBeVisible()
+  await page.locator('header .shopTheme').click()
+  await page.keyboard.press('Escape')
+  await expectPlayback(page, 'day')
+  await choose(page, 'dark')
+  await expectPlayback(page, 'night')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await page.reload()
+  await choose(page, 'light')
+  await expect(page.locator('#gardenSounds')).toHaveJSProperty('paused', true)
+  await page.locator('#catalog').scrollIntoViewIfNeeded()
+  await page.locator('#quickMute').click()
+  await expectPlayback(page, 'day')
+  await page.locator('#quickMute').click()
+  await expect(page.locator('#gardenSounds')).toHaveJSProperty('paused', true)
+})

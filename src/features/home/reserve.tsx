@@ -1,3 +1,4 @@
+import { SoundToggle } from '../ambience/Sound'
 import { ThemePicker } from '../ambience/ThemePicker'
 import { fragment } from '../../shared/markup'
 import { site, SiteModel } from '../storefront/core'
@@ -25,7 +26,6 @@ import {
   paused,
   storefrontAppState,
   get,
-  toast,
 } from '../storefront/start'
 import { custom, artSrc, storeGo, safeAction, tourEnabled, copyOr } from '../storefront/sections'
 import { giftEntry, giftTools, giftTitle, giftArt } from '../gifting/hamper'
@@ -76,7 +76,7 @@ function reserveHeader() {
           <button data-shop-click="movie()">{fragment(n[2])}</button>
         </nav>
         <div className="tools">
-          <button id="quickMute" data-shop-click="soundscape()" hidden />
+          {site.audio && <SoundToggle lang={lang} compact />}
           {fragment(giftTools())}
           {site.showTheme && <ThemePicker lang={lang} />}
           {fragment(select)}
@@ -116,9 +116,7 @@ function reserveHero() {
     shop: () => storeGo(safeAction(site.heroAction)),
     open: detail,
     tour: () => (tourEnabled() ? toTaste(0) : shop()),
-    sound: soundscape,
   })
-  renderSound()
 }
 const tasteTitles = () => [
   t('Ceylon <em>Black Tea</em>', 'ලංකා <em>කළු තේ</em>', 'இலங்கைக் <em>கறுப்புத் தேயிலை</em>'),
@@ -458,103 +456,14 @@ function setupReserve() {
       document.body.classList.toggle('rquiet', paused)
       requestReserve()
     })
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && soundOn) soundscape()
-    })
-    window.addEventListener('pagehide', () => {
-      if (soundOn) soundscape()
-    })
   }
   requestReserve()
-}
-
-// Optional, locally synthesized wind and bird calls. No autoplay or streamed audio.
-let wind: AudioContext,
-  windLevel: GainNode,
-  birdTimer: number,
-  soundOn = false
-function renderSound() {
-  const btn = $('rsound'),
-    quick = $('quickMute')
-  quick.hidden = !soundOn
-  quick.setAttribute('aria-label', t('Mute sound', 'හඬ නවතන්න', 'ஒலியை நிறுத்து'))
-  quick.innerHTML = '<span class="rwaves" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>'
-  btn.setAttribute('aria-pressed', String(soundOn))
-  btn.innerHTML =
-    '<span class="rwaves"><i></i><i></i><i></i><i></i><i></i></span>' +
-    (soundOn
-      ? t('Sound on', 'හඬ සක්‍රියයි', 'ஒலி இயங்குகிறது')
-      : t('Sound off', 'හඬ අක්‍රියයි', 'ஒலி முடக்கப்பட்டது'))
-}
-function forestCall() {
-  if (!soundOn) return
-  const start = wind.currentTime + 0.23,
-    f = 1350 + Math.random() * 750
-  for (const [d, m, end] of [
-    [0, 0.76, 1],
-    [0.17, 1.17, 0.94],
-    [0.39, 0.84, 1.1],
-  ]) {
-    const a = wind.createOscillator(),
-      gain = wind.createGain(),
-      at = start + d
-    a.frequency.setValueAtTime(f * m, at)
-    a.frequency.exponentialRampToValueAtTime(f * end, at + 0.125)
-    gain.gain.setValueAtTime(0, at)
-    gain.gain.linearRampToValueAtTime(0.024, at + 0.03)
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.19)
-    a.connect(gain).connect(windLevel)
-    a.start(at)
-    a.stop(at + 0.2)
-  }
-  birdTimer = setTimeout(forestCall, 4500 + Math.random() * 8000)
-}
-async function soundscape() {
-  try {
-    if (!wind) {
-      wind = new (window.AudioContext || window.webkitAudioContext)()
-      windLevel = wind.createGain()
-      windLevel.gain.value = 0
-      windLevel.connect(wind.destination)
-      const buff = wind.createBuffer(1, wind.sampleRate * 6, wind.sampleRate),
-        samples = buff.getChannelData(0)
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-      const src = wind.createBufferSource(),
-        low = wind.createBiquadFilter(),
-        breath = wind.createOscillator(),
-        depth = wind.createGain()
-      low.type = 'lowpass'
-      low.frequency.value = 560
-      depth.gain.value = 195
-      breath.frequency.value = 0.093
-      src.buffer = buff
-      src.loop = true
-      src.connect(low).connect(windLevel)
-      breath.connect(depth).connect(low.frequency)
-      breath.start()
-      src.start()
-    }
-    if (!soundOn) await wind.resume()
-    soundOn = !soundOn
-    clearTimeout(birdTimer)
-    windLevel.gain.setTargetAtTime(soundOn ? 0.34 : 0, wind.currentTime, 0.17)
-    if (soundOn) forestCall()
-    else
-      setTimeout(() => {
-        if (!soundOn) wind.suspend()
-      }, 800)
-    renderSound()
-  } catch (error) {
-    const e = error as Error & { status?: number; reason?: string }
-    toast(t('Audio is unavailable', 'හඬ ලබා ගත නොහැක', 'ஒலி கிடைக்கவில்லை'))
-  }
 }
 
 export {
   arrowArt,
   toTaste,
   reserveHeader,
-  renderSound,
   reserveMenu,
   reserveHero,
   reserveStore,
@@ -578,10 +487,4 @@ export {
   requestReserve,
   paintReserve,
   setupReserve,
-  wind,
-  windLevel,
-  birdTimer,
-  soundOn,
-  forestCall,
-  soundscape,
 }

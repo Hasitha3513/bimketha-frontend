@@ -172,6 +172,7 @@ export default function Storefront() {
       </main>
       <footer id="foot" />
       <Wildlife />
+      <audio hidden id="gardenSounds" preload="none" loop />
       <CatalogRoute />
       <dialog id="panel" />
       <dialog id="memberGate" aria-labelledby="mHeading" aria-describedby="mWhy" />

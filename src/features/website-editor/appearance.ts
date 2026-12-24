@@ -78,7 +78,7 @@ function styleTab() {
     title('Motion & sound') +
     check('Scroll and entrance animations', 'motion') +
     check('Leaves & light particles', 'plants') +
-    check('Optional nature sounds', 'audio') +
+    check('Day and night nature sounds', 'audio') +
     hint('Visitors who prefer reduced motion keep that preference.')
   )
 }
