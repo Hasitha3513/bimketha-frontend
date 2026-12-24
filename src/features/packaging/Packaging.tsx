@@ -1,36 +1,120 @@
-import {useState} from 'react'
-import {journal,pack} from '../inventory/stock'
-import {Grid} from '../admin/ui'
-export function Packaging(){
- const items=window.BimContent.products
- const [message,notify]=useState(''),[sku,choose]=useState(0)
- const [weight,weigh]=useState(10000),[count,change]=useState(20),[size,resize]=useState(100),[loss,waste]=useState(0)
- const left=weight-count*size-loss
- const batches=journal().filter(m=>m.batch)
- return <>
-   <form className="panel" onSubmit={e=>{
-     e.preventDefault()
-     const f=new FormData(e.currentTarget)
-     try{const m=pack(items.length,sku,String(f.get('from')).trim(),String(f.get('to')).trim(),weight,size,count,loss)
-       notify(m.note+' · '+count+' units received')
-       e.currentTarget.reset()
-     }catch(err){notify(String(err))}
-   }}>
-     <h2>Convert bulk stock to finished packs</h2>
-     <div className="form"><label>Product<select value={sku} onChange={e=>{choose(+e.target.value);resize(parseInt(items[+e.target.value].size)||100)}}>{items.map((p,i)=><option key={i} value={i}>{p.name[0]} · {p.size}</option>)}</select></label>
-       <label>Source batch<input name="from" required maxLength={48}/></label>
-       <label>Output batch<input name="to" required maxLength={48}/></label>
-       <label>Input weight (g)<input type="number" value={weight} onChange={e=>weigh(+e.target.value)} min={1} required/></label>
-       <label>Grams per pack<input type="number" value={size} onChange={e=>resize(+e.target.value)} min={1} required/></label>
-       <label>Finished packs<input type="number" value={count} onChange={e=>change(+e.target.value)} min={1} required/></label>
-       <label>Waste (g)<input type="number" value={loss} onChange={e=>waste(+e.target.value)} min={0} required/></label>
-     </div>
-     <div className="line"><b>{left<0?'Reduce output by '+(-left)+' g':left+' g remaining'}</b><button className="primary" disabled={left<0}>Record conversion</button></div>
-     <p role="status">{message}</p>
-   </form>
-   <Grid head={['Source','Output batch','Input','Finished','Waste','Balance']}>{batches.map(({batch:b,id,units})=>{
-     const n=Object.values(units)[0]
-     return <tr key={id}><td>{b!.source}</td><td>{b!.output}</td><td>{b!.weight} g</td><td>{n} × {b!.size} g</td><td>{b!.loss} g</td><td>{b!.weight-n*b!.size-b!.loss} g</td></tr>
-   })}</Grid>
- </>
+import { EditorForm, useNotice } from '../admin/controls'
+import { Grid, money, Metrics, Empty } from '../admin/ui'
+import { materials, purchases, reserve, finish, pouches, runs, type Run } from '../warehouse/supply'
+import { today } from '../../shared/storage'
+export function Packaging() {
+  const lots = purchases(),
+    active = lots
+      .filter((x) => x.left && x.expiry >= today())
+      .sort((a, b) => a.expiry.localeCompare(b.expiry)),
+    jobs = runs()
+  const { notice, run } = useNotice()
+  const next: Partial<Record<Run['status'], Run['status'][]>> = {
+    Reserved: ['Quality review', 'Cancelled'],
+    'Quality review': ['Released', 'Rejected'],
+    Released: ['Recalled'],
+  }
+  return (
+    <>
+      <Metrics
+        values={[
+          ['Pouches available', pouches()],
+          ['Reserved runs', jobs.filter((x) => x.status === 'Reserved').length],
+          ['Awaiting QC', jobs.filter((x) => x.status === 'Quality review').length],
+          ['Released packs', jobs.reduce((s, x) => s + (x.status === 'Released' ? x.count : 0), 0)],
+        ]}
+      />
+      <div className="line">
+        <a href="#warehouse">Receive bulk stock</a>
+        <button onClick={() => print()}>Print batch register</button>
+      </div>
+      <EditorForm
+        title="Packaging materials"
+        fields={[['qty', 'Pouches received', 'count']]}
+        submit={(v) => materials(+v.qty)}
+        label="Receive pouches"
+      />
+      <EditorForm
+        title="Reserve a packaging run"
+        fields={[
+          [
+            'parent',
+            'Source · earliest expiry first',
+            active.map((x) => [
+              x.id,
+              x.lot +
+                ' · ' +
+                window.BimContent.products[x.sku]?.name[0] +
+                ' · ' +
+                x.left +
+                ' g · ' +
+                x.expiry,
+            ]),
+          ],
+          ['label', 'Output lot'],
+          ['size', 'Grams per pack', 'count', 100],
+          ['count', 'Good packs', 'count', 1],
+          ['rejects', 'Rejected packs', 'zero', 0],
+          ['waste', 'Other waste (g)', 'zero', 0],
+        ]}
+        label="Reserve bulk and pouches"
+        submit={(v) => reserve(v.parent, v.label, +v.size, +v.count, +v.waste, +v.rejects)}
+      />
+      {notice}
+      {!jobs.length ? (
+        <Empty text="Receive and inspect a supplier lot before reserving bulk. Each pack consumes one pouch." />
+      ) : (
+        <Grid head={['Source → output', 'Consumption', 'Yield', 'Cost', 'Stage']}>
+          {jobs.map((j) => {
+            const p = lots.find((x) => x.id === j.parent)!
+            return (
+              <tr key={j.id}>
+                <td>
+                  {p.lot} → {j.label}
+                  <small>
+                    {p.supplier} · {p.expiry}
+                  </small>
+                </td>
+                <td>
+                  {j.grams} g · {j.materials} pouches
+                  <small>
+                    {j.count} × {j.size} g · {j.rejects} rejected · {j.waste} g waste
+                  </small>
+                </td>
+                <td>{((100 * j.count * j.size) / j.grams).toFixed(1)}%</td>
+                <td>{money(j.cost)}</td>
+                <td>
+                  {j.status}
+                  <small>{j.reason}</small>
+                  <div className="actions">
+                    {next[j.status]?.map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => {
+                          const reason = ['Rejected', 'Recalled'].includes(s)
+                            ? prompt('Reason for ' + s.toLowerCase() + ' batch ' + j.label)
+                            : ''
+                          if (reason !== null) run(() => finish(j.id, s, reason), j.label + ' · ' + s)
+                        }}
+                      >
+                        {s === 'Quality review'
+                          ? 'Finish packing'
+                          : s === 'Released'
+                            ? 'Release stock'
+                            : s === 'Recalled'
+                              ? 'Recall and hold SKU'
+                              : s === 'Rejected'
+                                ? 'Reject'
+                                : 'Cancel'}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            )
+          })}
+        </Grid>
+      )}
+    </>
+  )
 }
