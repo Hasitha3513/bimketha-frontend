@@ -76,9 +76,9 @@ const Account=(()=>{
  function challenge(key,data){
   const enable=key==='enable'
   draw('security',`<h3>${names()[key]}</h3>
-   ${enable?`<p>Demo verification · 246810</p>
+   ${enable?`<p>${s('Demo verification','ආදර්ශ සත්‍යාපනය','மாதிரி சரிபார்ப்பு')} · 246810</p>
     ${Club.qr(data.uri)}<details><summary>${s('Manual setup key','අතින් ඇතුළත් කරන යතුර','அமைப்புச் சாவி')}</summary><code>${esc(data.manual)}</code></details>`:''}
-   <p>${s('Confirming signs out other shop sessions.','තහවුරු කළ විට අනෙක් උපාංගවල වෙළඳසැල් පිවිසුම් අවසන් වේ.','உறுதிசெய்தால் மற்ற கடை அமர்வுகள் முடிவடையும்.')}</p>
+   <p>${s('This demo applies to this browser only.','මෙය අදාළ වන්නේ මෙම බ්‍රවුසරයට පමණයි.','இந்த மாதிரி இந்த உலாவிக்கு மட்டும் பொருந்தும்.')}</p>
    <form class="aForm" onsubmit="event.preventDefault();Account.send(this,'${key}')">
    ${field(enable?s('Six-digit code','ඉලක්ක හයේ කේතය','ஆறு இலக்கக் குறியீடு'):securityCode(),'code','','required maxlength="28" autocomplete="one-time-code" '+(enable?'inputmode="numeric" pattern="[0-9]{6}"':''))}
    <button class="primary">${names()[key]}</button></form>${cancel()}`)
