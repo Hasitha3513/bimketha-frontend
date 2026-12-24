@@ -24,6 +24,7 @@ export interface CheckoutProps {
   total: number
   fee: number
   delivery: boolean
+  allowPickup?: boolean
   currency: (amount: number) => string
   submit: (data: Submission) => Promise<boolean>
 }
@@ -98,13 +99,15 @@ export function Checkout(p: CheckoutProps) {
         }
       }}
     >
-      <label>
-        {t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}
-        <select value={pickup ? 'collect' : 'home'} onChange={(e) => pick(e.target.value === 'collect')}>
-          <option value="home">{t('Home delivery', 'නිවසට ගෙන්වා ගන්න', 'வீட்டு விநியோகம்')}</option>
-          <option value="collect">{t('Collect in store', 'වෙළඳසැලෙන් ලබාගන්න', 'கடையில் பெறுக')}</option>
-        </select>
-      </label>
+      {p.delivery && p.allowPickup !== false && (
+        <label>
+          {t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}
+          <select value={pickup ? 'collect' : 'home'} onChange={(e) => pick(e.target.value === 'collect')}>
+            <option value="home">{t('Home delivery', 'නිවසට ගෙන්වා ගන්න', 'வீட்டு விநியோகம்')}</option>
+            <option value="collect">{t('Collect in store', 'වෙළඳසැලෙන් ලබාගන්න', 'கடையில் பெறுக')}</option>
+          </select>
+        </label>
+      )}
       {p.delivery && (
         <>
           {pickup ? (

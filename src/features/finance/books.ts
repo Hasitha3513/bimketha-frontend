@@ -108,7 +108,15 @@ export function book() {
       if (o.benefits?.credit)
         add(o.id + '-RET', 'Credit restored', o.claim.at, 'Web sales', 'Store credit', o.benefits.credit)
       add(o.id + '-REF', 'Web refund', o.claim.at, 'Web sales', 'Bank', o.amount)
-      add(o.id + '-REV', 'Reverse commission', o.claim.at, 'Commission payable', 'Commissions', commission)
+      if (o.stage === 3)
+        add(
+          o.id + '-REV',
+          'Reverse commission',
+          o.claim.at,
+          'Commission payable',
+          'Commissions',
+          commission,
+        )
     }
   }
   for (const j of journal())

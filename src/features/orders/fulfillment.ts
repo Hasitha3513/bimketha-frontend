@@ -37,6 +37,7 @@ export interface Order {
   issue?: string
   proof?: string
   history?: { at: number; note: string }[]
+  cancellation?: { reason: string; status: 'Pending' | 'Cancelled' | 'Declined' }
   claim?: {
     state: 'Requested' | 'Declined' | 'Approved' | 'Refunded'
     reason: string
@@ -79,7 +80,8 @@ export function balance(ref = activeUser()?.ref) {
   if (ref)
     for (const { user, order: o } of allOrders()) {
       const b = o.benefits
-      if (!b || o.stage === 4 || o.claim?.state === 'Refunded') continue
+      if (!b || o.cancellation?.status === 'Cancelled' || o.stage === 4 || o.claim?.state === 'Refunded')
+        continue
       if (user.ref === ref) {
         redeemed += b.points
         credit -= b.credit || 0
@@ -206,7 +208,9 @@ export function advance(ref: string, id: string, from: number, reject = false, p
           [0, 1, 2].includes(from) &&
           (!reject || from === 0) &&
           (!o.payment?.correction || reject) &&
-          !o.issue,
+          !o.issue &&
+          o.cancellation?.status !== 'Pending' &&
+          o.cancellation?.status !== 'Cancelled',
         'Order already updated or requires attention.',
       )
       if (!reject && from < 2 && o.allocations)
@@ -232,7 +236,12 @@ export function logistics(
       ensure(o.stage === 0 && !o.payment?.correction, 'Review closed.')
       o.payment = { ...o.payment, method: 'Transfer', correction: value }
     } else if (action === 'Assign') {
-      ensure(o.stage === 1 && tracking.trim(), 'Enter a tracking number before dispatch.')
+      ensure(
+        o.stage === 1 &&
+          !['Pending', 'Cancelled'].includes(o.cancellation?.status || '') &&
+          tracking.trim(),
+        'Enter a tracking number before dispatch.',
+      )
       o.courier = value
       o.tracking = tracking
     } else {
@@ -241,7 +250,12 @@ export function logistics(
     }
   })
 }
-export function customerAction(id: string, action: 'Resubmit' | 'Return', text: string, slip?: string) {
+export function customerAction(
+  id: string,
+  action: 'Resubmit' | 'Return' | 'Cancel',
+  text: string,
+  slip?: string,
+) {
   const ref = activeUser()?.ref
   ensure(ref && text.trim(), 'Check your entry.')
   update(
@@ -249,13 +263,20 @@ export function customerAction(id: string, action: 'Resubmit' | 'Return', text: 
     id,
     action,
     (o) => {
-      if (action === 'Return') {
+      if (action === 'Cancel') {
+        ensure(o.stage < 2 && !o.cancellation, 'Cancellation is available once before dispatch.')
+        o.cancellation = { reason: text.trim(), status: o.stage === 0 ? 'Cancelled' : 'Pending' }
+        if (o.stage === 0) {
+          o.stage = 4
+          if (o.payment) delete o.payment.correction
+        }
+      } else if (action === 'Return') {
         ensure(o.stage === 3 && !o.claim, 'This item is not eligible for another return.')
         o.claim = { reason: text.trim(), state: 'Requested', at: Date.now() }
       } else {
         ensure(o.stage === 0 && o.payment?.correction, 'No correction requested.')
         checkReference(text)
-        o.payment = { method: 'Transfer', reference: text.toUpperCase(), slip }
+        o.payment = { method: 'Transfer', reference: text.toUpperCase(), slip: slip || o.payment.slip }
       }
     },
     ref,
@@ -274,5 +295,14 @@ export function resolveClaim(
     )
     o.claim.state = decision
     o.claim.restock = decision === 'Refunded' && restock
+  })
+}
+
+export function decideCancellation(ref: string, id: string, approve: boolean) {
+  update(ref, id, approve ? 'Cancelled and refunded' : 'Cancellation declined', (o) => {
+    ensure(o.stage === 1 && o.cancellation?.status === 'Pending' && !o.claim, 'No pending cancellation.')
+    o.cancellation.status = approve ? 'Cancelled' : 'Declined'
+    if (approve)
+      o.claim = { reason: o.cancellation.reason, state: 'Refunded', at: Date.now(), restock: true }
   })
 }

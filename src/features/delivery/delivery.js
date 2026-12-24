@@ -33,6 +33,7 @@
  }
  function sample(stage=2){if(Member.block('delivery',()=>sample(stage)))return;track({id:'BK-DEMO',stage,delivery:{date:tomorrowLK(),slot:c.slot1,address:c.zone[lang]||c.zone[0]}},[],-1)}
  function track(o,orders,i){
+  if(o.cancellation?.status==='Cancelled')return openBox(L('delivery'),'<p>'+esc(o.id)+' · '+s('Cancelled','අවලංගු කළා','ரத்து செய்யப்பட்டது')+'</p>')
   const r=o.gift?.recipient||o.delivery||{},slot=o.gift?.slot||r.slot||'',p=[4,28,72,97,0][o.stage]||0
   const labels=stages().slice(0,4);if(o.shipping){labels[2]=s('Ready for pickup','ලබාගත හැක','பெறத் தயார்');labels[3]=collect()}
   const place=o.gift?gAddressText(r):esc(r.address||places()[o.shipping]||'')
@@ -42,7 +43,7 @@
    <div class="ccTrack">${labels.map((l,n)=>`<div class="${n<=o.stage?'passed':''}">${n<=o.stage?icon('check'):'○'} ${l}</div>`).join('')}</div>`}
    ${line(o.shipping?collect():addressName(),place)}${line(gDateLabel(),esc((r.date||'—')+' · '+slot))}
    ${i<0?`<div class="ccRow">${labels.map((l,n)=>action(l,'sample('+n+')',n===o.stage?'primary':'ccBtn')).join('')}</div>`:`<div class="ccRow">${action(s('Refresh','යාවත්කාලීන කරන්න','புதுப்பி'),'delivery('+i+')')}${action(s('Order again','නැවත ගන්න','மீண்டும் வாங்கு'),'reorder('+i+')')}</div>`}
-   ${i>=0&&o.stage<2&&r.date?`<label>${s('Reschedule','දිනය වෙනස් කරන්න','தேதியை மாற்று')}<input type="date" id="changeDate" min="${o.gift?tomorrowLK():earliest()}" required value="${esc(r.date)}"></label><select id="changeTime">${slotOpts(slot)}</select>${action(save(),'reschedule('+i+')')}`:''}`)
+   ${i>=0&&o.stage<2&&o.cancellation?.status!=='Pending'&&r.date?`<label>${s('Reschedule','දිනය වෙනස් කරන්න','தேதியை மாற்று')}<input type="date" id="changeDate" min="${o.gift?tomorrowLK():earliest()}" required value="${esc(r.date)}"></label><select id="changeTime">${slotOpts(slot)}</select>${action(save(),'reschedule('+i+')')}`:''}`)
  }
  async function reschedule(i){if(Member.block('delivery',()=>delivery(i)))return;
   const input=$('changeDate');if(!input?.reportValidity()||!await Member.verify()||!input.isConnected||!dlg.open)return

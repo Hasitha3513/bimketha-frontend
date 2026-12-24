@@ -56,7 +56,7 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
       for (const order of after) {
         const old = before.find((o) => o.id === order.id)
         if (old) {
-          if (old.stage < 2) {
+          if (old.stage < 2 && !['Pending', 'Cancelled'].includes(old.cancellation?.status || '')) {
             if (old.delivery && order.delivery) {
               old.delivery.date = order.delivery.date
               old.delivery.slot = order.delivery.slot

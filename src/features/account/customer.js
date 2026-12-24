@@ -69,7 +69,7 @@ const Customer=(()=>{
  function home(){
   const L=labels(),c=site.club,name=BK.member.displayName||'',profileLabel=T('Edit profile','විස්තර වෙනස් කරන්න','சுயவிவரத்தைத் திருத்து')
   const initials=name.trim().split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase()
-  const list=orders(),active=list.findIndex(o=>o.stage<3),deals=available().length
+  const list=orders(),active=list.findIndex(o=>o.stage<3&&o.cancellation?.status!=='Cancelled'),deals=available().length
   const recipes=c.kitchen?get('cookbook',[]).filter(i=>c.recipes[i]?.on).length:0
   const gifts=hasGift()?[get('giftDraft',null),c.designer&&get('myDesign',null)].filter(dataCount).length:0
   const readyPlans=c.plans&&!isPreview?globalThis.BimLocal?.readyCount?.()||0:0
@@ -121,30 +121,33 @@ const Customer=(()=>{
    const ids=[...new Set(list.filter(o=>o.stage!==4).flatMap(o=>Object.keys(o.items).map(Number)))].filter(j=>P[j]&&!P[j].hidden)
    body=ids.map(j=>product(j,false)).join('')
   }else list.forEach((o,n)=>{
-   if(i===1&&o.stage>=3||i===2&&o.stage!==3)return
+   if(i===1&&(o.stage>=3||o.cancellation?.status==='Cancelled')||i===2&&o.stage!==3)return
    const canBuy=Object.keys(o.items).some(j=>P[j]&&!P[j].hidden)
    const items=Object.entries(o.items).map(([j,q])=>'<div class="cuLine">'+(P[j]?'<img src="'+esc(P[j].img)+'" alt="">':art('order'))+'<span>'+tr(o.names?.[j]||P[j]?.name||['—'])+'</span><b>× '+q+'</b></div>').join('')
    body+=`<section class="cuOrder"><div class="row"><strong>${esc(o.id)}</strong><b>${money(o.amount)}</b></div>
-    <small>${stages()[o.stage]} · ${o.gift?giftKind(o.gift.kind):o.shipping?T('Pickup','ලබාගැනීම','கடையில் பெறுதல்'):gCostLabel()}</small>
+    <small>${o.cancellation?.status==='Cancelled'?T('Cancelled','අවලංගු කළා','ரத்து செய்யப்பட்டது'):stages()[o.stage]} · ${o.gift?giftKind(o.gift.kind):o.shipping?T('Pickup','ලබාගැනීම','கடையில் பெறுதல்'):gCostLabel()}</small>
     ${items}${o.promo?dealLine({...o.promo,name:esc(o.promo.label)}):''}${o.gift?giftTracking(o):''}
     ${o.tracking?'<p>'+esc(o.courier)+' · '+esc(o.tracking)+'</p>':''}
     ${o.issue?'<p>'+esc(o.issue)+'</p>':''}
     ${o.proof?'<p>'+esc(o.proof)+'</p>':''}
+    ${o.cancellation?.status==='Pending'?'<p>'+T('Cancellation under review','අවලංගු කිරීම සලකා බලමින්','ரத்து கோரிக்கை பரிசீலனையில்')+'</p>':''}
+    ${o.cancellation?.status==='Declined'?'<p>'+T('Cancellation declined','අවලංගු කිරීම ප්‍රතික්ෂේප විය','ரத்து கோரிக்கை நிராகரிக்கப்பட்டது')+'</p>':''}
+    ${o.stage<2&&!o.cancellation?button(T('Cancel order','ඇණවුම අවලංගු කරන්න','ஆர்டரை ரத்து செய்க'),'Customer.request('+n+',false,true)','ccBtn'):''}
     ${o.claim?'<small>'+T('Return','ආපසු යැවීම','திரும்பப் பெறுதல்')+' · '+esc(({Requested:T('Requested','ඉල්ලීම ලැබුණා','கோரப்பட்டது'),Approved:T('Approved','අනුමතයි','அங்கீகரிக்கப்பட்டது'),Declined:T('Declined','ප්‍රතික්ෂේප විය','நிராகரிக்கப்பட்டது'),Refunded:T('Refunded','මුදල් ආපසු දුන්නා','திருப்பித் தரப்பட்டது')})[o.claim.state]||o.claim.state)+'</small>':''}
     ${o.payment?.correction?'<p>'+esc(o.payment.correction)+'</p>'+button(T('Correct payment reference','බැංකු අංකය නිවැරදි කරන්න','வங்கி எண்ணைத் திருத்தவும்'),'Customer.request('+n+',true)','ccBtn'):''}
     ${o.stage===3&&!o.claim?button(T('Request a return','ආපසු යැවීම ඉල්ලන්න','திருப்பிக் கொடுக்கவும்'),'Customer.request('+n+',false)','ccBtn'):''}
-    <div class="cuActions">${site.club.delivery?button(art('delivery')+tr(ClubData.labels.delivery),'Customer.orderAction('+n+',false)','ccBtn'):''}
+    <div class="cuActions">${site.club.delivery&&o.cancellation?.status!=='Cancelled'?button(art('delivery')+tr(ClubData.labels.delivery),'Customer.orderAction('+n+',false)','ccBtn'):''}
      ${canBuy?button(art('plans')+labels().again,'Customer.orderAction('+n+',true)','ccBtn'):''}</div></section>`
   })
   if(i===3&&body&&count())$('cuOrders').insertAdjacentHTML('afterend',bagButton())
   $('cuOrders').innerHTML=body||emptyState('order',T('Nothing here yet','තවම මෙහි කිසිවක් නැහැ','இங்கே இன்னும் எதுவும் இல்லை'))
  }
- async function request(n,bank){
+ async function request(n,bank,cancel=false){
   const id=orderView[n]?.id
   if(!id||isPreview||!await Member.verify())return
-  const value=prompt(bank?T('New demo reference','නව ආදර්ශ යොමුව','புதிய மாதிரி குறிப்பு'):T('Reason for return','ආපසු යැවීමට හේතුව','திருப்பிக் கொடுப்பதற்கான காரணம்'))
+  const value=prompt(cancel?T('Reason for cancellation','අවලංගු කිරීමට හේතුව','ரத்து செய்வதற்கான காரணம்'):bank?T('New demo reference','නව ආදර්ශ යොමුව','புதிய மாதிரி குறிப்பு'):T('Reason for return','ආපසු යැවීමට හේතුව','திருப்பிக் கொடுப்பதற்கான காரணம்'))
   if(!value?.trim())return
-  try{await BK.wait();window.BimLocal.customerAction(id,bank?'Resubmit':'Return',value.trim());await BK.refresh();orderPage()}catch(e){toast(e.message)}
+  try{await BK.wait();window.BimLocal.customerAction(id,cancel?'Cancel':bank?'Resubmit':'Return',value.trim());await BK.refresh();orderPage()}catch(e){toast(e.message)}
  }
  function orderAction(i,reorder){
   if(!Member.active())return account()

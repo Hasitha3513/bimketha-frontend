@@ -16,7 +16,7 @@ function checkout(){
  const fee=c.delivery?Club.deliveryFee(sum(),c.shipping):0
  show(check(),`<div class="stack"><p>${demo()}</p>${giftCartEntry()}${bagDiscount()}<div id="checkoutView"></div></div>`)
  const container=$('checkoutView')
- window.BimViews.checkout({lang,addresses,slots:[c.slot1,c.slot2,c.slot3].filter(Boolean),earliest:Club.day(c.sameday?0:1),zone:c.zone[lang]||c.zone[0],total,fee,delivery:c.delivery,currency:money,
+ window.BimViews.checkout({lang,addresses,slots:[c.slot1,c.slot2,c.slot3].filter(Boolean),earliest:Club.day(c.sameday?0:1),zone:c.zone?.[lang]||c.zone?.[0]||site.brand,total,fee,delivery:c.delivery,allowPickup:!!c.pickup,currency:money,
   submit:async v=>{
    if(isPreview||!count()||!await Member.verify(true)||!container.isConnected||!dlg.open)return false
    if(total!==sum()-(discountFor(sum())?.discount||0)){pricesUpdated();checkout();return false}

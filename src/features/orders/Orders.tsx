@@ -1,6 +1,6 @@
 import { pickText } from '../inventory/lots'
 import { useState } from 'react'
-import { advance, orders, logistics, resolveClaim } from '../orders/fulfillment.ts'
+import { decideCancellation, advance, orders, logistics, resolveClaim } from '../orders/fulfillment.ts'
 import { customers } from '../account/profiles.ts'
 import { money, Export, useSearch, Empty } from '../admin/ui'
 
@@ -15,9 +15,12 @@ export function Orders() {
   const [stage, filter] = useState(-1),
     [message, notify] = useState('')
   const { run, notice } = useNotice()
+  const displayStage = (o: ReturnType<typeof orders>[number]) =>
+    o.cancellation?.status === 'Cancelled' ? 5 : o.cancellation?.status === 'Pending' ? 6 : o.stage
+  const filters = [...stages, 'Cancelled', 'Cancellation requested']
   const rows = webOrders().filter(
     ({ user, order }) =>
-      (stage === -1 || stage === order.stage) &&
+      (stage === -1 || stage === displayStage(order)) &&
       matches([user.name, user.email, order.id, pickText(order.allocations)].join(' ')),
   )
   function change(ref: string, id: string, from: number, reject = false) {
@@ -35,7 +38,7 @@ export function Orders() {
         {input}
         <select aria-label="Filter orders" value={stage} onChange={(e) => filter(+e.target.value)}>
           <option value={-1}>All stages</option>
-          {stages.map((v, i) => (
+          {filters.map((v, i) => (
             <option key={v} value={i}>
               {v}
             </option>
@@ -45,7 +48,7 @@ export function Orders() {
           name="orders"
           rows={[
             ['Order', 'Customer', 'Stage', 'LKR'],
-            ...rows.map(({ user, order: o }) => [o.id, user.ref, stages[o.stage], o.amount]),
+            ...rows.map(({ user, order: o }) => [o.id, user.ref, filters[displayStage(o)], o.amount]),
           ]}
         />
       </div>
@@ -60,7 +63,7 @@ export function Orders() {
             <h2>
               {o.id} · {u.name}
             </h2>
-            <span className="tag">{stages[o.stage]}</span>
+            <span className="tag">{filters[displayStage(o)]}</span>
           </div>
           <p>
             {Object.entries(o.items)
@@ -102,7 +105,7 @@ export function Orders() {
           )}
           {o.issue && <p>Failed delivery · {o.issue}</p>}
           {o.proof && <p>Handover · {o.proof}</p>}
-          {o.stage === 1 && !o.shipping && (
+          {displayStage(o) === 1 && !o.shipping && (
             <details>
               <summary>Assign courier</summary>
               <EditorForm
@@ -128,7 +131,24 @@ export function Orders() {
               </ol>
             </details>
           )}
-          {o.claim && (
+          {o.cancellation && (
+            <section>
+              <p>
+                Cancellation · {o.cancellation.reason} · {o.cancellation.status}
+              </p>
+              {o.cancellation.status === 'Pending' && (
+                <div className="actions">
+                  <button onClick={() => run(() => decideCancellation(u.ref, o.id, true))}>
+                    Approve cancellation and refund
+                  </button>
+                  <button onClick={() => run(() => decideCancellation(u.ref, o.id, false))}>
+                    Decline cancellation
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+          {o.claim && o.cancellation?.status !== 'Cancelled' && (
             <div>
               <p>
                 Return · {o.claim.reason} · {o.claim.state}
@@ -192,9 +212,11 @@ export function Orders() {
                   Mark delivered
                 </button>
               )}
-              {o.stage < 2 && !o.payment?.correction && (
+              {displayStage(o) < 2 && !o.payment?.correction && (
                 <button className="primary" onClick={() => change(u.ref, o.id, o.stage)}>
-                  {['Approve payment', 'Dispatch', 'Mark delivered'][o.stage]}
+                  {o.shipping && o.stage === 1
+                    ? 'Ready for collection'
+                    : ['Approve payment', 'Dispatch', 'Mark delivered'][o.stage]}
                 </button>
               )}
             </div>
