@@ -77,6 +77,13 @@ const holds = [
   ['12-017', { 'Referrer ID': 'A', 'Referred account': 'a' }],
   ['13-004', { 'Credit amount': '50' }],
   ['13-015', { Assets: '10000' }],
+  ['13-004', { Amount: '35' }],
+  ['13-005', { Amount: '5' }],
+  ['13-006', { Amount: '5' }],
+  ['13-008', { Amount: '5' }],
+  ['13-010', { 'Residual value': '1' }],
+  ['09-007', { Expiry: '2000-01-01' }],
+  ['15-002', { Response: '' }],
   ['14-014', { 'Correct answer': 'Unavailable' }],
   ['15-014', { 'Recovery minutes': '91', 'Recovery target': '90' }],
 ]
@@ -119,7 +126,11 @@ test('known results include refunds, material quantities, transport, finance and
     ],
     ['11-004', { 'Parcel count': '20', Rate: '210' }, 4200],
     ['12-013', { 'Captured amount': '2900', 'Already refunded': '125', 'Requested refund': '1000' }, 1775],
-    ['13-010', { Cost: '35000', 'Residual value': '5000', 'Useful life months': '12' }, 2500],
+    [
+      '13-010',
+      { Amount: '35000', Cost: '35000', 'Residual value': '5000', 'Useful life months': '12' },
+      2500,
+    ],
     ['14-001', { 'Campaign revenue': '1500', Spend: '1000' }, 50],
     ['15-008', { 'Target users': '107', 'Rollout percent': '25' }, 26],
   ]) {
@@ -250,4 +261,119 @@ test('quoted amount, buyer consent, draft course and assigned work are connected
   resolve(j.key, 'Checked')
   resolve(j.key, 'Completed')
   assert.equal(jobs()[0].status, 'Resolved')
+})
+
+import { aging, assetReport, budgets, issue } from '../src/features/finance/operations.ts'
+import { enter } from '../src/features/account/profiles.ts'
+import { people } from '../src/features/people/workforce.ts'
+import { ticket, tickets } from '../src/features/engagement/service.ts'
+import { today } from '../src/shared/storage.ts'
+function signOff(id) {
+  save('operator', 'Accounts')
+  decide(id, true)
+}
+for (const [id, type, label] of [
+  ['13-005', 'Invoice', 'Receipts applied'],
+  ['13-006', 'Bill', 'Payments applied'],
+  ['13-008', 'Invoice', 'Allocation'],
+]) {
+  test(id + ' allocates once, holds pending funds and releases them only on rejection', () => {
+    reset()
+    save('operator', 'Manager')
+    const doc = issue(
+      { ref: 'DOC1', party: 'Store', type, due: '2099-01-01', amount: 1000, centre: 'HQ' },
+      0,
+    )
+    signOff(doc)
+    const pair = reviewed(id, { [label]: '120', Amount: '120' }, true)
+    const stale = reviewed(id, { [label]: '50', Amount: '50' }, true)
+    const pending = post(...pair, {})
+    assert.equal(aging()[0].available, 880)
+    assert.equal(aging()[0].open, 1000)
+    assert.throws(() => post(...pair, {}))
+    assert.throws(() => post(...stale, {}), /changed/)
+    save('operator', 'Accounts')
+    decide(pending, false)
+    assert.equal(aging()[0].available, 1000)
+    save('operator', 'Reviewer')
+    signOff(post(...stale, {}))
+    assert.equal(aging()[0].open, 950)
+  })
+}
+test('an approved asset supports depreciation and a reviewed budget reaches finance', () => {
+  reset()
+  const period = today().slice(0, 7)
+  const asset = reviewed('13-010', {
+    Reference: 'Equipment',
+    Amount: '1300',
+    Cost: '1300',
+    'Residual value': '100',
+    'Useful life months': '12',
+  })
+  const ref = post(...asset, { month: period, centre: 'HQ' })
+  assert.equal(assetReport()[0].due, false)
+  signOff(ref)
+  assert.equal(assetReport()[0].next, 100)
+  assert.equal(assetReport()[0].due, true)
+  post(...reviewed('13-012', { Budget: '2500' }), { month: period, centre: 'HQ' })
+  assert.deepEqual(budgets(), [{ centre: 'HQ', month: period, limit: 2500 }])
+})
+test('staff, wholesale quotes and lesson drafts keep their distinct review boundaries', () => {
+  reset()
+  const staff = reviewed('06-009', { Employee: 'Employee 2', Role: 'Assistant' })
+  assert.throws(() => post(...staff, { rate: '-2' }))
+  assert.equal(people().length, 0)
+  post(...staff, { rate: '2200' })
+  assert.equal(people()[0].status, 'Applicant')
+  assert.equal(people()[0].department, 'Demo')
+  const quote = reviewed('10-005', {
+    Product: 'Tea',
+    Company: 'Wholesale store',
+    Quantity: '20',
+    'Quoted rate': '950',
+  })
+  const data = { valid: '2099-01-01', sku: '0', discount: '0', fee: '0', consent: 'Confirmed' }
+  assert.throws(() => post(...quote, data))
+  post(...quote, { ...data, discount: '5' })
+  assert.equal(quotes()[0].amount, 19000)
+  const course = reviewed('14-012', { Course: 'Tea tasting', Lesson: 'Brew a sample' })
+  post(...course, { question: 'What do we brew?', answer: 'Tea' })
+  assert.equal(courses()[0].title, 'Tea tasting')
+  assert.equal(courses()[0].published, false)
+})
+test('customer reply resolves only the linked open ticket', () => {
+  reset()
+  enter('customer@example.test', 'Customer', 'Email')
+  ticket('Question one', 'Delivery window')
+  const target = ticket('Question two', 'Collection point')
+  const pair = reviewed('15-002', { Response: 'At the counter' }, true)
+  assert.equal(post(...pair, {}), target)
+  assert.equal(tickets()[0].response, 'At the counter')
+  assert.equal(tickets()[0].status, 'Resolved')
+  assert.equal(tickets()[1].status, 'Open')
+  assert.throws(() => post(...pair, {}))
+})
+
+test('linked receiving uses grams, requires full weight and checks the source again', () => {
+  reset()
+  const ref = post(...reviewed('09-002', { Supplier: 'Hill' }), { contact: 'Agent' })
+  post(...reviewed('09-006', { Supplier: 'Hill', Product: 'Tea', Quantity: '1', 'Unit cost': '30' }), {
+    sku: '0',
+    vendor: ref,
+    grams: '125',
+  })
+  const grn = screen('09-007'),
+    source = sources(grn)[0]
+  const partial = scenario(grn, { ...source.values, 'Received kg': '0.100', Expiry: '2099-12-01' }).map(
+    String,
+  )
+  assert.equal(checkRecord(grn, partial).allowed, true)
+  upsert(grn, partial, undefined, 'Manager', '', source.id)
+  const draft = rows(grn)[0]
+  assert.equal(draft.assessment.allowed, false)
+  assert.throws(() => transition(grn, draft, 'next', 'Received'))
+  const full = partial.slice()
+  full[labels(grn).indexOf('Received kg')] = '0.125'
+  upsert(grn, full, draft, 'Manager', '', source.id)
+  assert.ok(rows(grn)[0].assessment.allowed)
 })

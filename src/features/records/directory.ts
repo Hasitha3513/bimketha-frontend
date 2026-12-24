@@ -104,17 +104,21 @@ export function inputs(s: Screen): Input[] {
 export const labels = (s: Screen) => inputs(s).map((f) => f.label)
 export const required = (s: Screen, input: Input, i: number) =>
   i < 2 || policies[s.id].inputs.includes(input)
-export function checkRecord(s: Screen, values: string[]) {
+export function checkRecord(s: Screen, values: string[], reference?: string) {
   const spec = inputs(s)
   ensure(values.length === spec.length, 'Review the current fields before continuing.')
   spec.forEach((input, i) => {
     if (required(s, input, i) || values[i]) validate(input, values[i])
   })
-  return assess(
-    policies[s.id],
-    spec.map((f) => f.label),
-    values,
-  )
+  const names = spec.map((f) => f.label)
+  const v = (name: string) => values[names.indexOf(name)]?.trim()
+  const outcome = assess(policies[s.id], names, values)
+  if (!outcome.allowed) return outcome
+  if (s.id === 'UX-15-002' && !v('Response'))
+    return { allowed: false, summary: 'Enter your response before resolving the ticket.' }
+  if (reference && s.id === 'UX-09-007' && Number(v('Ordered kg')) !== Number(v('Received kg')))
+    return { allowed: false, summary: 'This purchase requires a full receipt.' }
+  return outcome
 }
 export const rows = (s: Screen) => read<Row[]>('register.' + s.key, [])
 const chains: Record<string, string[]> = {
@@ -158,7 +162,7 @@ export function upsert(
     'Check all fields.',
   )
   recheck(s, reference, labels(s), values)
-  const assessment = checkRecord(s, values)
+  const assessment = checkRecord(s, values, reference)
   if (due) validate(field('Due date', 'date'), due)
   if (prior)
     ensure(
@@ -237,7 +241,7 @@ export function transition(
         'This workflow is already closed.',
       )
       recheck(s, r.reference, labels(s), r.values)
-      const result = checkRecord(s, r.values)
+      const result = checkRecord(s, r.values, r.reference)
       ensure(result.allowed, result.summary)
       r.policyVersion = 1
       r.assessment = result

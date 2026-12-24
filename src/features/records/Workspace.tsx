@@ -1,4 +1,4 @@
-import { sources } from './links'
+import { sources, recheck } from './links'
 import { actionFor, assignTask, jobKey, post } from './actions'
 import { jobs } from '../automation/rules'
 import { policies } from './policies/index'
@@ -166,10 +166,9 @@ function Register({ s }: { s: Screen }) {
   })
   function evaluate(data: Record<string, string>) {
     try {
-      const result = checkRecord(
-        s,
-        names.map((_, i) => data[i] || ''),
-      )
+      const values = names.map((_, i) => (data[i] || '').trim())
+      recheck(s, source, names, values)
+      const result = checkRecord(s, values, source)
       inspect((result.allowed ? 'Ready · ' : 'On hold · ') + result.summary)
     } catch (e) {
       inspect((e as Error).message)
@@ -378,7 +377,12 @@ function Register({ s }: { s: Screen }) {
                         {[steps[0], 'Open', 'Rejected'].includes(r.status) && (
                           <button
                             onClick={() => {
-                              inspect(r.assessment?.summary || '')
+                              inspect(
+                                r.assessment
+                                  ? (r.assessment.allowed ? 'Ready · ' : 'On hold · ') +
+                                      r.assessment.summary
+                                  : '',
+                              )
                               link(r.reference || '')
                               edit(r)
                             }}
@@ -399,6 +403,7 @@ function Register({ s }: { s: Screen }) {
                               </label>
                             )}
                             <button
+                              disabled={r.assessment?.allowed === false}
                               onClick={() =>
                                 run(() => transition(s, r, 'next', last ? checks[r.id] || '' : ''), next)
                               }

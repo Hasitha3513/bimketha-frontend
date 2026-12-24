@@ -279,7 +279,7 @@ export function post(s: Screen, row: Row, data: Values) {
     const next = actionFor(s, current)
     ensure(next, 'Finish the review before posting.')
     recheck(s, current.reference, labels(s), current.values)
-    const assessment = checkRecord(s, current.values)
+    const assessment = checkRecord(s, current.values, current.reference)
     ensure(assessment.allowed, assessment.summary)
     for (const [id, label, kind] of next.fields) {
       ensure(data[id]?.trim(), 'Enter ' + label + '.')

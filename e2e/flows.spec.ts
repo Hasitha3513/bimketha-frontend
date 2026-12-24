@@ -494,3 +494,32 @@ test('signed-in account actions and shopping assistant run without inline script
   await expect(page.locator('[onclick],[onsubmit],[onchange],[oninput]')).toHaveCount(0)
   await width(page)
 })
+
+test('a finance hold survives reload, blocks review and can be corrected in place', async ({ page }) => {
+  await page.goto('/admin.html#records?module=UX-13-005')
+  await button(page, 'Add entry').click()
+  const form = page.locator('.records form')
+  for (const [name, value] of Object.entries({
+    Reference: 'INV100',
+    Amount: '50',
+    'Invoice total': '100',
+    'Receipts applied': '60',
+  })) {
+    await form.getByLabel(name, { exact: true }).fill(value)
+  }
+  await expect(form.locator('output')).toContainText('On hold')
+  await button(page, 'Save').click()
+  await page.reload()
+  const table = page.getByRole('table')
+  const next = table.getByRole('button', { name: 'Move to In review' })
+  await expect(table).toContainText('On hold')
+  await expect(next).toBeDisabled()
+  await table.getByRole('button', { name: 'Edit', exact: true }).click()
+  await form.getByLabel('Amount', { exact: true }).fill('60')
+  await expect(form.locator('output')).toContainText('Ready · Open receivable · 40 LKR')
+  await button(page, 'Save').click()
+  await next.click()
+  await expect(table).toContainText('In review')
+  await expect(table.locator('tbody tr')).toHaveCount(1)
+  await width(page)
+})

@@ -34,6 +34,7 @@ const overrides = {
   '12-051': { Resource: 'SKU', 'Source resource': 'SKU' },
   '12-053': { Timezone: 'Asia/Colombo', Currency: 'LKR' },
   '13-002': { Code: 'ACC' },
+  '13-010': { 'Residual value': '0' },
   '13-015': { Assets: '20' },
   '14-008': { 'Agent code': 'AG', 'Encoded agent': 'AG' },
   '14-014': { 'Answer options': 'Tea | Coffee', 'Correct answer': 'Tea' },

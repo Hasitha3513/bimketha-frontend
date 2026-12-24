@@ -6,7 +6,7 @@ import { purchases, pouches } from '../warehouse/supply.ts'
 import { trial, journals } from '../finance/books.ts'
 import { aging } from '../finance/operations.ts'
 import { tickets } from '../engagement/service.ts'
-import { ensure } from '../../shared/storage.ts'
+import { ensure, today } from '../../shared/storage.ts'
 import type { Screen } from './directory.ts'
 
 export type Source = { id: string; label: string; values: Record<string, string | number> }
@@ -25,6 +25,7 @@ export function sources(s: Screen): Source[] {
           id: user.ref,
           label: user.name,
           values: {
+            Member: user.ref,
             'Available commission': b.commission,
             'Pending commission': b.pending,
             'Attributed sales': sales,
@@ -64,13 +65,15 @@ export function sources(s: Screen): Source[] {
       return purchases()
         .filter(
           (p) =>
+            (p.status !== 'Available' || p.expiry >= today()) &&
             p.status ===
-            (s.id === 'UX-09-007' ? 'Ordered' : s.id === 'UX-09-008' ? 'Inspection' : 'Available'),
+              (s.id === 'UX-09-007' ? 'Ordered' : s.id === 'UX-09-008' ? 'Inspection' : 'Available'),
         )
         .map((p) => ({
           id: p.id,
           label: p.supplier + ' · ' + (p.lot || p.id),
           values: {
+            Product: window.BimContent.products[p.sku]?.name[0] ?? 'SKU-' + (p.sku + 1),
             'Source batch': p.lot,
             'Pack SKU': String(p.sku + 1),
             'Purchase order': p.id,
@@ -191,6 +194,9 @@ export function recheck(s: Screen, reference: string | undefined, names: string[
   for (const [name, value] of Object.entries(current.values)) {
     const i = names.indexOf(name)
     if (i >= 0)
-      ensure(String(value) === values[i], name + ' changed. Reload the linked data before proceeding.')
+      ensure(
+        typeof value === 'number' ? values[i]?.trim() && +values[i] === value : String(value) === values[i],
+        name + ' changed. Reload the linked data before proceeding.',
+      )
   }
 }

@@ -41,8 +41,16 @@ export const warehouse: Record<string, Policy> = {
   // Purchase order
   'UX-09-006': multiply('Quantity', 'Unit cost', 'Order commitment'),
   // GRN receiving
-  'UX-09-007': formula([positive('Ordered kg'), positive('Received kg')], (n, r) =>
-    result('Undelivered weight', n - r, 'kg', r <= n, 'Receipt exceeds purchase order'),
+  'UX-09-007': rule(
+    [field('Ordered kg', 'decimal'), field('Received kg', 'decimal'), day('Expiry')],
+    ([ordered, received, expiry]) =>
+      result(
+        'Undelivered weight',
+        +ordered - Number(received),
+        'kg',
+        +received > 0 && +received <= +ordered && expiry >= today(),
+        expiry < today() ? 'The lot has expired' : 'Use a positive receipt within the order weight',
+      ),
   ),
   // Quality receiving
   'UX-09-008': share('Sampled units', 'Accepted units', 'Acceptance rate'),
