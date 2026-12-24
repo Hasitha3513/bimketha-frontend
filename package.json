@@ -1,13 +1,33 @@
 {
-  "name":"bimketha-frontend","private":true,"version":"1.0.0","type":"module",
-  "engines":{"node":">=22.13.0"},
-  "scripts":{
-    "dev":"vite",
-    "typecheck":"tsc --noEmit",
-    "test":"node --experimental-strip-types --test tests/*.test.mjs",
-    "build":"npm run typecheck && vite build",
-    "preview":"vite preview"
+  "name": "bimketha-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
   },
-  "dependencies":{"react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0"},
-  "devDependencies":{"vite":"8.0.13","typescript":"5.9.3","@types/react":"19.2.14","@types/react-dom":"19.2.3","@vitejs/plugin-react":"6.0.2"}
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.mjs",
+    "build": "npm run typecheck && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "lucide-react": "1.31.0",
+    "qrcode-generator": "2.0.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.2",
+    "jsdom": "26.1.0",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vite": "8.0.13"
+  }
 }

@@ -8,7 +8,10 @@
         "Available commission",
         "Pending commission",
         "Conversion rate"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Reconcile attributed sales",
+      "proof": "Sales period"
     },
     {
       "title": "Agent profile",
@@ -18,12 +21,18 @@
         "Agent code",
         "Photo",
         "Introduction"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Verify the agent code",
+      "proof": "Profile check"
     },
     {
       "title": "Digital agent ID",
       "type": "rewards",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Issue an agent ID",
+      "proof": "ID expiry"
     },
     {
       "title": "Agreement",
@@ -32,12 +41,18 @@
         "Agreement version",
         "Acceptance",
         "Renewal date"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Record consent to the agreement",
+      "proof": "Signed version"
     },
     {
       "title": "Digital storefront",
       "type": "shop",
-      "fields": []
+      "fields": [],
+      "tool": "site",
+      "task": "Review storefront links",
+      "proof": "Approved shop URL"
     },
     {
       "title": "Store customization",
@@ -47,12 +62,18 @@
         "Banner",
         "Introduction",
         "Featured products"
-      ]
+      ],
+      "tool": "site",
+      "task": "Check storefront branding",
+      "proof": "Preview revision"
     },
     {
       "title": "Product catalog",
       "type": "shop",
-      "fields": []
+      "fields": [],
+      "tool": "catalog",
+      "task": "Select products for the agent",
+      "proof": "Collection code"
     },
     {
       "title": "Commission rates",
@@ -63,12 +84,18 @@
         "Rate",
         "Effective date",
         "Status"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Review commission bands",
+      "proof": "Approved rate"
     },
     {
       "title": "Commission calculator",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Validate a commission estimate",
+      "proof": "Gross and net"
     },
     {
       "title": "My sales",
@@ -79,12 +106,18 @@
         "Channel",
         "Eligible value",
         "Status"
-      ]
+      ],
+      "tool": "orders",
+      "task": "Confirm sales attribution",
+      "proof": "Order numbers"
     },
     {
       "title": "Assisted orders",
       "type": "cart",
-      "fields": []
+      "fields": [],
+      "tool": "quote",
+      "task": "Confirm buyer consent",
+      "proof": "Quote ID"
     },
     {
       "title": "Customers",
@@ -95,12 +128,18 @@
         "Last order",
         "Sales",
         "Status"
-      ]
+      ],
+      "tool": "customers",
+      "task": "Check contact permissions",
+      "proof": "Customer alias"
     },
     {
       "title": "Leads & pipeline",
       "type": "kanban",
-      "fields": []
+      "fields": [],
+      "tool": "quote",
+      "task": "Qualify the prospect",
+      "proof": "Next opportunity"
     },
     {
       "title": "Follow-ups",
@@ -111,27 +150,42 @@
         "Due date",
         "Priority",
         "Status"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Log the follow-up result",
+      "proof": "Contact outcome"
     },
     {
       "title": "Sales calendar",
       "type": "calendar",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Schedule a sales visit",
+      "proof": "Visit result"
     },
     {
       "title": "Earnings",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Reconcile accrued earnings",
+      "proof": "Statement period"
     },
     {
       "title": "Commission ledger",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Compare postings to sales",
+      "proof": "Ledger reference"
     },
     {
       "title": "Pending commissions",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Investigate held commissions",
+      "proof": "Release decision"
     },
     {
       "title": "Withdrawal request",
@@ -140,7 +194,10 @@
         "Amount",
         "Bank account",
         "Reference"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Verify withdrawal eligibility",
+      "proof": "Request ID"
     },
     {
       "title": "Bank accounts",
@@ -150,17 +207,26 @@
         "Bank",
         "Account number",
         "Branch"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Verify payout destination",
+      "proof": "Masked reference"
     },
     {
       "title": "Payout history",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Match completed payouts",
+      "proof": "Settlement ID"
     },
     {
       "title": "Statements",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "reports",
+      "task": "Issue a commission statement",
+      "proof": "Statement ID"
     },
     {
       "title": "Sales targets",
@@ -170,7 +236,10 @@
         "Achieved",
         "Remaining",
         "Conversion"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Measure the sales gap",
+      "proof": "Target variance"
     },
     {
       "title": "Rank & leaderboard",
@@ -181,27 +250,42 @@
         "Sales",
         "Achievement",
         "Status"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Validate ranking points",
+      "proof": "Ranking period"
     },
     {
       "title": "Bonuses",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Verify bonus criteria",
+      "proof": "Bonus calculation"
     },
     {
       "title": "Marketing center",
       "type": "media",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Approve campaign materials",
+      "proof": "Campaign ID"
     },
     {
       "title": "QR codes & tracking links",
       "type": "rewards",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Test a tracking link",
+      "proof": "Tracking code"
     },
     {
       "title": "Poster generator",
       "type": "media",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Prepare a branded poster",
+      "proof": "Artwork revision"
     },
     {
       "title": "Campaigns",
@@ -212,7 +296,10 @@
         "Start",
         "End",
         "Status"
-      ]
+      ],
+      "tool": "offers",
+      "task": "Check the campaign audience",
+      "proof": "Offer code"
     },
     {
       "title": "Sample requests",
@@ -221,7 +308,10 @@
         "Product",
         "Quantity",
         "Reason"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Approve sample release",
+      "proof": "Dispatch reference"
     },
     {
       "title": "Corporate sales & quotations",
@@ -231,12 +321,18 @@
         "Product",
         "Quantity",
         "Quote amount"
-      ]
+      ],
+      "tool": "quote",
+      "task": "Prepare a buyer quote",
+      "proof": "Quote reference"
     },
     {
       "title": "Territory",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Check territory coverage",
+      "proof": "District decision"
     },
     {
       "title": "Outlet opportunities",
@@ -245,17 +341,26 @@
         "Contact",
         "Location",
         "Opportunity details"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Evaluate the retail location",
+      "proof": "Site review"
     },
     {
       "title": "Academy",
       "type": "academy",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Review learning progress",
+      "proof": "Course result"
     },
     {
       "title": "Certificates",
       "type": "academy",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Validate certification",
+      "proof": "Certificate ID"
     },
     {
       "title": "Agent support",
@@ -264,7 +369,10 @@
         "Subject",
         "Category",
         "Message"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Resolve an agent inquiry",
+      "proof": "Support outcome"
     },
     {
       "title": "Sales analytics",
@@ -274,17 +382,26 @@
         "Orders",
         "Conversion",
         "Commission"
-      ]
+      ],
+      "tool": "analytics",
+      "task": "Compare conversion trends",
+      "proof": "Conversion insight"
     },
     {
       "title": "Expense tracker",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Match expenses to receipts",
+      "proof": "Receipt reference"
     },
     {
       "title": "AI sales assistant",
       "type": "ai",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Review recommended prospects",
+      "proof": "Follow-up plan"
     }
   ],
   "Franchise member": [
@@ -296,7 +413,10 @@
         "Gross profit",
         "Inventory value",
         "Outstanding balance"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Review outlet performance",
+      "proof": "Reporting period"
     },
     {
       "title": "Business profile",
@@ -305,7 +425,10 @@
         "Business name",
         "Registration number",
         "Address"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Confirm trading details",
+      "proof": "Business reference"
     },
     {
       "title": "Business verification",
@@ -314,7 +437,10 @@
         "NIC",
         "Business registration",
         "Supporting documents"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Verify business documents",
+      "proof": "Review result"
     },
     {
       "title": "Agreement & renewal",
@@ -324,7 +450,10 @@
         "Effective date",
         "Expiry date",
         "Acceptance"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Check agreement renewal",
+      "proof": "Next renewal"
     },
     {
       "title": "My outlets",
@@ -335,7 +464,10 @@
         "Manager",
         "Sales",
         "Status"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Inspect the outlet list",
+      "proof": "Outlet IDs"
     },
     {
       "title": "New outlet application",
@@ -345,12 +477,18 @@
         "Location",
         "Shop photos",
         "Investment"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Assess an outlet application",
+      "proof": "Application ID"
     },
     {
       "title": "Territory & location",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Resolve coverage overlap",
+      "proof": "Location decision"
     },
     {
       "title": "Opening hours",
@@ -360,7 +498,10 @@
         "Opening time",
         "Closing time",
         "Closed days"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Review trading hours",
+      "proof": "Approved schedule"
     },
     {
       "title": "Staff & roles",
@@ -371,7 +512,10 @@
         "Role",
         "Shift",
         "Status"
-      ]
+      ],
+      "tool": "people",
+      "task": "Check assigned staff roles",
+      "proof": "Roster reference"
     },
     {
       "title": "Attendance",
@@ -382,12 +526,18 @@
         "Clock in",
         "Clock out",
         "Status"
-      ]
+      ],
+      "tool": "people",
+      "task": "Compare shifts with attendance",
+      "proof": "Attendance exceptions"
     },
     {
       "title": "Product catalog",
       "type": "shop",
-      "fields": []
+      "fields": [],
+      "tool": "catalog",
+      "task": "Choose outlet products",
+      "proof": "Range revision"
     },
     {
       "title": "Wholesale price list",
@@ -398,7 +548,10 @@
         "Purchase price",
         "Retail price",
         "Status"
-      ]
+      ],
+      "tool": "quote",
+      "task": "Apply trade terms",
+      "proof": "Price schedule"
     },
     {
       "title": "Retail pricing",
@@ -407,17 +560,26 @@
         "Product",
         "Proposed price",
         "Reason"
-      ]
+      ],
+      "tool": "catalog",
+      "task": "Check retail price changes",
+      "proof": "Price revision"
     },
     {
       "title": "Margin calculator",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "quote",
+      "task": "Review product margin",
+      "proof": "Margin result"
     },
     {
       "title": "Stock order",
       "type": "cart",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Request replenishment",
+      "proof": "Transfer reference"
     },
     {
       "title": "Purchase orders",
@@ -428,7 +590,10 @@
         "Date",
         "Total",
         "Status"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Approve purchase quantities",
+      "proof": "PO reference"
     },
     {
       "title": "Goods received",
@@ -438,17 +603,26 @@
         "Batch",
         "Received quantity",
         "Condition"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Verify delivered quantities",
+      "proof": "Receipt ID"
     },
     {
       "title": "Outlet inventory",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Compare shelf and book stock",
+      "proof": "Stock count"
     },
     {
       "title": "Batch & expiry",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Review expiring batches",
+      "proof": "Lot disposition"
     },
     {
       "title": "Stock adjustments",
@@ -458,7 +632,10 @@
         "Batch",
         "Quantity",
         "Reason"
-      ]
+      ],
+      "tool": "inventory",
+      "task": "Explain the stock variance",
+      "proof": "Adjustment ID"
     },
     {
       "title": "Stock transfers",
@@ -468,7 +645,10 @@
         "Destination",
         "SKU",
         "Quantity"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Confirm transfer handover",
+      "proof": "Transfer ID"
     },
     {
       "title": "Damage & returns",
@@ -477,12 +657,18 @@
         "Batch",
         "Quantity",
         "Reason"
-      ]
+      ],
+      "tool": "inventory",
+      "task": "Review damaged units",
+      "proof": "Return disposition"
     },
     {
       "title": "POS launch",
       "type": "pos",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Check terminal readiness",
+      "proof": "Terminal ID"
     },
     {
       "title": "Cashiers & shifts",
@@ -493,7 +679,10 @@
         "Opening cash",
         "Expected cash",
         "Status"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Verify till assignment",
+      "proof": "Shift ID"
     },
     {
       "title": "Daily closing",
@@ -503,7 +692,10 @@
         "Expected cash",
         "Actual cash",
         "Variance reason"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Reconcile closing cash",
+      "proof": "Cash variance"
     },
     {
       "title": "Retail orders",
@@ -514,7 +706,10 @@
         "Total",
         "Payment",
         "Status"
-      ]
+      ],
+      "tool": "orders",
+      "task": "Review retail fulfillment",
+      "proof": "Order ID"
     },
     {
       "title": "Click & collect",
@@ -525,12 +720,18 @@
         "Customer",
         "Total",
         "Status"
-      ]
+      ],
+      "tool": "orders",
+      "task": "Validate pickup confirmation",
+      "proof": "Handover reference"
     },
     {
       "title": "Local fulfillment",
       "type": "timeline",
-      "fields": []
+      "fields": [],
+      "tool": "delivery",
+      "task": "Assign local delivery",
+      "proof": "Route reference"
     },
     {
       "title": "Outlet customers",
@@ -541,12 +742,18 @@
         "Visits",
         "Last purchase",
         "Status"
-      ]
+      ],
+      "tool": "customers",
+      "task": "Review outlet membership",
+      "proof": "Member reference"
     },
     {
       "title": "Loyalty & promotions",
       "type": "rewards",
-      "fields": []
+      "fields": [],
+      "tool": "offers",
+      "task": "Check outlet offer eligibility",
+      "proof": "Promotion reference"
     },
     {
       "title": "Sales reports",
@@ -556,47 +763,74 @@
         "Transactions",
         "Average basket",
         "Returns"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Validate the daily sales report",
+      "proof": "Net sales"
     },
     {
       "title": "Expenses",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Check outlet expense claims",
+      "proof": "Expense voucher"
     },
     {
       "title": "Profit & loss",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review profit drivers",
+      "proof": "Net result"
     },
     {
       "title": "Invoices & payments",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Allocate a payment",
+      "proof": "Settlement reference"
     },
     {
       "title": "Fees & royalties",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Verify royalty basis",
+      "proof": "Fee calculation"
     },
     {
       "title": "Settlements",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Reconcile outlet balances",
+      "proof": "Settlement period"
     },
     {
       "title": "Credit limits & outstanding",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review outstanding credit",
+      "proof": "Credit decision"
     },
     {
       "title": "Marketing materials",
       "type": "media",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Select approved artwork",
+      "proof": "Asset ID"
     },
     {
       "title": "Brand guidelines",
       "type": "story",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Check brand compliance",
+      "proof": "Brand review"
     },
     {
       "title": "Inspections & compliance",
@@ -607,7 +841,10 @@
         "Score",
         "Date",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Resolve inspection findings",
+      "proof": "Correction report"
     },
     {
       "title": "Sales targets & incentives",
@@ -617,12 +854,18 @@
         "Actual",
         "Incentive",
         "Progress"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Calculate incentive eligibility",
+      "proof": "Incentive result"
     },
     {
       "title": "Training & certificates",
       "type": "academy",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Verify course completion",
+      "proof": "Training evidence"
     },
     {
       "title": "Support",
@@ -631,7 +874,10 @@
         "Subject",
         "Category",
         "Message"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Resolve a franchise request",
+      "proof": "Ticket result"
     },
     {
       "title": "Document center",
@@ -642,7 +888,10 @@
         "Version",
         "Expiry",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Review document expiry",
+      "proof": "Document version"
     },
     {
       "title": "Multi-outlet analytics",
@@ -652,24 +901,36 @@
         "Revenue",
         "Profit",
         "Stock"
-      ]
+      ],
+      "tool": "analytics",
+      "task": "Compare outlet demand",
+      "proof": "Outlet comparison"
     },
     {
       "title": "Business planner",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Test expansion assumptions",
+      "proof": "Scenario name"
     },
     {
       "title": "AI business assistant",
       "type": "ai",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Review operational recommendations",
+      "proof": "Business decision"
     }
   ],
   "Outlet POS": [
     {
       "title": "POS login",
       "type": "login",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Confirm cashier identity",
+      "proof": "Operator alias"
     },
     {
       "title": "Outlet & terminal selection",
@@ -678,7 +939,10 @@
         "Outlet",
         "Terminal",
         "Cashier"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Verify terminal assignment",
+      "proof": "Outlet and device"
     },
     {
       "title": "Open shift",
@@ -687,17 +951,26 @@
         "Terminal",
         "Opening cash",
         "Notes"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Count the opening float",
+      "proof": "Opening amount"
     },
     {
       "title": "Billing terminal",
       "type": "pos",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Check basket totals",
+      "proof": "Bill reference"
     },
     {
       "title": "Barcode & product lookup",
       "type": "pos",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Test product identification",
+      "proof": "Scanned SKU"
     },
     {
       "title": "Customer identification",
@@ -706,17 +979,26 @@
         "Mobile number",
         "Membership ID",
         "QR code"
-      ]
+      ],
+      "tool": "customers",
+      "task": "Match a membership",
+      "proof": "Member alias"
     },
     {
       "title": "Customer registration",
       "type": "register",
-      "fields": []
+      "fields": [],
+      "tool": "customers",
+      "task": "Record member consent",
+      "proof": "Registration ID"
     },
     {
       "title": "Loyalty redemption",
       "type": "rewards",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Verify available points",
+      "proof": "Points used"
     },
     {
       "title": "Agent attribution",
@@ -724,7 +1006,10 @@
       "fields": [
         "Agent code",
         "Order reference"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Match referral credit",
+      "proof": "Agent reference"
     },
     {
       "title": "Discount approval",
@@ -733,27 +1018,42 @@
         "Discount amount",
         "Reason",
         "Manager PIN"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Check discount authority",
+      "proof": "Manager reference"
     },
     {
       "title": "Payment selection",
       "type": "checkout",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Confirm tender method",
+      "proof": "Tender type"
     },
     {
       "title": "Cash payment",
       "type": "payment",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Verify cash and change",
+      "proof": "Cash receipt"
     },
     {
       "title": "Card & QR payment",
       "type": "payment",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Review simulated authorization",
+      "proof": "Payment reference"
     },
     {
       "title": "Split payment",
       "type": "payment",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Reconcile both tender amounts",
+      "proof": "Split receipt"
     },
     {
       "title": "Hold & resume bills",
@@ -764,22 +1064,34 @@
         "Items",
         "Total",
         "Status"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Check parked items",
+      "proof": "Bill ID"
     },
     {
       "title": "Receipt preview",
       "type": "receipt",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Verify receipt lines",
+      "proof": "Receipt ID"
     },
     {
       "title": "Payment success",
       "type": "success",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Confirm completed sale",
+      "proof": "Sale reference"
     },
     {
       "title": "Payment failure",
       "type": "failure",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Check unsuccessful payment",
+      "proof": "Retry result"
     },
     {
       "title": "Returns & exchanges",
@@ -789,7 +1101,10 @@
         "Product",
         "Quantity",
         "Reason"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Check original sale",
+      "proof": "Reversal ID"
     },
     {
       "title": "Manager approval",
@@ -799,7 +1114,10 @@
         "Amount",
         "Reason",
         "Approval"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Review till exception",
+      "proof": "Review decision"
     },
     {
       "title": "Cash in & out",
@@ -809,7 +1127,10 @@
         "Type",
         "Amount",
         "Reason"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Reconcile drawer movements",
+      "proof": "Drawer reason"
     },
     {
       "title": "Close shift",
@@ -819,17 +1140,26 @@
         "Expected cash",
         "Counted cash",
         "Variance"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Count closing cash",
+      "proof": "Closing variance"
     },
     {
       "title": "Shift report",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "reports",
+      "task": "Sign off the shift report",
+      "proof": "Report period"
     },
     {
       "title": "Stock availability",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Check sellable quantity",
+      "proof": "Available packs"
     },
     {
       "title": "Offline mode & sync",
@@ -840,12 +1170,18 @@
         "Created",
         "Attempts",
         "Status"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Review offline queue",
+      "proof": "Reconciliation result"
     },
     {
       "title": "Customer display",
       "type": "receipt",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Confirm screen pairing",
+      "proof": "Display terminal"
     },
     {
       "title": "Sales history",
@@ -856,7 +1192,10 @@
         "Date",
         "Total",
         "Status"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Trace a sale",
+      "proof": "Receipt reference"
     },
     {
       "title": "Click & collect",
@@ -867,7 +1206,10 @@
         "Pickup",
         "Total",
         "Status"
-      ]
+      ],
+      "tool": "orders",
+      "task": "Verify collection",
+      "proof": "Pickup confirmation"
     },
     {
       "title": "Hardware settings",
@@ -877,17 +1219,26 @@
         "Scanner",
         "Cash drawer",
         "Customer display"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Check print and scanner settings",
+      "proof": "Device result"
     },
     {
       "title": "Mobile POS",
       "type": "pos",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Verify mobile till",
+      "proof": "Mobile terminal"
     },
     {
       "title": "Self checkout",
       "type": "pos",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Review self-scanned items",
+      "proof": "Handover ID"
     },
     {
       "title": "POS analytics",
@@ -897,12 +1248,18 @@
         "Transactions",
         "Average basket",
         "Cash variance"
-      ]
+      ],
+      "tool": "analytics",
+      "task": "Compare counter demand",
+      "proof": "Retail projection"
     },
     {
       "title": "Training mode",
       "type": "pos",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Complete a practice basket",
+      "proof": "Training result"
     }
   ],
   "Bulk & packaging": [
@@ -914,17 +1271,26 @@
         "Packed today",
         "Yield",
         "Pending QC"
-      ]
+      ],
+      "tool": "packaging",
+      "task": "Review released output",
+      "proof": "Production period"
     },
     {
       "title": "Bulk product master",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "catalog",
+      "task": "Confirm bulk item specification",
+      "proof": "Material ID"
     },
     {
       "title": "Supplier batches",
       "type": "batch",
-      "fields": []
+      "fields": [],
+      "tool": "warehouse",
+      "task": "Trace supplier origin",
+      "proof": "Supplier lot"
     },
     {
       "title": "Internal batch creation",
@@ -934,17 +1300,26 @@
         "Product",
         "Received kg",
         "Expiry"
-      ]
+      ],
+      "tool": "packaging",
+      "task": "Assign the production lot",
+      "proof": "Internal lot"
     },
     {
       "title": "Batch genealogy",
       "type": "batch",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Verify parent and output lots",
+      "proof": "Trace result"
     },
     {
       "title": "Bulk stock",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "warehouse",
+      "task": "Reconcile remaining weight",
+      "proof": "Weight on hand"
     },
     {
       "title": "Units of measure",
@@ -955,17 +1330,26 @@
         "Conversion",
         "Precision",
         "Status"
-      ]
+      ],
+      "tool": "packaging",
+      "task": "Verify weight conversion",
+      "proof": "Grams per unit"
     },
     {
       "title": "Packaging materials",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Count available pouches",
+      "proof": "Material receipt"
     },
     {
       "title": "Packaging specifications & BOM",
       "type": "bom",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Validate pack requirements",
+      "proof": "BOM revision"
     },
     {
       "title": "Packaging order creation",
@@ -975,7 +1359,10 @@
         "Pack SKU",
         "Planned units",
         "Assigned team"
-      ]
+      ],
+      "tool": "packaging",
+      "task": "Prepare a production order",
+      "proof": "Run number"
     },
     {
       "title": "Packaging orders",
@@ -986,17 +1373,26 @@
         "Pack size",
         "Planned units",
         "Status"
-      ]
+      ],
+      "tool": "packaging",
+      "task": "Review queued runs",
+      "proof": "Production status"
     },
     {
       "title": "Planning & scheduling",
       "type": "calendar",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Reserve a work slot",
+      "proof": "Planned start"
     },
     {
       "title": "Bulk & material reservation",
       "type": "bom",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Verify raw stock allocation",
+      "proof": "Reserved weight"
     },
     {
       "title": "Staff assignments",
@@ -1007,37 +1403,58 @@
         "Start",
         "Planned output",
         "Status"
-      ]
+      ],
+      "tool": "people",
+      "task": "Allocate packing team",
+      "proof": "Shift roster"
     },
     {
       "title": "Packaging workbench",
       "type": "pack",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Start the packing run",
+      "proof": "Workbench reference"
     },
     {
       "title": "Actual output & consumption",
       "type": "pack",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Compare consumption to output",
+      "proof": "Actual output"
     },
     {
       "title": "Finished stock conversion",
       "type": "batch",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Confirm finished stock posting",
+      "proof": "Movement ID"
     },
     {
       "title": "Packaging costing",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Allocate material cost",
+      "proof": "Cost per pack"
     },
     {
       "title": "Labour allocation",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "people",
+      "task": "Allocate labour hours",
+      "proof": "Labour cost"
     },
     {
       "title": "Wastage & yield",
       "type": "pack",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Measure good output",
+      "proof": "Yield percentage"
     },
     {
       "title": "Variance management",
@@ -1047,42 +1464,66 @@
         "Expected kg",
         "Actual kg",
         "Reason"
-      ]
+      ],
+      "tool": "packaging",
+      "task": "Investigate production loss",
+      "proof": "Variance reason"
     },
     {
       "title": "Quality inspection",
       "type": "quality",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Check pack quality",
+      "proof": "Inspection findings"
     },
     {
       "title": "Batch release",
       "type": "quality",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Verify release criteria",
+      "proof": "Release ID"
     },
     {
       "title": "Quarantine",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Separate held stock",
+      "proof": "Quarantine location"
     },
     {
       "title": "Shelf life",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Check shelf life",
+      "proof": "Best before"
     },
     {
       "title": "Product recall",
       "type": "recall",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Trace affected orders",
+      "proof": "Recall decision"
     },
     {
       "title": "Barcode & QR labels",
       "type": "label",
-      "fields": []
+      "fields": [],
+      "tool": "labels",
+      "task": "Test a pack QR code",
+      "proof": "Scanned lot"
     },
     {
       "title": "Label designer",
       "type": "label",
-      "fields": []
+      "fields": [],
+      "tool": "labels",
+      "task": "Proof the print layout",
+      "proof": "Layout revision"
     },
     {
       "title": "Label print history",
@@ -1093,17 +1534,26 @@
         "Quantity",
         "Printed by",
         "Status"
-      ]
+      ],
+      "tool": "labels",
+      "task": "Review copy counts",
+      "proof": "Print reason"
     },
     {
       "title": "Capacity calculator",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Calculate maximum packs",
+      "proof": "Pack capacity"
     },
     {
       "title": "Material requirements",
       "type": "bom",
-      "fields": []
+      "fields": [],
+      "tool": "packaging",
+      "task": "Compare material needs",
+      "proof": "Shortage quantity"
     },
     {
       "title": "Demand forecast",
@@ -1113,7 +1563,10 @@
         "Available stock",
         "Pack requirement",
         "Material gap"
-      ]
+      ],
+      "tool": "analytics",
+      "task": "Forecast pack demand",
+      "proof": "Planned packs"
     },
     {
       "title": "Packaging analytics",
@@ -1123,7 +1576,10 @@
         "Cost per unit",
         "Reject rate",
         "Output"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Review packing performance",
+      "proof": "Output trend"
     },
     {
       "title": "Packaging audit",
@@ -1134,7 +1590,10 @@
         "Operator",
         "Date",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Verify batch activity",
+      "proof": "Audit finding"
     }
   ],
   "Warehouse & procurement": [
@@ -1146,7 +1605,10 @@
         "Available units",
         "Pending receipts",
         "Expiry alerts"
-      ]
+      ],
+      "tool": "inventory",
+      "task": "Review warehouse exceptions",
+      "proof": "Stock position"
     },
     {
       "title": "Suppliers",
@@ -1157,7 +1619,10 @@
         "Lead time",
         "Quality score",
         "Status"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Check supplier details",
+      "proof": "Supplier ID"
     },
     {
       "title": "Supplier agreements",
@@ -1167,7 +1632,10 @@
         "Contract",
         "Start date",
         "Expiry date"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Verify contract terms",
+      "proof": "Agreement version"
     },
     {
       "title": "Purchase requisition",
@@ -1177,7 +1645,10 @@
         "Quantity",
         "Required date",
         "Reason"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Validate replenishment need",
+      "proof": "Requisition ID"
     },
     {
       "title": "Quotation comparison",
@@ -1188,7 +1659,10 @@
         "Quantity",
         "Lead time",
         "Status"
-      ]
+      ],
+      "tool": "quote",
+      "task": "Compare landed costs",
+      "proof": "Chosen quotation"
     },
     {
       "title": "Purchase order",
@@ -1198,7 +1672,10 @@
         "Product",
         "Quantity",
         "Unit cost"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Check PO quantities",
+      "proof": "PO number"
     },
     {
       "title": "GRN receiving",
@@ -1208,27 +1685,42 @@
         "Supplier batch",
         "Received kg",
         "Expiry"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Inspect delivered goods",
+      "proof": "GRN number"
     },
     {
       "title": "Quality receiving",
       "type": "quality",
-      "fields": []
+      "fields": [],
+      "tool": "warehouse",
+      "task": "Decide incoming lot quality",
+      "proof": "Inspection result"
     },
     {
       "title": "Bulk zones & bins",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "warehouse",
+      "task": "Confirm putaway location",
+      "proof": "Zone and bin"
     },
     {
       "title": "Finished goods",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Count available finished packs",
+      "proof": "SKU count"
     },
     {
       "title": "Stock reservation",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Validate reserved units",
+      "proof": "Reservation ID"
     },
     {
       "title": "Stock transfer",
@@ -1239,12 +1731,18 @@
         "SKU",
         "Batch",
         "Quantity"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Track stock in transit",
+      "proof": "Transfer ID"
     },
     {
       "title": "Pick pack dispatch",
       "type": "timeline",
-      "fields": []
+      "fields": [],
+      "tool": "orders",
+      "task": "Confirm picked lots",
+      "proof": "Dispatch number"
     },
     {
       "title": "Cycle count",
@@ -1254,7 +1752,10 @@
         "SKU",
         "System qty",
         "Counted qty"
-      ]
+      ],
+      "tool": "inventory",
+      "task": "Compare physical stock",
+      "proof": "Count variance"
     },
     {
       "title": "Stock adjustment",
@@ -1263,17 +1764,26 @@
         "Batch",
         "Quantity",
         "Reason"
-      ]
+      ],
+      "tool": "inventory",
+      "task": "Approve quantity correction",
+      "proof": "Movement reason"
     },
     {
       "title": "Inventory valuation",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Check inventory valuation",
+      "proof": "Valuation date"
     },
     {
       "title": "Expiry & FEFO",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Prioritize earliest expiry",
+      "proof": "Chosen lot"
     },
     {
       "title": "Supplier returns",
@@ -1283,7 +1793,10 @@
         "Batch",
         "Quantity",
         "Reason"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Confirm supplier return",
+      "proof": "Return reference"
     },
     {
       "title": "Supplier scorecards",
@@ -1293,12 +1806,18 @@
         "Quality pass",
         "Cost variance",
         "Lead time"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Review supplier quality",
+      "proof": "Quality score"
     },
     {
       "title": "Reorder suggestions",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Review reorder quantities",
+      "proof": "Replenishment plan"
     },
     {
       "title": "Warehouse sensors",
@@ -1308,7 +1827,10 @@
         "Humidity",
         "Active sensors",
         "Alerts"
-      ]
+      ],
+      "tool": "inventory",
+      "task": "Check storage conditions",
+      "proof": "Reading and unit"
     },
     {
       "title": "Equipment & calibration",
@@ -1319,7 +1841,10 @@
         "Next service",
         "Calibration",
         "Status"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Verify calibration status",
+      "proof": "Service due date"
     }
   ],
   "Wholesale & distribution": [
@@ -1331,7 +1856,10 @@
         "Outstanding credit",
         "Orders",
         "Margin"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Review trade performance",
+      "proof": "Trade period"
     },
     {
       "title": "Business onboarding",
@@ -1341,17 +1869,26 @@
         "Registration",
         "Contact",
         "Documents"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Verify the trade account",
+      "proof": "Business ID"
     },
     {
       "title": "Wholesale catalog",
       "type": "shop",
-      "fields": []
+      "fields": [],
+      "tool": "catalog",
+      "task": "Select the wholesale range",
+      "proof": "Catalog revision"
     },
     {
       "title": "Bulk ordering",
       "type": "cart",
-      "fields": []
+      "fields": [],
+      "tool": "quote",
+      "task": "Check quantity breaks",
+      "proof": "Bulk quote"
     },
     {
       "title": "Quotation requests",
@@ -1361,17 +1898,26 @@
         "Product",
         "Quantity",
         "Required date"
-      ]
+      ],
+      "tool": "quote",
+      "task": "Reply to quote request",
+      "proof": "Quotation ID"
     },
     {
       "title": "Credit accounts",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Verify trade credit",
+      "proof": "Available limit"
     },
     {
       "title": "Distributor territories",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Assign distributor coverage",
+      "proof": "Territory reference"
     },
     {
       "title": "Distributor orders",
@@ -1382,7 +1928,10 @@
         "Destination",
         "Total",
         "Status"
-      ]
+      ],
+      "tool": "quote",
+      "task": "Confirm trade order terms",
+      "proof": "Accepted quote"
     },
     {
       "title": "Reseller management",
@@ -1393,22 +1942,34 @@
         "Price list",
         "Sales",
         "Status"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Review reseller eligibility",
+      "proof": "Reseller ID"
     },
     {
       "title": "Corporate gifts",
       "type": "shop",
-      "fields": []
+      "fields": [],
+      "tool": "quote",
+      "task": "Cost corporate gift packs",
+      "proof": "Gift quote"
     },
     {
       "title": "Route planning",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "delivery",
+      "task": "Plan the distribution route",
+      "proof": "Route sheet"
     },
     {
       "title": "Distribution settlements",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Match distributor remittance",
+      "proof": "Settlement ID"
     },
     {
       "title": "Performance analytics",
@@ -1418,7 +1979,10 @@
         "Delivery rate",
         "Margin",
         "Stock turnover"
-      ]
+      ],
+      "tool": "analytics",
+      "task": "Evaluate volume trends",
+      "proof": "Forecast result"
     }
   ],
   "Delivery & fulfillment": [
@@ -1430,7 +1994,10 @@
         "In transit",
         "Delivered",
         "Failed delivery"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Review dispatch workload",
+      "proof": "Dispatch window"
     },
     {
       "title": "Order routing",
@@ -1441,12 +2008,18 @@
         "Destination",
         "Cost",
         "Status"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Select the dispatch point",
+      "proof": "Route ID"
     },
     {
       "title": "Delivery zones",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "delivery",
+      "task": "Check service coverage",
+      "proof": "Zone and fee"
     },
     {
       "title": "Courier management",
@@ -1457,7 +2030,10 @@
         "Rate",
         "Lead time",
         "Status"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Review carrier details",
+      "proof": "Carrier reference"
     },
     {
       "title": "Driver assignments",
@@ -1468,12 +2044,18 @@
         "Route",
         "Time",
         "Status"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Assign the delivery run",
+      "proof": "Driver alias"
     },
     {
       "title": "Live tracking",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "delivery",
+      "task": "Record the latest checkpoint",
+      "proof": "Last stop"
     },
     {
       "title": "Proof of delivery",
@@ -1483,7 +2065,10 @@
         "Recipient",
         "OTP",
         "Photo"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Confirm the handover",
+      "proof": "Proof reference"
     },
     {
       "title": "Failed delivery",
@@ -1492,17 +2077,26 @@
         "Order",
         "Reason",
         "Reschedule date"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Resolve a failed attempt",
+      "proof": "Retry plan"
     },
     {
       "title": "COD reconciliation",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "delivery",
+      "task": "Match collected cash",
+      "proof": "COD difference"
     },
     {
       "title": "Return to origin",
       "type": "timeline",
-      "fields": []
+      "fields": [],
+      "tool": "delivery",
+      "task": "Confirm returned goods",
+      "proof": "Return receipt"
     }
   ],
   "Head office ERP": [
@@ -1514,12 +2108,18 @@
         "Gross profit",
         "Active outlets",
         "Active agents"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Review operating results",
+      "proof": "Executive decision"
     },
     {
       "title": "Universal approval center",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "governance",
+      "task": "Resolve pending approvals",
+      "proof": "Decision reference"
     },
     {
       "title": "Business targets",
@@ -1529,12 +2129,18 @@
         "Actual",
         "Variance",
         "Progress"
-      ]
+      ],
+      "tool": "analytics",
+      "task": "Compare the target to demand",
+      "proof": "Target gap"
     },
     {
       "title": "Customer 360",
       "type": "customer",
-      "fields": []
+      "fields": [],
+      "tool": "customers",
+      "task": "Review the customer timeline",
+      "proof": "Member reference"
     },
     {
       "title": "Users & roles",
@@ -1545,17 +2151,26 @@
         "Scope",
         "Last active",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Check access assignments",
+      "proof": "Role decision"
     },
     {
       "title": "Identity reviews",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "customers",
+      "task": "Review identity evidence",
+      "proof": "Verification result"
     },
     {
       "title": "Products & variants",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "catalog",
+      "task": "Verify product variants",
+      "proof": "Variant SKU"
     },
     {
       "title": "Pricing & price lists",
@@ -1566,12 +2181,18 @@
         "Current price",
         "Effective date",
         "Status"
-      ]
+      ],
+      "tool": "catalog",
+      "task": "Approve the price revision",
+      "proof": "Pricing version"
     },
     {
       "title": "Product profitability",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review product contribution",
+      "proof": "Margin calculation"
     },
     {
       "title": "Orders command center",
@@ -1582,22 +2203,34 @@
         "Payment",
         "Fulfillment",
         "Status"
-      ]
+      ],
+      "tool": "orders",
+      "task": "Check the order backlog",
+      "proof": "Order decision"
     },
     {
       "title": "Manual payment review",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "orders",
+      "task": "Verify payment evidence",
+      "proof": "Payment decision"
     },
     {
       "title": "Online payment transactions",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "orders",
+      "task": "Match the payment status",
+      "proof": "Transaction alias"
     },
     {
       "title": "Returns & refund approvals",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "orders",
+      "task": "Review refund eligibility",
+      "proof": "Refund decision"
     },
     {
       "title": "Subscriptions",
@@ -1608,32 +2241,50 @@
         "Next delivery",
         "Amount",
         "Status"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Check recurring order status",
+      "proof": "Subscription ID"
     },
     {
       "title": "Loyalty rule builder",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Test point awards",
+      "proof": "Loyalty rule"
     },
     {
       "title": "Membership tiers",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Review tier eligibility",
+      "proof": "Tier threshold"
     },
     {
       "title": "Referral rule builder",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Test referral criteria",
+      "proof": "Referral outcome"
     },
     {
       "title": "Wallet & gift cards",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Reconcile wallet balances",
+      "proof": "Credit reference"
     },
     {
       "title": "Agent applications",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Check agent application",
+      "proof": "Application result"
     },
     {
       "title": "Agent network",
@@ -1644,7 +2295,10 @@
         "Sales",
         "Commission",
         "Status"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Review network activity",
+      "proof": "Agent status"
     },
     {
       "title": "Agent agreement",
@@ -1654,12 +2308,18 @@
         "Version",
         "Expiry",
         "Terms"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Confirm agent agreement",
+      "proof": "Signed version"
     },
     {
       "title": "Agent storefront moderation",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "site",
+      "task": "Check partner storefront",
+      "proof": "Moderation result"
     },
     {
       "title": "Sales attribution",
@@ -1670,22 +2330,34 @@
         "Agent",
         "Rule version",
         "Status"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Validate the credited agent",
+      "proof": "Attribution outcome"
     },
     {
       "title": "Commission rule builder",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Test commission terms",
+      "proof": "Effective rate"
     },
     {
       "title": "Commission simulator",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Compare payout scenarios",
+      "proof": "Estimated payout"
     },
     {
       "title": "Withdrawals & payouts",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Verify requested payout",
+      "proof": "Settlement reference"
     },
     {
       "title": "Agent performance",
@@ -1695,7 +2367,10 @@
         "Commission",
         "Conversion",
         "Active agents"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Review agent conversion",
+      "proof": "Agent result"
     },
     {
       "title": "Affiliate management",
@@ -1706,12 +2381,18 @@
         "Sales",
         "Commission",
         "Status"
-      ]
+      ],
+      "tool": "rewards",
+      "task": "Review the affiliate link",
+      "proof": "Affiliate reference"
     },
     {
       "title": "Franchise applications",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Validate franchise application",
+      "proof": "Business decision"
     },
     {
       "title": "Franchise network",
@@ -1722,7 +2403,10 @@
         "Territory",
         "Agreement",
         "Status"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Check franchise coverage",
+      "proof": "Network report"
     },
     {
       "title": "Outlet control",
@@ -1733,22 +2417,34 @@
         "Stock",
         "Revenue",
         "Status"
-      ]
+      ],
+      "tool": "applications",
+      "task": "Review outlet status",
+      "proof": "Outlet decision"
     },
     {
       "title": "Franchise settlement",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Reconcile franchise totals",
+      "proof": "Settlement sheet"
     },
     {
       "title": "Fees & royalties",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Validate fee components",
+      "proof": "Royalty due"
     },
     {
       "title": "Compliance inspection",
       "type": "quality",
-      "fields": []
+      "fields": [],
+      "tool": "governance",
+      "task": "Review corrective action",
+      "proof": "Inspection outcome"
     },
     {
       "title": "POS command center",
@@ -1758,7 +2454,10 @@
         "Daily sales",
         "Active shifts",
         "Sync errors"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Review active terminals",
+      "proof": "Till report"
     },
     {
       "title": "POS terminal devices",
@@ -1769,22 +2468,34 @@
         "Last sync",
         "Version",
         "Status"
-      ]
+      ],
+      "tool": "pos",
+      "task": "Check terminal configuration",
+      "proof": "Device ID"
     },
     {
       "title": "POS cash variance",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Investigate drawer mismatch",
+      "proof": "Variance decision"
     },
     {
       "title": "POS refund review",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "pos",
+      "task": "Match reversed sales",
+      "proof": "Refund receipt"
     },
     {
       "title": "Inventory control",
       "type": "inventory",
-      "fields": []
+      "fields": [],
+      "tool": "inventory",
+      "task": "Review stock exceptions",
+      "proof": "Control result"
     },
     {
       "title": "Supplier procurement",
@@ -1795,7 +2506,10 @@
         "Amount",
         "Delivery",
         "Status"
-      ]
+      ],
+      "tool": "warehouse",
+      "task": "Review open procurement",
+      "proof": "Purchase reference"
     },
     {
       "title": "Delivery control",
@@ -1806,12 +2520,18 @@
         "Courier",
         "ETA",
         "Status"
-      ]
+      ],
+      "tool": "delivery",
+      "task": "Check delivery exceptions",
+      "proof": "Dispatch action"
     },
     {
       "title": "Business expansion map",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "applications",
+      "task": "Evaluate territory expansion",
+      "proof": "Location assessment"
     },
     {
       "title": "Marketing campaigns",
@@ -1822,22 +2542,34 @@
         "Budget",
         "Revenue",
         "Status"
-      ]
+      ],
+      "tool": "offers",
+      "task": "Check campaign schedule",
+      "proof": "Campaign ID"
     },
     {
       "title": "Visual CMS builder",
       "type": "cms",
-      "fields": []
+      "fields": [],
+      "tool": "site",
+      "task": "Verify homepage layout",
+      "proof": "Site revision"
     },
     {
       "title": "Marketing asset library",
       "type": "media",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Check asset rights",
+      "proof": "Usage agreement"
     },
     {
       "title": "Academy administration",
       "type": "academy",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Review academy activity",
+      "proof": "Course outcome"
     },
     {
       "title": "HR & payroll",
@@ -1848,7 +2580,10 @@
         "Pay period",
         "Amount",
         "Status"
-      ]
+      ],
+      "tool": "people",
+      "task": "Check payroll exceptions",
+      "proof": "Payroll period"
     },
     {
       "title": "Document vault",
@@ -1859,17 +2594,26 @@
         "Version",
         "Expiry",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Review document access",
+      "proof": "Version reference"
     },
     {
       "title": "Workflow automation",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "automation",
+      "task": "Test an automation rule",
+      "proof": "Matched records"
     },
     {
       "title": "Fraud & risk cases",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "automation",
+      "task": "Investigate suspicious activity",
+      "proof": "Case finding"
     },
     {
       "title": "Audit log",
@@ -1880,7 +2624,10 @@
         "Resource",
         "Timestamp",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Inspect activity history",
+      "proof": "Audit reference"
     },
     {
       "title": "Integration health",
@@ -1890,7 +2637,10 @@
         "Webhooks",
         "Failed jobs",
         "Availability"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Check integration availability",
+      "proof": "Service result"
     },
     {
       "title": "System settings",
@@ -1900,7 +2650,10 @@
         "Currency",
         "Timezone",
         "Default locale"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Confirm system configuration",
+      "proof": "Settings version"
     },
     {
       "title": "Security & backup",
@@ -1910,7 +2663,10 @@
         "Security alerts",
         "Last backup",
         "Restore test"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Check backup readiness",
+      "proof": "Recovery reference"
     },
     {
       "title": "Custom reports",
@@ -1920,7 +2676,10 @@
         "Margin",
         "Orders",
         "Retention"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Verify report filters",
+      "proof": "Report title"
     },
     {
       "title": "Data quality center",
@@ -1931,22 +2690,34 @@
         "Source",
         "Owner",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Resolve data quality findings",
+      "proof": "Correction reference"
     },
     {
       "title": "AI executive assistant",
       "type": "ai",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Review executive recommendations",
+      "proof": "Decision summary"
     },
     {
       "title": "Business simulator",
       "type": "calc",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Compare operating assumptions",
+      "proof": "Scenario delta"
     },
     {
       "title": "Digital twin",
       "type": "map",
-      "fields": []
+      "fields": [],
+      "tool": "analytics",
+      "task": "Model capacity and demand",
+      "proof": "Simulation outcome"
     }
   ],
   "Finance & settlement": [
@@ -1958,7 +2729,10 @@
         "Receivables",
         "Payables",
         "Net profit"
-      ]
+      ],
+      "tool": "finance",
+      "task": "Review account totals",
+      "proof": "Reporting date"
     },
     {
       "title": "Chart of accounts",
@@ -1969,52 +2743,82 @@
         "Type",
         "Balance",
         "Status"
-      ]
+      ],
+      "tool": "finance",
+      "task": "Check account classifications",
+      "proof": "Account code"
     },
     {
       "title": "General ledger",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Trace ledger movements",
+      "proof": "Posting ID"
     },
     {
       "title": "Journal entries",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Verify balanced entries",
+      "proof": "Journal ID"
     },
     {
       "title": "Accounts receivable",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review unpaid invoices",
+      "proof": "Receivable balance"
     },
     {
       "title": "Accounts payable",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review unpaid bills",
+      "proof": "Payable balance"
     },
     {
       "title": "Bank reconciliation",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Match bank statement lines",
+      "proof": "Unmatched amount"
     },
     {
       "title": "Payment allocation",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Apply customer payments",
+      "proof": "Allocation ID"
     },
     {
       "title": "Expenses & petty cash",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review petty cash evidence",
+      "proof": "Voucher reference"
     },
     {
       "title": "Fixed assets & depreciation",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Check asset life",
+      "proof": "Depreciation posted"
     },
     {
       "title": "Tax management",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Validate the tax split",
+      "proof": "Tax amount"
     },
     {
       "title": "Budget vs actual",
@@ -2024,52 +2828,82 @@
         "Actual",
         "Variance",
         "Forecast"
-      ]
+      ],
+      "tool": "finance",
+      "task": "Investigate spending variance",
+      "proof": "Budget variance"
     },
     {
       "title": "Trial balance",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Verify debit and credit totals",
+      "proof": "Trial difference"
     },
     {
       "title": "Profit & loss",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review operating result",
+      "proof": "Period profit"
     },
     {
       "title": "Balance sheet",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Verify the accounting equation",
+      "proof": "Balance difference"
     },
     {
       "title": "Cash flow",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Compare receipts and payments",
+      "proof": "Cash change"
     },
     {
       "title": "Period closing",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Review pending entries",
+      "proof": "Closing date"
     },
     {
       "title": "Agent commission payout",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Reconcile commission payout",
+      "proof": "Payout receipt"
     },
     {
       "title": "Franchise settlement",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "finance",
+      "task": "Match outlet obligations",
+      "proof": "Net payable"
     },
     {
       "title": "Loyalty & referral liability",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Review earned rewards",
+      "proof": "Outstanding points"
     },
     {
       "title": "Gift card & credit liability",
       "type": "ledger",
-      "fields": []
+      "fields": [],
+      "tool": "rewards",
+      "task": "Check unused balances",
+      "proof": "Credit liability"
     },
     {
       "title": "Settlement disputes",
@@ -2080,7 +2914,10 @@
         "Amount",
         "Reason",
         "Status"
-      ]
+      ],
+      "tool": "finance",
+      "task": "Investigate settlement dispute",
+      "proof": "Dispute outcome"
     },
     {
       "title": "Cost center analytics",
@@ -2090,7 +2927,10 @@
         "Costs",
         "Margin",
         "Variance"
-      ]
+      ],
+      "tool": "finance",
+      "task": "Compare cost centre performance",
+      "proof": "Centre variance"
     }
   ],
   "Marketing & academy": [
@@ -2102,7 +2942,10 @@
         "Spend",
         "Conversions",
         "ROI"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Compare campaign response",
+      "proof": "Performance period"
     },
     {
       "title": "Campaign builder",
@@ -2112,17 +2955,26 @@
         "Audience",
         "Budget",
         "Dates"
-      ]
+      ],
+      "tool": "offers",
+      "task": "Verify campaign terms",
+      "proof": "Campaign reference"
     },
     {
       "title": "Promotions & coupons",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "offers",
+      "task": "Validate coupon rules",
+      "proof": "Discount code"
     },
     {
       "title": "Campaign calendar",
       "type": "calendar",
-      "fields": []
+      "fields": [],
+      "tool": "offers",
+      "task": "Resolve promotion overlaps",
+      "proof": "Approved dates"
     },
     {
       "title": "Customer segmentation",
@@ -2133,7 +2985,10 @@
         "Revenue",
         "Last updated",
         "Status"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Check segment eligibility",
+      "proof": "Recipient count"
     },
     {
       "title": "Email SMS push messaging",
@@ -2143,17 +2998,26 @@
         "Channel",
         "Subject",
         "Message"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Review message consent",
+      "proof": "Audience ID"
     },
     {
       "title": "Asset library",
       "type": "media",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Verify usage permissions",
+      "proof": "Asset reference"
     },
     {
       "title": "Personalized poster generator",
       "type": "media",
-      "fields": []
+      "fields": [],
+      "tool": "poster",
+      "task": "Review personalized artwork",
+      "proof": "Poster version"
     },
     {
       "title": "SEO & analytics",
@@ -2163,17 +3027,26 @@
         "Search clicks",
         "Conversion",
         "Bounce rate"
-      ]
+      ],
+      "tool": "insights",
+      "task": "Compare website engagement",
+      "proof": "Conversion change"
     },
     {
       "title": "CMS homepage",
       "type": "cms",
-      "fields": []
+      "fields": [],
+      "tool": "site",
+      "task": "Check homepage sections",
+      "proof": "Homepage version"
     },
     {
       "title": "Content preview & publish",
       "type": "cms",
-      "fields": []
+      "fields": [],
+      "tool": "site",
+      "task": "Preview the release",
+      "proof": "Published revision"
     },
     {
       "title": "Course builder",
@@ -2183,12 +3056,18 @@
         "Audience",
         "Lesson",
         "Passing score"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Review lesson sequence",
+      "proof": "Course version"
     },
     {
       "title": "Training library",
       "type": "academy",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Check learning resources",
+      "proof": "Resource ID"
     },
     {
       "title": "Quiz builder",
@@ -2197,7 +3076,10 @@
         "Question",
         "Answer options",
         "Correct answer"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Validate correct answers",
+      "proof": "Pass mark"
     },
     {
       "title": "Certificate management",
@@ -2208,7 +3090,10 @@
         "Course",
         "Expiry",
         "Status"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Verify completion criteria",
+      "proof": "Certificate number"
     },
     {
       "title": "Training analytics",
@@ -2218,7 +3103,10 @@
         "Completed",
         "Pass rate",
         "Certificates"
-      ]
+      ],
+      "tool": "reports",
+      "task": "Review completion rates",
+      "proof": "Training result"
     }
   ],
   "Support & governance": [
@@ -2231,7 +3119,10 @@
         "Priority",
         "Assigned to",
         "Status"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Triage incoming support",
+      "proof": "Ticket assignment"
     },
     {
       "title": "Ticket details",
@@ -2241,22 +3132,34 @@
         "Priority",
         "Assigned staff",
         "Response"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Resolve the customer issue",
+      "proof": "Resolution note"
     },
     {
       "title": "Knowledge base",
       "type": "faq",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Review the proposed answer",
+      "proof": "Article reference"
     },
     {
       "title": "Privacy requests",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "engagement",
+      "task": "Confirm privacy request outcome",
+      "proof": "Request disposition"
     },
     {
       "title": "Risk case review",
       "type": "approval",
-      "fields": []
+      "fields": [],
+      "tool": "automation",
+      "task": "Review the risk finding",
+      "proof": "Case decision"
     },
     {
       "title": "Role & permissions",
@@ -2267,17 +3170,26 @@
         "Action",
         "Scope",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Check permission boundaries",
+      "proof": "Access decision"
     },
     {
       "title": "Approval policies",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "automation",
+      "task": "Test approval routing",
+      "proof": "Routing outcome"
     },
     {
       "title": "Feature flags",
       "type": "rules",
-      "fields": []
+      "fields": [],
+      "tool": "features",
+      "task": "Review enabled features",
+      "proof": "Flag revision"
     },
     {
       "title": "Configuration versions",
@@ -2288,7 +3200,10 @@
         "Author",
         "Effective date",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Check configuration changes",
+      "proof": "Change summary"
     },
     {
       "title": "Notification templates",
@@ -2298,7 +3213,10 @@
         "Channel",
         "Subject",
         "Message"
-      ]
+      ],
+      "tool": "engagement",
+      "task": "Preview the notification",
+      "proof": "Template reference"
     },
     {
       "title": "Device management",
@@ -2309,7 +3227,10 @@
         "Last seen",
         "Scope",
         "Status"
-      ]
+      ],
+      "tool": "customers",
+      "task": "Verify a session revocation",
+      "proof": "Device alias"
     },
     {
       "title": "System health",
@@ -2319,7 +3240,10 @@
         "Error rate",
         "Queue depth",
         "Latency"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Inspect local health checks",
+      "proof": "Health result"
     },
     {
       "title": "Backup & recovery",
@@ -2330,12 +3254,18 @@
         "Size",
         "Restore test",
         "Status"
-      ]
+      ],
+      "tool": "governance",
+      "task": "Test a backup restore",
+      "proof": "Restore result"
     },
     {
       "title": "Business continuity",
       "type": "timeline",
-      "fields": []
+      "fields": [],
+      "tool": "governance",
+      "task": "Verify recovery steps",
+      "proof": "Drill result"
     }
   ]
 }

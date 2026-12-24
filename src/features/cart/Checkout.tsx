@@ -1,0 +1,241 @@
+import { useState } from 'react'
+import { uid } from '../../shared/storage'
+import { balance, type Payment } from '../orders/fulfillment'
+import { upload } from '../../shared/media'
+
+type Submission = {
+  address: string
+  date: string
+  slot: string
+  fee: number
+  pickup: boolean
+  save: boolean
+  payment: Payment
+  credit: number
+  redeem: number
+  referral: string
+}
+export interface CheckoutProps {
+  lang: number
+  addresses: string[]
+  slots: string[]
+  earliest: string
+  zone: string
+  total: number
+  fee: number
+  delivery: boolean
+  allowPickup?: boolean
+  currency: (amount: number) => string
+  submit: (data: Submission) => Promise<boolean>
+}
+export function Checkout(p: CheckoutProps) {
+  const t = (en: string, si: string, ta: string) => [en, si, ta][p.lang]
+  const [pickup, pick] = useState(false),
+    [bank, transfer] = useState(false),
+    [points, setPoints] = useState(0)
+  const [ref] = useState(() => uid('BANK')),
+    [error, show] = useState(''),
+    [busy, wait] = useState(false)
+  const [credit, setCredit] = useState(0),
+    [decline, simulate] = useState(false)
+  const available = balance().credit
+  const fee = pickup ? 0 : p.fee,
+    max = Math.max(0, Math.min(p.total, balance().available))
+  const fail = t(
+    'Review your order and retry.',
+    'ඇණවුම පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
+    'ஆர்டரைச் சரிபார்த்து மீண்டும் முயலவும்.',
+  )
+  return (
+    <form
+      className="ccStack"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        const form = e.currentTarget,
+          d = new FormData(form),
+          text = (k: string) => String(d.get(k) || '').trim()
+        if (busy) return
+        wait(true)
+        show('')
+        try {
+          if (decline && !bank) {
+            simulate(false)
+            throw Error(
+              t(
+                'Demo payment declined. Your bag is saved. Try again.',
+                'ආදර්ශ ගෙවීම අසාර්ථකයි. මල්ල සුරක්ෂිතයි. නැවත උත්සාහ කරන්න.',
+                'மாதிரி கட்டணம் தோல்வி. பை சேமிக்கப்பட்டது. மீண்டும் முயலவும்.',
+              ),
+            )
+          }
+          const address = pickup ? p.zone : text('street')
+          if (!pickup && p.delivery && address.length < 4) throw Error(fail)
+          const payment: Payment = bank
+            ? { method: 'Transfer', reference: text('reference') }
+            : { method: 'Online' }
+          const file = d.get('slip')
+          if (bank && file instanceof File && file.size)
+            payment.slip = ((await upload(file)) as { id: string }).id
+          if (
+            form.isConnected &&
+            !(await p.submit({
+              payment,
+              credit,
+              address,
+              date: text('date'),
+              slot: text('slot'),
+              fee,
+              pickup,
+              save: d.has('keep'),
+              redeem: points,
+              referral: text('referral'),
+            }))
+          )
+            show(fail)
+        } catch (e) {
+          show((e as Error).message || fail)
+        } finally {
+          wait(false)
+        }
+      }}
+    >
+      {p.delivery && p.allowPickup !== false && (
+        <label>
+          {t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}
+          <select value={pickup ? 'collect' : 'home'} onChange={(e) => pick(e.target.value === 'collect')}>
+            <option value="home">{t('Home delivery', 'නිවසට ගෙන්වා ගන්න', 'வீட்டு விநியோகம்')}</option>
+            <option value="collect">{t('Collect in store', 'වෙළඳසැලෙන් ලබාගන්න', 'கடையில் பெறுக')}</option>
+          </select>
+        </label>
+      )}
+      {p.delivery && (
+        <>
+          {pickup ? (
+            <p>{p.zone}</p>
+          ) : (
+            <>
+              <label>
+                {t('Delivery address', 'බෙදාහැරීමේ ලිපිනය', 'விநியோக முகவரி')}
+                <input
+                  name="street"
+                  required
+                  minLength={4}
+                  maxLength={150}
+                  defaultValue={p.addresses[0] || ''}
+                  list="book"
+                />
+              </label>
+              <datalist id="book">
+                {p.addresses.map((a) => (
+                  <option key={a} value={a} />
+                ))}
+              </datalist>
+              {p.addresses.length < 8 && (
+                <label className="ccRow">
+                  <input type="checkbox" name="keep" />
+                  {t('Save address', 'ලිපිනය සුරකින්න', 'முகவரியைச் சேமி')}
+                </label>
+              )}
+            </>
+          )}
+          <div className="ccRow">
+            <label>
+              {t('Preferred delivery date', 'දිනය', 'தேதி')}
+              <input type="date" name="date" min={p.earliest} defaultValue={p.earliest} required />
+            </label>
+            {!!p.slots.length && (
+              <label>
+                {t('Time slot', 'වේලාව', 'நேரம்')}
+                <select name="slot">
+                  {p.slots.map((s, i) => (
+                    <option key={i}>{s}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+        </>
+      )}
+      <label>
+        {t('Payment method', 'ගෙවීමේ ක්‍රමය', 'கட்டண முறை')}
+        <select
+          id="pay"
+          value={bank ? 'bank' : 'online'}
+          onChange={(e) => transfer(e.target.value === 'bank')}
+        >
+          <option value="online">{t('Online payment', 'මාර්ගගත ගෙවීම', 'இணையக் கட்டணம்')}</option>
+          <option value="bank">{t('Bank transfer', 'බැංකු හුවමාරුව', 'வங்கிப் பரிமாற்றம்')}</option>
+        </select>
+      </label>
+      {bank && (
+        <>
+          <label>
+            {t('Sample bank reference', 'ආදර්ශ බැංකු යොමුව', 'மாதிரி வங்கி குறிப்பு')}
+            <input name="reference" defaultValue={ref} required minLength={4} maxLength={40} />
+          </label>
+          <label>
+            {t('Sample slip image · optional', 'ආදර්ශ රිසිට්පත · අවශ්‍ය නම්', 'மாதிரி ரசீது · விருப்பம்')}
+            <input name="slip" type="file" accept="image/png,image/jpeg,image/webp" />
+          </label>
+        </>
+      )}
+      <label>
+        {t(
+          'Agent or referral ID · optional',
+          'නියෝජිත හෝ යොමු අංකය · අවශ්‍ය නම්',
+          'முகவர் அல்லது பரிந்துரை எண் · விருப்பம்',
+        )}
+        <input
+          name="referral"
+          maxLength={36}
+          defaultValue={new URLSearchParams(location.search).get('ref') || ''}
+        />
+      </label>
+      {!bank && (
+        <details>
+          <summary>{t('Test payment options', 'ගෙවීම පරීක්ෂා කරන්න', 'கட்டணச் சோதனை')}</summary>
+          <label className="ccRow">
+            <input type="checkbox" checked={decline} onChange={(e) => simulate(e.target.checked)} />
+            {t('Decline next attempt', 'ඊළඟ උත්සාහය අසාර්ථක කරන්න', 'அடுத்த முயற்சியை நிராகரி')}
+          </label>
+        </details>
+      )}
+      {available > 0 && (
+        <label>
+          {t('Use store credit', 'ගිණුමේ මුදල් භාවිතය', 'கடை வரவைப் பயன்படுத்து')} · {p.currency(available)}
+          <input
+            type="number"
+            min={0}
+            max={Math.max(0, Math.min(available, p.total - points))}
+            value={credit}
+            onChange={(e) => setCredit(+e.target.value)}
+          />
+        </label>
+      )}
+      {max > 0 && (
+        <label>
+          {t('Redeem points', 'ලකුණු භාවිත කරන්න', 'புள்ளிகளைப் பயன்படுத்தவும்')} · {max}
+          <input
+            type="number"
+            min={0}
+            max={max}
+            value={points}
+            onChange={(e) => setPoints(+e.target.value)}
+          />
+        </label>
+      )}
+      <div className="row">
+        <span>{t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}</span>
+        {p.currency(fee)}
+      </div>
+      <div className="row total">
+        <strong>{t('Total', 'මුළු මුදල', 'மொத்தம்')}</strong>
+        <strong>{p.currency(p.total + fee - points - credit)}</strong>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <button className="primary wide" disabled={busy}>
+        {t('Place demo order', 'ආදර්ශ ඇණවුම යවන්න', 'மாதிரி ஆர்டர் செய்க')}
+      </button>
+    </form>
+  )
+}

@@ -1,22 +1,91 @@
+import { requests, reviewClosure } from '../account/privacy'
+import { inactive } from '../account/profiles'
+import { EditorForm, useNotice } from '../admin/controls'
+import { issueCredit, verifications, verifyID } from '../account/services'
 import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
-import { read, save } from '../../shared/storage'
-import {Empty,Grid,useSearch} from '../admin/ui'
-export function Customers(){
-  const {input,matches}=useSearch('Search by name, email or phone')
-  const rows=customers().filter(u=>matches([u.ref,u.name,u.phone,u.email].join(' ')))
-  return <>
-    <div className="tools">{input}<a href="/admin.html?studio=features&feature=access">Sign-in settings</a></div>
-    <Grid head={['Customer','Contact','Joined','2FA simulation','Orders']}>{rows.map(u=>
-      <tr key={u.ref}><td>{u.name}<small>{u.ref}</small></td><td>{u.email}<small>{u.phone}</small></td><td>{new Date(u.joined).toLocaleDateString('en-GB')}</td><td>{u.factor?'On':'Off'}</td><td>{orders(u).length}</td></tr>)}</Grid>
-    {!rows.length&&<Empty text="Local customers appear after their first sign-in."/>}
-  </>
-}
-export function Applications(){
-  const status=read<Record<string,string>>('applications',{})
-  const rows=customers().flatMap(u=>((u.data.applications?.value||[]) as {role:number;city:number}[]).map((app,i)=>({u,app,key:u.ref+i})))
-  return rows.length?<Grid head={['Customer','Role','City','Decision']}>{rows.map(({u,app,key})=>
-    <tr key={key}><td>{u.name}<small>{u.email}</small></td><td>{['Marketing agent','Franchise','Wholesale'][app.role]}</td>
-      <td>{['Colombo','Kandy','Galle'][app.city]}</td><td><select aria-label={'Decision for '+u.name} value={status[key]||'Pending'} onChange={e=>save('applications',{...status,[key]:e.target.value})}>
-        {['Pending','Approved','Rejected'].map(v=><option key={v}>{v}</option>)}</select></td></tr>)}</Grid>:<Empty text="Applications submitted through the shop will appear here."/>
+import { Empty, Grid, useSearch } from '../admin/ui'
+export function Customers() {
+  const { run, notice } = useNotice()
+  const { input, matches } = useSearch('Search by name, email or phone')
+  const latest = requests().filter((x, i, a) => a.findIndex((y) => y.owner === x.owner) === i)
+  const rows = customers().filter((u) => matches([u.ref, u.name, u.phone, u.email].join(' ')))
+  return (
+    <>
+      <div className="tools">
+        {input}
+        <a href="/admin.html?studio=features&feature=access">Sign-in settings</a>
+      </div>
+      <Grid head={['Customer', 'Contact', 'Joined', '2FA simulation', 'Orders']}>
+        {rows.map((u) => (
+          <tr key={u.ref}>
+            <td>
+              {u.name}
+              <small>{u.ref}</small>
+            </td>
+            <td>
+              {u.email}
+              <small>{u.phone}</small>
+            </td>
+            <td>{new Date(u.joined).toLocaleDateString('en-GB')}</td>
+            <td>{u.factor ? 'On' : 'Off'}</td>
+            <td>{orders(u).length}</td>
+          </tr>
+        ))}
+      </Grid>
+      {notice}
+      {latest
+        .filter((x) => x.state === 'Requested' || x.state === 'Closed')
+        .map((x) => (
+          <section className="panel" key={x.owner}>
+            <h2>Account closure · {x.owner}</h2>
+            <p>
+              Closing a demo account stops sign-in and pauses refills. Prior orders and financial records
+              stay on this browser.
+            </p>
+            {x.state === 'Closed' ? (
+              <button onClick={() => run(() => reviewClosure(x.owner, 'Reopened'))}>Reopen account</button>
+            ) : (
+              <div className="actions">
+                <button onClick={() => run(() => reviewClosure(x.owner, 'Closed'))}>Confirm closure</button>
+                <button onClick={() => run(() => reviewClosure(x.owner, 'Declined'))}>
+                  Decline closure
+                </button>
+              </div>
+            )}
+          </section>
+        ))}
+      {verifications().map((x) => (
+        <section className="panel line" key={x.owner}>
+          <b>
+            {x.owner} · {x.alias}
+          </b>
+          {x.status}
+          {x.status === 'Pending' && (
+            <div className="actions">
+              <button onClick={() => run(() => verifyID(x.owner, true))}>Verify sample ID</button>
+              <button onClick={() => run(() => verifyID(x.owner, false))}>Decline ID</button>
+            </div>
+          )}
+        </section>
+      ))}
+      <EditorForm
+        title="Issue demo gift credit"
+        fields={[
+          [
+            'ref',
+            'Member',
+            customers()
+              .filter((x) => !inactive(x.ref))
+              .map((x) => [x.ref, x.name + ' · ' + x.ref]),
+          ],
+          ['amount', 'Amount LKR', 'count'],
+          ['note', 'Reason'],
+        ]}
+        label="Issue credit"
+        submit={(v) => issueCredit(v.ref, +v.amount, v.note)}
+      />
+      {!rows.length && <Empty text="Local customers appear after their first sign-in." />}
+    </>
+  )
 }

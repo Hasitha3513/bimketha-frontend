@@ -1,0 +1,222 @@
+import { customers, inactive } from '../account/profiles.ts'
+import { allocate } from '../inventory/lots.ts'
+import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
+import { availableUnits, record, journal } from '../inventory/stock.ts'
+import { balance, settings } from '../orders/fulfillment.ts'
+import { outlets } from '../partners/network.ts'
+export type Bill = Record<string, number>
+type Shift = {
+  id: string
+  outlet: string
+  cashier: string
+  device: string
+  start: number
+  opening: number
+  end?: number
+  counted?: number
+  adjustments: { note: string; value: number }[]
+}
+export const shifts = () => read<Shift[]>('shifts', [])
+export const activeShift = (outlet: string, device: string) =>
+  shifts().find((s) => s.outlet === outlet && s.device === device && !s.end)
+export const receipts = (shift: string) => journal().filter((x) => x.shift === shift)
+export function drawer(s: Shift) {
+  const cash = receipts(s.id).reduce((a, x) => a + (x.sale ?? 0) - (x.electronic ?? 0), 0)
+  return cash + s.opening + s.adjustments.reduce((v, x) => v + x.value, 0)
+}
+export const basket = (id: string) => read<Bill>('basket.' + id, {})
+export const held = (id: string) => read<Bill[]>('held.' + id, [])
+export function open(outlet: string, device: string, cashier: string, opening: number) {
+  ensure(
+    !activeShift(outlet, device) && device && cashier && integer(opening, 0),
+    'Check terminal, cashier and opening cash.',
+  )
+  ensure(
+    outlet === 'HQ' || outlets().some((x) => x.id === outlet && x.active && x.staff.includes(cashier)),
+    'Unauthorized cashier or outlet.',
+  )
+  const shift = { id: uid('SH'), outlet, cashier, device, opening, start: Date.now(), adjustments: [] }
+  perform('Open shift', shift.id, () => save('shifts', [shift, ...shifts()]), cashier)
+  return shift.id
+}
+function current(id: string) {
+  const list = shifts(),
+    shift = list.find((x) => x.id === id && !x.end)
+  ensure(
+    shift && (shift.outlet === 'HQ' || outlets().some((x) => x.active && x.id === shift.outlet)),
+    'No active shift.',
+  )
+  return { list, shift }
+}
+export function hold(id: string, index = -1) {
+  current(id)
+  const list = held(id),
+    items = basket(id)
+  if (index < 0) {
+    ensure(Object.keys(items).length, 'Add an item.')
+    list.push(items)
+  } else
+    ensure(list[index] && !Object.keys(items).length, 'Clear the current bill before resuming another.')
+  perform(index < 0 ? 'Hold bill' : 'Resume bill', id, () => {
+    save('basket.' + id, index < 0 ? {} : list.splice(index, 1)[0])
+    save('held.' + id, list)
+  })
+}
+export function cashMovement(id: string, value: number, note: string) {
+  const { list, shift } = current(id)
+  ensure(integer(Math.abs(value)) && note.trim() && drawer(shift) + value >= 0, 'Check cash and reason.')
+  shift.adjustments.push({ value, note })
+  perform('Cash movement', id + ' · ' + note, () => save('shifts', list), shift.cashier)
+}
+export function close(id: string, counted: number) {
+  const { list, shift } = current(id)
+  ensure(
+    integer(counted, 0) && !held(id).length && !Object.keys(basket(id)).length,
+    'Check counted cash and clear open bills.',
+  )
+  shift.end = Date.now()
+  shift.counted = counted
+  perform('Close shift', id, () => save('shifts', list), shift.cashier)
+}
+export type Tender = {
+  customer: string
+  points: number
+  discount: number
+  method: string
+  cash: number
+  electronic: number
+}
+function pointsUsed(ref: string, delta: number) {
+  if (!delta) return
+  const list = read<Record<string, number>>('posPoints', {})
+  list[ref] = (list[ref] || 0) + delta
+  save('posPoints', list)
+}
+export function charge(id: string, t: Tender) {
+  const { shift } = current(id),
+    c = window.BimContent,
+    items = basket(id),
+    available = availableUnits(c, shift.outlet)
+  const units: Bill = {},
+    prices: Bill = {}
+  let gross = 0
+  for (const [sku, n] of Object.entries(items)) {
+    ensure(integer(n) && available[+sku] >= n, 'Check available stock.')
+    units[sku] = -n
+    prices[sku] = c.products[+sku].price
+    gross += prices[sku] * n
+  }
+  ensure(
+    integer(t.points, 0) && (!t.points || (t.customer && balance(t.customer).available >= t.points)),
+    'Insufficient points.',
+  )
+  ensure(integer(t.discount, 0) && t.discount < gross, 'Check the discount.')
+  const due = gross - t.points - t.discount
+  ensure(
+    !t.customer || customers().some((x) => x.ref === t.customer && !inactive(x.ref)),
+    'Select an active member.',
+  )
+  if (t.method === 'Store credit')
+    ensure(t.customer && balance(t.customer).credit >= due, 'Insufficient member credit.')
+  ensure(
+    integer(due) &&
+      integer(t.cash, 0) &&
+      integer(t.electronic, 0) &&
+      t.cash + t.electronic >= due &&
+      t.electronic <= due,
+    'Check tender and total.',
+  )
+  ensure(
+    (t.method === 'Cash' && !t.electronic) ||
+      (['Card', 'QR', 'Store credit'].includes(t.method) && !t.cash && t.electronic === due) ||
+      (t.method === 'Split' && t.electronic > 0 && t.electronic < due),
+    'Incorrect split or payment type.',
+  )
+  return perform(
+    'Sale · ' + t.method,
+    id,
+    () => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+      if (offline)
+        ensure(
+          t.method === 'Cash' && !t.points && !t.discount && due <= 25000 && pendingSales().length < 10,
+          'Offline mode accepts only cash up to Rs. 25,000, without points or discounts. Reconcile every 10 sales.',
+        )
+      const sale = record(c.products.length, {
+        offline,
+        earned: t.customer && !offline ? Math.floor(due / settings().perPoint) : 0,
+        allocations: allocate(c, items, shift.outlet),
+        note: 'POS sale',
+        outlet: shift.outlet,
+        shift: id,
+        prices,
+        units,
+        ...t,
+        paid: t.cash + t.electronic,
+        sale: due,
+      })
+      pointsUsed(t.customer, t.points)
+      postMember(t.customer, sale.earned || 0, t.method === 'Store credit' ? due : 0)
+      save('basket.' + id, {})
+      return sale
+    },
+    shift.cashier,
+  )
+}
+export function refund(id: string, receipt: string, reason: string) {
+  const { shift } = current(id),
+    list = journal(),
+    sale = list.find((s) => s.id === receipt)
+  ensure(
+    reason.trim() &&
+      sale?.sale &&
+      sale.sale > 0 &&
+      sale.outlet === shift.outlet &&
+      !list.some((s) => s.reversed === receipt),
+    'Invalid or previously reversed receipt.',
+  )
+  ensure(drawer(shift) >= sale.sale - (sale.electronic || 0), 'Insufficient drawer cash.')
+  const units = Object.fromEntries(Object.entries(sale.units).map(([k, v]) => [k, -v]))
+  perform('POS refund', receipt + ' · ' + reason, () => {
+    record(window.BimContent.products.length, {
+      shift: id,
+      outlet: shift.outlet,
+      units,
+      note: reason,
+      reversed: receipt,
+      allocations: sale.allocations,
+      sale: -sale.sale!,
+      electronic: -(sale.electronic || 0),
+      prices: sale.prices,
+      method: sale.method,
+    })
+    pointsUsed(sale.customer || '', -(sale.points || 0))
+    postMember(sale.customer || '', -(sale.earned || 0), sale.method === 'Store credit' ? -sale.sale! : 0)
+  })
+}
+
+export function pendingSales() {
+  const done = read<string[]>('offlineReviewed', [])
+  return journal().filter((m) => m.offline && !done.includes(m.id))
+}
+export function reconcileSale(id: string) {
+  ensure(
+    typeof navigator === 'undefined' || navigator.onLine !== false,
+    'Reconnect to review offline receipts.',
+  )
+  ensure(
+    pendingSales().some((x) => x.id === id),
+    'Receipt already reconciled.',
+  )
+  perform('Offline receipt reviewed', id, () =>
+    save('offlineReviewed', [...read<string[]>('offlineReviewed', []), id]),
+  )
+}
+
+function postMember(ref: string, earned: number, credit: number) {
+  if (!ref) return
+  const all = read<Record<string, { earned: number; credit: number }>>('posBenefits', {})
+  const value = all[ref] || { earned: 0, credit: 0 }
+  all[ref] = { earned: value.earned + earned, credit: value.credit + credit }
+  save('posBenefits', all)
+}

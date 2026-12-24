@@ -1,3 +1,4 @@
+@import '../packaging/designer.css';
 .admin{--paper:#fff;--base:#f4f7f6;--ink:#182f2a;--muted:#586e66;--line:#dae4df;--accent:#155a45;--green:#14553f;--pale:#e1f1e9;min-height:100dvh;display:grid;grid-template-columns:242px minmax(0,1fr);font:15px/1.5 system-ui,sans-serif;background:var(--base);color:var(--ink)}
 .admin.contrast{--paper:#182e29;--base:#0d1d19;--ink:#f5fbf8;--muted:#b8cec6;--line:#38594f;--accent:#b0f4cc;--pale:#1f4438;color-scheme:dark}
 .admin aside{background:#0e352d;color:#d8ece3;position:sticky;height:100dvh;top:0;overflow:auto;padding:24px 14px}
@@ -59,3 +60,29 @@
 @media(max-width:920px){.admin{display:block}.admin aside{position:static;height:auto;padding:9px 12px}.admin aside h3{display:none}.admin .brand{margin:0;padding:4px 7px}.admin nav,.admin .moduleList{display:flex;overflow:auto;white-space:nowrap}.admin nav a{padding:8px 10px;font-size:14px}.admin .records{grid-template-columns:1fr}.admin .metrics,.admin .launch{gap:9px}.admin .metrics>div,.admin .launch a{padding:14px}.admin .moduleList{margin-bottom:5px}.admin .line{margin-block:10px}}
 @media(max-width:520px){.admin header .actions{margin-top:6px}.admin .tools .search{flex-basis:100%}.admin .launch a{font-size:14px;flex-direction:column;align-items:start;gap:5px}.admin .panel{padding:14px}.admin .tools button{flex-grow:1}}
 @media print{.admin{display:block}.admin aside,.admin .tools,.admin header,.admin button,.admin .tiles,.admin .localNote,.admin .split .panel:first-child{display:none}.admin .split{display:block}}
+.admin .notice{display:flex;gap:8px;align-items:center;grid-column:1/-1;padding:12px;background:var(--pale);border-radius:9px}
+.admin .notice svg{width:17px;flex-shrink:0}
+.admin [role=alert]{color:#97281b;background:#ffefea}
+.admin :is(input,select,button){min-width:0;font:inherit}
+.admin .panel,.admin .table,.admin section,.admin .records>*{min-width:0;max-width:100%}
+.admin :is(h1,h2,h3,small,p,td,.panel){overflow-wrap:anywhere}
+.admin details.panel>summary{cursor:pointer;font-size:16px;font-weight:650}
+.admin .form>button{justify-self:start}
+.admin .tools{align-items:center}
+.admin button:focus-visible,.admin a:focus-visible{outline:3px solid #c89a43;outline-offset:2px}
+.admin .panel img.preview{max-width:100%;max-height:240px;object-fit:contain}
+.admin .timeline{padding:0 0 0 17px;border-inline-start:2px solid var(--line);list-style:none}
+.admin .timeline li{padding:0 0 14px}
+.admin .timeline li:before{content:"";display:inline-block;background:var(--accent);width:10px;height:10px;border-radius:100%;margin:0 13px 0 -23px}
+@media(max-width:580px){.admin .form>button{width:100%}.admin .metrics>div{padding:14px}.admin .metrics strong{font-size:21px}.admin .metrics{gap:9px}.admin .tools input,.admin .tools select{max-width:100%}.admin nav{scrollbar-width:thin}}
+
+@media print{body:has(.payslip) *{visibility:hidden}body:has(.payslip) .payslip,body:has(.payslip) .payslip *{visibility:visible}.admin .payslip{position:absolute;top:0;left:0;width:100%}}
+
+.admin .finder{background:var(--paper);color:var(--ink);padding:18px;border:1px solid var(--line);margin:auto;border-radius:14px;width:min(570px,94vw);max-height:74dvh;overflow:auto}
+.admin .finder::backdrop{background:#0e352d77}
+.admin .finder .tools{position:sticky;top:-18px;background:var(--paper);padding:10px 0}
+.admin .finder input{flex:1;min-width:125px}
+.admin .finder a{display:block;padding:11px 12px;border-radius:8px;overflow-wrap:anywhere}
+.admin .finder a:hover,.admin .finder a:focus-visible{background:var(--pale)}
+
+@media print{.tradePoster{print-color-adjust:exact}.admin main:has(.tradePoster)>*:not(.tradePoster):not(:has(.tradePoster)){display:none}}

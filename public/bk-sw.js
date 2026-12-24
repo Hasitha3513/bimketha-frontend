@@ -24,3 +24,28 @@ self.addEventListener('fetch',e=>{
  }
  if(e.request.destination==='image'&&/^\/(media|bk-image)\//.test(url.pathname))e.respondWith(fetch(e.request).catch(async()=>await caches.match(e.request)||Response.error()))
 })
+
+// The POS cache is installed on request. It contains only immutable release files and the admin shell.
+self.addEventListener('message', event=>{
+ if(event.data?.mode!=='terminal')return
+ const port=event.ports[0]
+ event.waitUntil((async()=>{
+  const build=self.terminal
+  if(!build){port.postMessage('Use the production build for offline access.');return}
+  try {
+   if(event.data.install){
+    const cache=await caches.open(build.version)
+    await cache.addAll(build.paths.map(path=>new Request(path,{cache:'reload'})))
+    for(const k of await caches.keys())if(k.startsWith('bk-terminal-')&&k!==build.version)await caches.delete(k)
+   }
+   const ready=await caches.match('/admin.html',{cacheName:build.version})
+   port.postMessage(ready?'Ready for offline use':'Offline files not installed')
+  }catch{port.postMessage('Installation failed. Check the connection and free storage.')}
+ })())
+})
+self.addEventListener('fetch',event=>{
+ const u=new URL(event.request.url)
+ const build=self.terminal
+ if(!build||event.request.method!=='GET'||u.origin!==location.origin||!build.paths.includes(u.pathname)||event.request.destination==='image')return
+ event.respondWith(fetch(event.request).catch(async()=>await caches.match(u.pathname,{cacheName:build.version})||Response.error()))
+})

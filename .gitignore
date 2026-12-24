@@ -12,3 +12,6 @@ coverage/
 .idea/
 *.log
 /public/runtime/
+
+test-results/
+playwright-report/
