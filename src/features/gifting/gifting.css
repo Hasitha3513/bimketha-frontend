@@ -77,7 +77,7 @@ html[data-shop=night]{color-scheme:dark}
 @media(max-width:370px){
  body #header .wrap .logo,body.storefront #header .wrap .logo{font-size:14px}
  body #header .tools .lang{min-width:24px}
- #header .tools button[onclick="searchBox()"]{display:none}
+ #header .tools button[data-shop-click="searchBox()"]{display:none}
 }
 /* Gift studio */
 #panel.gstudio{background:var(--sheet);width:min(1060px,94vw);height:min(795px,92dvh);max-height:95dvh;border-radius:20px;color:var(--ink);overflow:hidden;font:15px/1.45 DM,SI,TA,sans-serif}

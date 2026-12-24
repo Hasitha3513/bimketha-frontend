@@ -189,7 +189,7 @@ const Customer = (() => {
         ? row(
             'plans',
             tr(ClubData.labels.plans),
-            "Customer.related(()=>Club.open('plans'))",
+            "Customer.feature('plans')",
             readyPlans ? readyPlans + ' ' + T('ready', 'සූදානම්', 'தயார்') : '',
           )
         : '',
@@ -231,7 +231,7 @@ const Customer = (() => {
               stages()[list[active].stage] +
               '</span>' +
               icon('next'),
-            'Customer.related(()=>Club.delivery(' + active + '))',
+            'Customer.delivery(' + active + ')',
             'cuTrack',
           )
         : ''
@@ -240,7 +240,7 @@ const Customer = (() => {
       `<div class="cuHomeBody">
    <div class="cuQuick">${quick('order', L.orders, go('orders'), list.length)}${quick('heart', wish(), 'saved()', visibleLikes().length)}${quick('address', L.addresses, go('addresses'), book().length)}</div>
    ${track}<div class="cuRows">${rows.join('')}</div>
-   <div class="cuFoot">${button(art('discover') + Club.name(), 'Customer.related(()=>Club.home())')}${isPreview ? '' : button(art('exit') + T('Sign out', 'ඉවත් වන්න', 'வெளியேறு'), 'Member.leave(this)')}</div>
+   <div class="cuFoot">${button(art('discover') + Club.name(), 'Customer.club()')}${isPreview ? '' : button(art('exit') + T('Sign out', 'ඉවත් වන්න', 'வெளியேறு'), 'Member.leave(this)')}</div>
    </div>`,
       'cuHome',
     )
@@ -284,7 +284,7 @@ const Customer = (() => {
         (label, i) =>
           '<button aria-pressed="' +
           (i === 0) +
-          '" onclick="Customer.filter(' +
+          '" data-shop-click="Customer.filter(' +
           i +
           ')">' +
           label +
@@ -304,7 +304,7 @@ const Customer = (() => {
           ? button(
               art('delivery') +
                 T('Preview delivery tracking', 'ආදර්ශ බෙදාහැරීමක් බලන්න', 'விநியோக மாதிரியைக் காண்க'),
-              'Customer.related(()=>Club.sample(2))',
+              'Customer.sample(2)',
             )
           : ''),
     )
@@ -432,7 +432,7 @@ const Customer = (() => {
     } else controls.forEach((x) => (x.disabled = false))
   }
   const bagButton = () =>
-    '<button id="cuCart" class="primary" onclick="cart()">' +
+    '<button id="cuCart" class="primary" data-shop-click="cart()">' +
     icon('bag') +
     N()[7] +
     ' (<span id="cuBagCount">' +
@@ -479,7 +479,7 @@ const Customer = (() => {
       body += cover(
         'media/kitchen.webp',
         saved.length ? L.recipes + ' (' + saved.length + ')' : tr(ClubData.labels.kitchen),
-        'Customer.related(()=>Club.kitchen(' + !!saved.length + '))',
+        'Customer.kitchen(' + !!saved.length + ')',
       )
     }
     if (!body) return home()
@@ -499,8 +499,8 @@ const Customer = (() => {
       `<div class="cuBalance"><span>${T('Sample points', 'ආදර්ශ ලකුණු', 'மாதிரிப் புள்ளிகள்')}</span><div><strong>${wallet.loyalty}</strong> ${T('Loyalty', 'සාමාජික', 'விசுவாசம்')}</div><div><strong>${wallet.referrals}</strong> ${T('Referrals', 'හඳුන්වාදීම්', 'பரிந்துரைகள்')}</div></div>
    <div class="cuLine"><b>${T('Available points', 'භාවිත කළ හැකි ලකුණු', 'கிடைக்கும் புள்ளிகள்')} · ${wallet.available}</b></div>
    <p>${T('Referral ID', 'යොමු අංකය', 'பரிந்துரை எண்')} · ${esc(wallet.ref || '—')}</p>
-   ${c.play ? row('award', tr(ClubData.labels.play), "Customer.related(()=>Club.open('play'))", live ? Math.min(c.prize, p.value) + '%' : '') : ''}
-   ${current.length ? current.map((o, i) => row('tag', tr(o.title) || offerLabel(), 'offerShow(available()[' + i + '])', o.kind === 'percent' ? o.amount + '%' : o.kind === 'fixed' ? money(o.amount) : '')).join('') : '<small>' + T('No active offers today.', 'අදට සක්‍රිය දීමනා නැහැ.', 'இன்று சலுகைகள் இல்லை.') + '</small>'}`,
+   ${c.play ? row('award', tr(ClubData.labels.play), "Customer.feature('play')", live ? Math.min(c.prize, p.value) + '%' : '') : ''}
+   ${current.length ? current.map((o, i) => row('tag', tr(o.title) || offerLabel(), 'offerShow(' + i + ')', o.kind === 'percent' ? o.amount + '%' : o.kind === 'fixed' ? money(o.amount) : '')).join('') : '<small>' + T('No active offers today.', 'අදට සක්‍රිය දීමනා නැහැ.', 'இன்று சலுகைகள் இல்லை.') + '</small>'}`,
     )
   }
   let addressSnapshot: string[] | null = null
@@ -555,7 +555,7 @@ const Customer = (() => {
       a = addressSnapshot[i] || ''
     page(
       a ? L.editAddress : L.add,
-      `<form class="aForm" onsubmit="event.preventDefault();Customer.saveAddress(this.querySelector('button'),${i},'edit')">
+      `<form class="aForm" data-shop-submit="address:${i}">
     <label>${T('Delivery address', 'බෙදාහැරීමේ ලිපිනය', 'விநியோக முகவரி')}<input name="street" autocomplete="street-address" required minlength="4" maxlength="150" value="${esc(a)}"></label>
     ${i !== 0 && addressSnapshot.length ? '<label class="cuCheck"><input name="primary" type="checkbox">' + T('Use as default', 'ප්‍රධාන ලිපිනය ලෙස තබන්න', 'முதன்மை முகவரியாக்கு') + '</label>' : ''}
     <button class="primary">${L.save}</button>
@@ -631,7 +631,7 @@ const Customer = (() => {
     const toggle = (key: string, label: string, on: boolean) =>
       '<button class="cuRow" role="switch" aria-checked="' +
       on +
-      '" onclick="Customer.setting(\'' +
+      '" data-shop-click="Customer.setting(\'' +
       key +
       '\')"><strong>' +
       label +
@@ -643,7 +643,7 @@ const Customer = (() => {
           ['en', 'si', 'ta'][i] +
           '" aria-pressed="' +
           (lang === i) +
-          '" onclick="Customer.setting(\'lang\',' +
+          '" data-shop-click="Customer.setting(\'lang\',' +
           i +
           ')">' +
           name +
@@ -658,8 +658,8 @@ const Customer = (() => {
     ${site.showTheme ? toggle('theme', T('Dark mode', 'අඳුරු මාදිලිය', 'இருள் முறை'), shopNight) : ''}
     ${site.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches ? toggle('quiet', T('Reduce motion', 'චලන අඩු කරන්න', 'அசைவுகளைக் குறை'), get('quiet', false)) : ''}
     ${site.popup ? toggle('deals', T('Offer pop-ups', 'දීමනා ස්වයංක්‍රීයව පෙන්වන්න', 'சலுகை அறிவிப்புகள்'), !get('hideOffers', false)) : ''}
-    ${site.club.seasons ? row('seasons', tr(ClubData.labels.seasons), "Customer.related(()=>Club.open('seasons'))") : ''}
-    ${site.club.mobile ? row('mobile', tr(ClubData.labels.mobile), "Customer.related(()=>Club.open('mobile'))") : ''}
+    ${site.club.seasons ? row('seasons', tr(ClubData.labels.seasons), "Customer.feature('seasons')") : ''}
+    ${site.club.mobile ? row('mobile', tr(ClubData.labels.mobile), "Customer.feature('mobile')") : ''}
    </div>
    <small>${T('Display choices are saved on this device.', 'පෙනුමට අදාළ මනාප මේ උපාංගයේ සුරැකේ.', 'தோற்ற விருப்பங்கள் இந்தச் சாதனத்தில் சேமிக்கப்படும்.')}</small>`,
     )

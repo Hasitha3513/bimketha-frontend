@@ -59,7 +59,7 @@ function planBuilder(i?: number, edit = -1) {
   openBox(
     L('plans'),
     `<div class="ccRow">${[s('Tea club', 'තේ එකතුව', 'தேநீர்'), s('Spice box', 'කුළුබඩු', 'மசாலா'), s('Family', 'පවුලට', 'குடும்பம்')].map((l, i) => action(l, 'preset([' + presets[i] + '])')).join('')}</div><div id="ccPlanItems"></div>
-   <div class="ccInput"><select id="ccPick" aria-label="${N()[1]}">${list(items()[0])}</select>${action(icon('plus') + addText().split(' ')[0], "planChange(+document.getElementById('ccPick').value,1)")}</div>
+   <div class="ccInput"><select id="ccPick" aria-label="${N()[1]}">${list(items()[0])}</select>${action(icon('plus') + addText().split(' ')[0], 'planChange()')}</div>
    <label>${repeatLabel()}<select id="ccDays">${intervalOpts(p?.days || c.days)}</select></label>
    <label>${s('First refill', 'මුල් දිනය', 'முதல் தேதி')}<input type="date" id="ccDue" min="${day()}" value="${p?.due >= day() ? p.due : day()}" required></label>
    <small>${s('Your refill is prepared automatically when you next visit on or after the due date. Check the current price before checkout. No automatic payments.', 'දිනය පැමිණි පසු නැවත පිවිසෙන විට භාණ්ඩ එකතුව සූදානම් වේ. මිල තහවුරු කරන්න. මුදල් ස්වයංක්‍රීයව අය නොකෙරේ.', 'குறித்த நாளில் அல்லது பிறகு வரும்போது பொருட்கள் தயாராகும். விலையை உறுதிப்படுத்தவும். தானியங்கி கட்டணம் இல்லை.')}</small>

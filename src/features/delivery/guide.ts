@@ -19,7 +19,7 @@ const fee = () => (F('delivery') && !$('shipping')?.selectedIndex ? deliveryFee(
 const earliest = () => (c.sameday ? day() : tomorrowLK())
 function shipping() {
   const book = Member.active() ? get('addresses', []) : []
-  return `<div class="ccStack"><label>${gCostLabel()}<select id="shipping" onchange="Club.shipChange()"><option>${s('Home delivery', 'නිවසට ගෙන්වා ගන්න', 'வீட்டு விநியோகம்')}</option>${c.pickup ? '<option>' + collect() + ' · ' + tr(c.zone) + '</option>' : ''}</select></label>
+  return `<div class="ccStack"><label>${gCostLabel()}<select id="shipping" data-shop-change="shipping"><option>${s('Home delivery', 'නිවසට ගෙන්වා ගන්න', 'வீட்டு விநியோகம்')}</option>${c.pickup ? '<option>' + collect() + ' · ' + tr(c.zone) + '</option>' : ''}</select></label>
    <div id="ccAddr"><label>${addressName()}<input id="ccStreet" maxlength="150" list="ccAddresses" required value="${esc(book[0] || '')}" placeholder="${s('Sample address only', 'ආදර්ශ ලිපිනයක් පමණි', 'மாதிரி முகவரி மட்டும்')}"></label><datalist id="ccAddresses">${book.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist><label class="ccCheck"><input id="ccKeep" type="checkbox">${s('Save address to my account', 'ලිපිනය මගේ ගිණුමේ සුරකින්න', 'முகவரியை எனது கணக்கில் சேமி')}</label></div>
    <div class="ccRow"><label>${gDateLabel()}<input id="ccDay" type="date" min="${earliest()}" value="${earliest()}" required></label><label>${s('Time slot', 'වේලාව', 'நேரம்')}<select id="ccSlot">${slotOpts()}</select></label></div></div>`
 }
@@ -114,7 +114,7 @@ function track(o: Order, orders: Order[], i: number) {
     `<small>${s('Demo route · Status updates from the admin order queue.', 'ආදර්ශ මාර්ගයකි · තත්ත්වය Admin මඟින් යාවත්කාලීන වේ.', 'மாதிரி வழி · நிர்வாகி நிலையைப் புதுப்பிப்பார்.')}</small>
    ${
      i >= 0
-       ? `<select aria-label="${L('delivery')}" onchange="Club.delivery(+this.value)">${opts(
+       ? `<select aria-label="${L('delivery')}" data-shop-change="track">${opts(
            orders.map((x, n) => [n, esc(x.id) + ' · ' + stages()[x.stage]]),
            i,
          )}</select>`

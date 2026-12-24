@@ -138,10 +138,20 @@ declare global {
 export default function Storefront() {
   useEffect(() => {
     window.BimViews = views
-    void import('./start').catch((e) => {
-      console.error(e)
-      document.getElementById('header')!.textContent = e.message
-    })
+    let live = true
+    let release: (() => void) | undefined
+    void import('./start')
+      .then((shop) => {
+        if (live) release = shop.bindActions()
+      })
+      .catch((e) => {
+        console.error(e)
+        document.getElementById('header')!.textContent = e.message
+      })
+    return () => {
+      live = false
+      release?.()
+    }
   }, [])
   return (
     <>

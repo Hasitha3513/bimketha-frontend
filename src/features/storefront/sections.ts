@@ -69,7 +69,7 @@ function customMenu(root: ParentNode, mobile = false) {
   ]) {
     if (!visible)
       root
-        .querySelectorAll<HTMLElement>('button[onclick="' + action + '"]')
+        .querySelectorAll<HTMLElement>('button[data-shop-click="' + action + '"]')
         .forEach((el) => (el.hidden = true))
   }
   if (!copyOr(site.extraLabel, '')) return
@@ -109,18 +109,21 @@ function applyWebsite() {
   customMenu(document)
   hide(site.showLang, 'header .tools .pop')
   hide(site.showTheme, '.shopTheme')
-  hide(site.showSearch, 'header button[onclick="searchBox()"],.rfind button[onclick="searchBox()"]')
+  hide(
+    site.showSearch,
+    'header button[data-shop-click="searchBox()"],.rfind button[data-shop-click="searchBox()"]',
+  )
   hide(site.showAccount, 'header .acc')
-  hide(site.trio, 'button[onclick="builder()"]')
-  hide(site.story, 'button[onclick="movie()"]')
-  hide(site.gifts, 'button[onclick="openGift()"],.rgift')
+  hide(site.trio, 'button[data-shop-click="builder()"]')
+  hide(site.story, 'button[data-shop-click="movie()"]')
+  hide(site.gifts, 'button[data-shop-click="openGift()"],.rgift')
   hide(site.audio, '#rsound')
   hide(site.plants, '.rplant,.rstars')
   hide(site.showArt, '.rstill')
   document.querySelectorAll<HTMLElement>('a.logo').forEach((a) => {
     a.innerHTML = '<img src="' + artSrc(site.logo, 'media/0.jpeg') + '" alt="">' + esc(site.brand)
   })
-  hide(tourEnabled(), 'button[onclick="toTaste(0)"]')
+  hide(tourEnabled(), 'button[data-shop-click="toTaste(0)"]')
   const el = document.querySelector<HTMLElement>('.rtitle')!,
     label = custom(site.catalogTitle, '')
   if (label) document.querySelector<HTMLElement>('.rshop h2')!.textContent = site.catalogTitle[lang]
@@ -324,7 +327,7 @@ function offerShow(c?: Campaign) {
   const allLive = available()
   const tabs =
     allLive.length > 1
-      ? `<div class="moreDeals">${allLive.map((x, i) => b(esc(x.label[lang] || x.label[0] || String(i + 1)), 'offerShow(available()[' + i + '])', x === c ? 'selected' : '')).join('')}</div>`
+      ? `<div class="moreDeals">${allLive.map((x, i) => b(esc(x.label[lang] || x.label[0] || String(i + 1)), 'offerShow(' + i + ')', x === c ? 'selected' : '')).join('')}</div>`
       : ''
   const off = c.kind === 'percent' ? c.amount + '%' : c.kind === 'fixed' ? money(c.amount) : ''
   const terms = off
@@ -338,7 +341,7 @@ function offerShow(c?: Campaign) {
   dismiss()
   dlg.className = 'dealBox'
   window.BimViews?.closeDialog?.()
-  dlg.innerHTML = `<button class="dealClose" aria-label="${closeTxt}" onclick="shut()" autofocus>${icon('close')}</button>
+  dlg.innerHTML = `<button class="dealClose" aria-label="${closeTxt}" data-shop-click="shut()" autofocus>${icon('close')}</button>
  <img class="dealImage" src="${artSrc(c.img, 'media/hamper.webp')}" alt="">
  <div class="dealCopy">${tabs}<div class="dealLabel">${badgeTag} ${copyOr(c.label, offerLabel())}</div>
  <h2 id="promoTitle">${copyOr(c.title, offerLabel())}</h2>

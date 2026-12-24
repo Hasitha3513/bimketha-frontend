@@ -155,7 +155,7 @@ const list = (sel: string | number) =>
 const moneyOf = (ids: number[]) => ids.reduce((sum, i) => sum + prod(i).price, 0)
 function entry(i: number, plus = true) {
   const p = prod(i)
-  return `<div class="ccEntry"><button onclick="detail(${id(i)})"><img src="${p.img}" alt=""><span>${tr(p.name)}<small>${esc(p.size)} · ${money(Flash.unit(id(i)))}</small></span></button>${plus ? b(icon('plus'), 'add(' + id(i) + ');Club.flash(this)', 'ccAdd', addText()) : ''}</div>`
+  return `<div class="ccEntry"><button data-shop-click="detail(${id(i)})"><img src="${p.img}" alt=""><span>${tr(p.name)}<small>${esc(p.size)} · ${money(Flash.unit(id(i)))}</small></span></button>${plus ? b(icon('plus'), 'addFlash(' + id(i) + ')', 'ccAdd', addText()) : ''}</div>`
 }
 function flash(el: HTMLElement) {
   el.innerHTML = icon('check')
@@ -386,7 +386,7 @@ function shareUrl(url: string, title: string) {
 function showLink(url: string) {
   openBox(
     s('Share', 'බෙදාගන්න', 'பகிர்'),
-    `<input readonly value="${esc(url)}" onclick="this.select()">${qr(url)}`,
+    `<input readonly value="${esc(url)}" data-shop-click="select()">${qr(url)}`,
   )
 }
 function qr(url: string) {

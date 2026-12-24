@@ -63,7 +63,7 @@ function reserveHeader() {
  ${b(icon('menu'), 'menu()', 'burger', t('Menu', 'මෙනුව', 'பட்டி'))}
  ${logo}
  <nav>${shelf}${b(reserveLabel(), 'toTaste(0)')}${giftEntry('gnav')}${b(n[2], 'movie()')}</nav>
- <div class="tools"><button id="quickMute" onclick="soundscape()" hidden></button>${giftTools()}${select}<i class="sep"></i>${b(icon('search'), 'searchBox()', '', n[5])}${b(icon('user'), 'account()', 'acc', n[6])}${b(icon('bag') + '<span id="count" class="badge">' + count() + '</span>', 'cart()', '', n[7])}</div>
+ <div class="tools"><button id="quickMute" data-shop-click="soundscape()" hidden></button>${giftTools()}${select}<i class="sep"></i>${b(icon('search'), 'searchBox()', '', n[5])}${b(icon('user'), 'account()', 'acc', n[6])}${b(icon('bag') + '<span id="count" class="badge">' + count() + '</span>', 'cart()', '', n[7])}</div>
  </div><i id="rProgress"></i>`
 }
 function reserveMenu() {
@@ -126,7 +126,7 @@ function tasteCard(i: number, k: number) {
    <div class="tprice"><span data-unit="${i}">${money(Flash.unit(i))}</span> <small>· &nbsp;${esc(p.size)}</small></div>
    <div class="tactions">${b(icon('bag') + addText(), 'add(' + i + ')', 'rcta')}${b(t('View details', 'විස්තර බලන්න', 'விவரங்கள்') + arrowArt, 'detail(' + i + ')', 'topen')}</div>
   </div>
-  <button class="tpack" aria-label="${tr(p.name)}" onclick="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${tourCustom(i, k) ? p.img : 'media/pop' + [1, 2, 0, 3][k] + '.webp'}" alt="" decoding="async"></button>
+  <button class="tpack" aria-label="${tr(p.name)}" data-shop-click="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${tourCustom(i, k) ? p.img : 'media/pop' + [1, 2, 0, 3][k] + '.webp'}" alt="" decoding="async"></button>
  </article>`
 }
 function reserveStore() {

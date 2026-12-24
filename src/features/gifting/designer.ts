@@ -61,17 +61,17 @@ const design = () => (gOrder.design ??= { ribbon: c.ribbon, card: 0, box: 0, sur
 function giftOptions() {
   if (!F('designer')) return ''
   const d = design()
-  return `<div class="ccCustomize"><div class="ccRow"><b>${s('Ribbon', 'රිබන්', 'ரிப்பன்')}</b>${ribbons.map((color, i) => `<button type="button" class="ccDot" style="background:${color}" aria-label="${ribbonLabels()[i]}" aria-pressed="${d.ribbon === i}" onclick="Club.dress('ribbon',${i},this)">${d.ribbon === i ? icon('check') : ''}</button>`).join('')}
-  <select aria-label="${s('Finish', 'පෙනුම', 'தோற்றம்')}" onchange="Club.dress('box',+this.value)">${opts(
+  return `<div class="ccCustomize"><div class="ccRow"><b>${s('Ribbon', 'රිබන්', 'ரிப்பன்')}</b>${ribbons.map((color, i) => `<button type="button" class="ccDot" style="background:${color}" aria-label="${ribbonLabels()[i]}" aria-pressed="${d.ribbon === i}" data-shop-click="Club.dress('ribbon',${i},this)">${d.ribbon === i ? icon('check') : ''}</button>`).join('')}
+  <select aria-label="${s('Finish', 'පෙනුම', 'தோற்றம்')}" data-shop-change="gift-box">${opts(
     finishes().map((x, i) => [i, x]),
     d.box,
   )}</select>
-  <select aria-label="${s('Card', 'කාඩ්පත', 'அட்டை')}" onchange="Club.dress('card',+this.value)">${opts(
+  <select aria-label="${s('Card', 'කාඩ්පත', 'அட்டை')}" data-shop-change="gift-card">${opts(
     cardNames().map((x, i) => [i, x]),
     d.card,
   )}</select></div>
   <div class="ccRow">${action(save(), 'saveDesign()')}${get('myDesign', null) ? action(s('Load', 'විවෘත කරන්න', 'திறக்க'), 'loadDesign()') : ''}${c.share ? action(art('share') + s('Share design', 'බෙදාගන්න', 'பகிர்'), 'shareDesign()') : ''}
-  <label class="ccCheck"><input type="checkbox" ${d.surprise ? 'checked' : ''} onchange="Club.dress('surprise',this.checked)">${s('Hide sender', 'යවන්නා සඟවන්න', 'அனுப்புநரை மறை')}</label></div></div>`
+  <label class="ccCheck"><input type="checkbox" ${d.surprise ? 'checked' : ''} data-shop-change="surprise">${s('Hide sender', 'යවන්නා සඟවන්න', 'அனுப்புநரை மறை')}</label></div></div>`
 }
 function dress(k: string, v: string | number | boolean, el?: HTMLElement) {
   if (k === 'card' || k === 'ribbon' || k === 'box') design()[k] = Number(v)
@@ -87,7 +87,7 @@ function dress(k: string, v: string | number | boolean, el?: HTMLElement) {
 function giftArtLive() {
   const d = design(),
     picked = Object.keys(gOrder.items)
-  return `<div class="ccStage box${d.box} ${gOrder.kind}" style="--ribbon:${ribbons[d.ribbon]}" ondragover="event.preventDefault();this.classList.add('dragging')" ondragleave="this.classList.remove('dragging')" ondrop="Club.drop(event)">
+  return `<div class="ccStage box${d.box} ${gOrder.kind}" style="--ribbon:${ribbons[d.ribbon]}" data-gift-drop  >
    <div class="ccPacks">${
      picked
        .slice(0, 6)
@@ -166,7 +166,7 @@ function groupInput() {
   if (!F('designer') || !c.group) return ''
   return `<details class="ccBulk" ${gOrder.extraText ? 'open' : ''}><summary>${s('Send the same gift to more people', 'තවත් අයට මෙම තෑග්ග යවන්න', 'மேலும் பலருக்கு அனுப்பவும்')}</summary>
    <p>${s('Up to 9 more sample recipients. One per line. The same gift, card and time apply. Fees are per address.', 'අමතර ආදර්ශ ලිපින 9ක් දක්වා. එක පේළියකට එක් අයෙක්. එක් ලිපිනයකට වෙනම ගාස්තු.', 'மேலும் 9 மாதிரி முகவரிகள் வரை. வரிக்கு ஒருவர். ஒவ்வொரு முகவரிக்கும் தனிக் கட்டணம்.')}</p>
-   <label>${s('Name | Phone | Street | City', 'නම | දුරකථනය | වීදිය | නගරය', 'பெயர் | தொலைபேசி | தெரு | நகரம்')}<textarea rows="3" id="ccGroup" maxlength="2600" placeholder="A. Sample | 0770000000 | 12 Sample Lane | Kandy" oninput="gOrder.extraText=this.value;this.setCustomValidity('');Club.updateGroup()">${esc(gOrder.extraText || '')}</textarea></label></details>`
+   <label>${s('Name | Phone | Street | City', 'නම | දුරකථනය | වීදිය | නගරය', 'பெயர் | தொலைபேசி | தெரு | நகரம்')}<textarea rows="3" id="ccGroup" maxlength="2600" placeholder="A. Sample | 0770000000 | 12 Sample Lane | Kandy" data-shop-input="extra">${esc(gOrder.extraText || '')}</textarea></label></details>`
 }
 function updateGroup() {
   const input = $('ccGroup')
@@ -211,10 +211,10 @@ function giftExtra() {
     '<div class="ccStack">' +
     groupInput() +
     (F('delivery')
-      ? `<label>${s('Time slot', 'වේලාව', 'நேரம்')}<select onchange="gOrder.slot=this.value">${slotOpts(gOrder.slot)}</select></label>`
+      ? `<label>${s('Time slot', 'වේලාව', 'நேரம்')}<select data-shop-change="slot">${slotOpts(gOrder.slot)}</select></label>`
       : '') +
     (F('designer') && c.media
-      ? `<label>${s('Photo, voice note or video · sample only', 'ඡායාරූපයක්, හඬක් හෝ වීඩියෝවක් · ආදර්ශ පමණි', 'படம், குரல் அல்லது காணொளி · மாதிரி மட்டும்')} · 8 MB<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/webm,audio/wav,audio/ogg,audio/mp4,video/mp4,video/webm" onchange="Club.attachment(this)"></label><div id="ccAttach" aria-live="polite">${mediaMarkup(gOrder.attachment)}</div>`
+      ? `<label>${s('Photo, voice note or video · sample only', 'ඡායාරූපයක්, හඬක් හෝ වීඩියෝවක් · ආදර්ශ පමණි', 'படம், குரல் அல்லது காணொளி · மாதிரி மட்டும்')} · 8 MB<input type="file" accept="image/jpeg,image/png,image/webp,audio/mpeg,audio/webm,audio/wav,audio/ogg,audio/mp4,video/mp4,video/webm" data-shop-change="attachment"></label><div id="ccAttach" aria-live="polite">${mediaMarkup(gOrder.attachment)}</div>`
       : '') +
     '</div>'
   )
