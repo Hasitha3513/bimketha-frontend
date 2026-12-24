@@ -1,5 +1,5 @@
 type RecipeText = 'name' | 'pantry' | 'method'
-type RecipeEntry = Record<RecipeText, string[]> & {
+export type RecipeEntry = Record<RecipeText, string[]> & {
   time: number
   serves: number
   items: number[]
@@ -10,7 +10,7 @@ type RecipeEntry = Record<RecipeText, string[]> & {
 }
 
 // Recipe positions are also used in bookmarks, shared URLs and activity history.
-const RecipeBook = (() => {
+export const RecipeBook = (() => {
   const create = (): RecipeEntry => ({
     name: ['', '', ''],
     time: 10,

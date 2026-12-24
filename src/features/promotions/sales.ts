@@ -1,5 +1,14 @@
 type SaleLine = { product: number; kind: 'percent' | 'fixed'; amount: number }
-type SaleEvent = { id: string; label: string[]; on: boolean; start: string; end: string; lines: SaleLine[] }
+export type SaleEvent = {
+  popup: boolean
+  version: number
+  id: string
+  label: string[]
+  on: boolean
+  start: string
+  end: string
+  lines: SaleLine[]
+}
 type SaleState = {
   flashSales: SaleEvent[]
   products: { price: number; name: string[]; hidden?: boolean }[]
@@ -15,14 +24,14 @@ type SalePrice = {
 }
 
 // Calendar and pricing shared by the inventory editor and the storefront.
-const Sales = (() => {
+export const Sales = (() => {
   const stamp = (value: string) =>
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? Date.parse(value + ':00+05:30') : NaN
   const local = (ms: number) => new Date(ms + 19800000).toISOString().slice(0, 16)
   const validTime = (value: string) => Number.isFinite(stamp(value)) && local(stamp(value)) === value
-  const active = (sale: SaleEvent, ms: number) =>
+  const active = (sale: Pick<SaleEvent, 'start' | 'end' | 'on'>, ms: number) =>
     sale.on && (!sale.start || stamp(sale.start) <= ms) && (!sale.end || ms < stamp(sale.end))
-  const demo = () => ({
+  const demo = (): SaleEvent => ({
     id: 'harvest',
     label: ['Island favourites', 'දිවයිනේ ප්‍රියතම රස', 'தீவின் விருப்பங்கள்'],
     on: true,

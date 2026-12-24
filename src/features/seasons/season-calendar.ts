@@ -1,8 +1,8 @@
-declare const ClubData: { themes: Record<string, unknown> }
+import { ClubData } from '../explore/club-data'
 type SeasonRow = { type: string; year?: string; start: string; end: string }
 
 // Calendar dates refer to the shop in Sri Lanka, regardless of the visitor's timezone.
-const SeasonCalendar = (() => {
+export const SeasonCalendar = (() => {
   const offset = 330 * 60000,
     msDay = 86400000
   const today = (now = Date.now()) => new Date(now + offset).toISOString().slice(0, 10)

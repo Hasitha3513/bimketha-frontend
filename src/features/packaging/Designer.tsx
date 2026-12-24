@@ -3,22 +3,10 @@ import { read } from '../../shared/storage'
 import { useNotice } from '../admin/controls'
 import { Grid, money } from '../admin/ui'
 import { jobs, requestPrint, printable, lookupBatch, type Design } from './labels'
-declare global {
-  interface Window {
-    QREncoder: new (
-      v: number,
-      level: number,
-    ) => {
-      addData: (text: string) => void
-      make: () => void
-      getModuleCount: () => number
-      isDark: (y: number, x: number) => boolean
-    }
-  }
-}
+import {createQR} from '../passport/qr'
 export function Code({ url }: { url: string }) {
   const qr = useMemo(() => {
-    const q = new window.QREncoder(-1, 0)
+    const q = createQR()
     q.addData(url)
     q.make()
     const n = q.getModuleCount()

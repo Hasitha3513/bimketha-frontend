@@ -80,5 +80,6 @@ export async function bootstrap(overrides: Partial<FrontendServices> = {}) {
     providers: { factor: true },
   })
   document.head.append(metadata)
-  await load(['shared'])
+  const core = await import('../features/storefront/core')
+  Object.assign(window,core)
 }

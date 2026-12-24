@@ -91,3 +91,9 @@ async function syncCustomer(){
  }catch(e){if(e.status===401)Member.reset()}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncCustomer()})
+
+window.addEventListener('store-failure',({detail:e})=>{
+ if(e?.status===401)return Member.reset()
+ if(e?.reason==='stock')return alert(t('Not enough stock. Please check quantities.','තොග ප්‍රමාණය පරීක්ෂා කරන්න.','இருப்பைச் சரிபார்க்கவும்.'))
+ toast(e?.message||t('Could not sync. Refresh the page.','පිටුව නැවත පූරණය කරන්න.','பக்கத்தைப் புதுப்பிக்கவும்.'))
+})

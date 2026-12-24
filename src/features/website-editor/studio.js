@@ -142,7 +142,7 @@ if(SiteModel.studio) (function(){
   }
   if(key==='downloadQr'){
    const code=f.lots[lotNo].code
-   const q=new QREncoder(-1,0);q.addData(location.origin+'/?'+new URLSearchParams({discover:'passport',batch:code}));q.make()
+   const q=createQR();q.addData(location.origin+'/?'+new URLSearchParams({discover:'passport',batch:code}));q.make()
    const n=q.getModuleCount();let path=''
    for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))path+='M'+(4+x)+' '+(4+y)+'h1v1h-1z'
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="${path}"/></svg>`],{type:'image/svg+xml'}));a.download='BIM-KETHA-'+code+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);return true

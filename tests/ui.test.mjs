@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { runInNewContext } from 'node:vm'
 import { test, after, afterEach, beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { JSDOM } from 'jsdom'
@@ -7,7 +5,6 @@ const dom = new JSDOM('<!doctype html><div id="root"></div>', {
   url: 'https://shop.example.test/admin.html',
 })
 const w = dom.window
-w.QREncoder = runInNewContext(readFileSync('src/features/passport/qr.js', 'utf8') + ';QREncoder')
 for (const k of [
   'window',
   'document',

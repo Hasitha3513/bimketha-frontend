@@ -9,15 +9,6 @@ import { fileURLToPath } from 'node:url'
 const base = fileURLToPath(new URL('../src/features/', import.meta.url))
 const output = fileURLToPath(new URL('../public/runtime/', import.meta.url))
 const entries = {
-  shared: [
-    'catalog/catalog',
-    'seasons/season-calendar',
-    'recipes/recipe-book',
-    'explore/club-data',
-    'promotions/sales',
-    'storefront/site-model',
-    'passport/qr',
-  ],
   customer: [
     'gifting/trio',
     'home/reserve',
@@ -36,13 +27,13 @@ const entries = {
 
 export function feature(path, seen = new Set()) {
   if (!/^[a-z-]+\/[a-z0-9-]+\.js$/.test(path)) throw Error('Invalid feature ' + path)
-  const typed = path.replace(/\.js$/, '.shared.ts')
+  const typed = path.replace(/\.js$/, '.ts')
   if (existsSync(resolve(base, typed))) path = typed
   if (seen.has(path)) throw Error('Repeated or circular feature ' + path)
   seen.add(path)
   const code = readFileSync(resolve(base, path), 'utf8')
-  if (path.endsWith('.shared.ts')) {
-    return ts.transpileModule(code, {
+  if (path.endsWith('.ts')) {
+    return ts.transpileModule(code.replace(/^import .*$/gm,'').replace(/^export /gm,''), {
       fileName: path,
       compilerOptions: {
         module: ts.ModuleKind.None,

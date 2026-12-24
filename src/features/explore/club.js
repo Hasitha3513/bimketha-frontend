@@ -148,7 +148,7 @@ const Club=(()=>{
  }
  function showLink(url){openBox(s('Share','බෙදාගන්න','பகிர்'),`<input readonly value="${esc(url)}" onclick="this.select()">${qr(url)}`)}
  function qr(url){
-  const q=new QREncoder(-1,0);q.addData(url);q.make()
+  const q=createQR();q.addData(url);q.make()
   let path=''
   for(let y=0;y<q.getModuleCount();y++)for(let x=0;x<q.getModuleCount();x++)if(q.isDark(y,x))path+='M'+(x+4)+' '+(y+4)+'h1v1h-1z'
   const dim=q.getModuleCount()+8

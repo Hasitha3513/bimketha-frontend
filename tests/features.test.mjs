@@ -11,19 +11,16 @@ test('all classic features are included once and both pages compile with the sha
     .map((f) => f.replaceAll('\\', '/'))
   assert.deepEqual(included.sort(), files.sort())
   for (const name of ['customer', 'editor']) {
-    const code = sources.shared + '\n;\n' + sources[name]
+    const code = sources[name]
     assert.doesNotMatch(code, /\/\/ @feature /)
     new Script(code)
   }
   assert.throws(() => feature('../account/profiles.ts'), /Invalid feature/)
 })
 
-test('both customer and editor can generate the same batch passport QR matrix', () => {
-  const { sources } = assemble()
-  const encoder = feature('passport/qr.js')
-  assert(sources.shared.includes(encoder))
-  const QR = runInNewContext(encoder + ';QREncoder')
-  const qr = new QR(-1, 0)
+import {createQR} from '../src/features/passport/qr.ts'
+test('the QR library produces a usable batch matrix for labels and passports', () => {
+  const qr = createQR()
   qr.addData('https://example.test/?discover=passport&batch=BK-SAMPLE-001')
   qr.make()
   assert(qr.getModuleCount() >= 21)
@@ -34,7 +31,7 @@ test('both customer and editor can generate the same batch passport QR matrix', 
 test('local image and font paths used in the storefront exist', () => {
   const root = 'src/features/'
   const paths = new Set()
-  for (const file of readdirSync(root, { recursive: true }).filter((f) => /\.(css|tsx|js)$/.test(f))) {
+  for (const file of readdirSync(root, { recursive: true }).filter((f) => /\.(css|tsx|ts|js)$/.test(f))) {
     const text = readFileSync(root + file, 'utf8')
     for (const m of text.matchAll(/\bmedia\/[\w.-]+\.(?:woff2?|webp|png|jpe?g)\b/g)) paths.add(m[0])
   }
