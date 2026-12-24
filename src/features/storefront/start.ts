@@ -153,7 +153,10 @@ dlg.onclose = () => {
   if (!dlg.open) {
     clearInterval(filmTimer)
     Customer.clear()
-    if (dlg.matches('.aAccount,.cuHome,.cuPage')) dlg.replaceChildren()
+    if (dlg.matches('.aAccount,.cuHome,.cuPage')) {
+      window.BimViews.closeDialog()
+      dlg.replaceChildren()
+    }
   }
 }
 dlg.onclick = (e) => {

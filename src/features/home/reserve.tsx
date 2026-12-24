@@ -1,3 +1,4 @@
+import { fragment } from '../../shared/markup'
 import { site, SiteModel } from '../storefront/core'
 import {
   P,
@@ -25,7 +26,7 @@ import {
   get,
   toast,
 } from '../storefront/start'
-import { custom, artSrc, storeGo, safeAction, tourEnabled, placeSections } from '../storefront/sections'
+import { custom, artSrc, storeGo, safeAction, tourEnabled, copyOr } from '../storefront/sections'
 import { giftEntry, giftTools, giftTitle, giftArt } from '../gifting/hamper'
 import { trioName } from '../gifting/trio'
 import { Flash } from '../promotions/flash'
@@ -59,12 +60,42 @@ function reserveHeader() {
       b(trioName(), 'builder()') +
       C.map((c, i) => b(tr(c), 'shop(' + i + ')')).join(''),
   )
-  $('header').innerHTML = `<div class="wrap">
- ${b(icon('menu'), 'menu()', 'burger', t('Menu', 'මෙනුව', 'பட்டி'))}
- ${logo}
- <nav>${shelf}${b(reserveLabel(), 'toTaste(0)')}${giftEntry('gnav')}${b(n[2], 'movie()')}</nav>
- <div class="tools"><button id="quickMute" data-shop-click="soundscape()" hidden></button>${giftTools()}${select}<i class="sep"></i>${b(icon('search'), 'searchBox()', '', n[5])}${b(icon('user'), 'account()', 'acc', n[6])}${b(icon('bag') + '<span id="count" class="badge">' + count() + '</span>', 'cart()', '', n[7])}</div>
- </div><i id="rProgress"></i>`
+  window.BimViews.section(
+    $('header'),
+    <>
+      <div className="wrap">
+        <button className="burger" data-shop-click="menu()" aria-label={t('Menu', 'මෙනුව', 'பட்டி')}>
+          {fragment(icon('menu'))}
+        </button>
+        {fragment(logo)}
+        <nav>
+          {fragment(shelf)}
+          <button data-shop-click="toTaste(0)">{fragment(reserveLabel())}</button>
+          {fragment(giftEntry('gnav'))}
+          <button data-shop-click="movie()">{fragment(n[2])}</button>
+        </nav>
+        <div className="tools">
+          <button id="quickMute" data-shop-click="soundscape()" hidden />
+          {fragment(giftTools())}
+          {fragment(select)}
+          <i className="sep" />
+          <button aria-label={n[5]} data-shop-click="searchBox()">
+            {fragment(icon('search'))}
+          </button>
+          <button aria-label={n[6]} data-shop-click="account()" className="acc">
+            {fragment(icon('user'))}
+          </button>
+          <button aria-label={n[7]} data-shop-click="cart()">
+            {fragment(icon('bag'))}
+            <span id="count" className="badge">
+              {count()}
+            </span>
+          </button>
+        </div>
+      </div>
+      <i id="rProgress" />
+    </>,
+  )
 }
 function reserveMenu() {
   show(
@@ -144,21 +175,108 @@ function reserveStore() {
       ),
     )
     .join('')
-  $('store').innerHTML = `<section id="tasting" aria-label="${reserveLabel()}">
- <div class="tstage" id="tasteStage">
- <div class="tglow"></div>
- <div class="torbit" aria-hidden="true"><i></i><i></i></div>
- <div class="tframe">${reserveIds.map(tasteCard).join('')}</div>
- <div class="tsteps">${tour}${b(N()[1] + arrowArt, 'shop()', 'tskip')}</div>
- </div></section>
- <section id="catalog" tabindex="-1" class="wrap section">
- <div class="rshop">${reserveKicker(custom(site.catalogTag, reserveName()))}<h2>${t('The <em>collection</em>', 'අපේ නිෂ්පාදන', 'எங்கள் தொகுப்பு')}</h2>
- <div class="rfind">${b(icon('search') + N()[5], 'searchBox()', 'plain')}${b(icon('heart') + wish(), 'saved()', 'plain')}</div></div>
- <div class="filters" id="filters"></div><div class="products" id="products"></div></section>
- <section class="rgift"><div class="rgiftphoto"><img src="${artSrc(site.basketPhoto)}" alt="" loading="lazy"></div>
- <div>${reserveKicker(esc(site.brand))}<h2>${custom(site.giftTitle, giftTitle())}</h2><p>${custom(site.giftBody, t('Fill a gift pack or hamper with their favourites. Add your own message and choose where we’ll deliver it.', 'තෑගි පෙට්ටියකට හෝ කූඩයකට ඔවුන් කැමති දේ තෝරන්න. ඔබේ පණිවිඩයත් අප එය යැවිය යුතු ලිපිනයත් එක් කරන්න.', 'பரிசுப் பெட்டி அல்லது கூடையில் விருப்பமான பொருட்களைத் தேர்ந்தெடுத்து உங்கள் வாழ்த்தையும் விநியோக முகவரியையும் சேர்க்கவும்.'))}</p>${b(giftArt + giftTitle(), 'openGift()', 'rcta')}${b(trioName() + arrowArt, 'builder()', 'alsoTrio')}</div></section>`
+  const sections = [...site.sections]
+  for (const id of ['tour', 'catalog', 'gifts']) {
+    if (!sections.some((entry) => entry.id === id)) sections.push({ id, on: true })
+  }
+  window.BimViews.section(
+    $('store'),
+    sections.map((entry) => {
+      if (entry.id === 'tour')
+        return (
+          <section
+            key="tour"
+            id="tasting"
+            aria-label={site.tourTitle?.[lang] || reserveLabel()}
+            hidden={!entry.on}
+          >
+            <div className="tstage" id="tasteStage">
+              <div className="tglow" />
+              <div className="torbit" aria-hidden="true">
+                <i />
+                <i />
+              </div>
+              <div className="tframe">{fragment(reserveIds.map(tasteCard).join(''))}</div>
+              <div className="tsteps">
+                {fragment(tour)}
+                <button className="tskip" data-shop-click="shop()">
+                  {fragment(N()[1] + arrowArt)}
+                </button>
+              </div>
+            </div>
+          </section>
+        )
+      if (entry.id === 'catalog')
+        return (
+          <section key="catalog" id="catalog" tabIndex={-1} className="wrap section">
+            <div className="rshop">
+              {fragment(reserveKicker(custom(site.catalogTag, reserveName())))}
+              <h2>{fragment(t('The <em>collection</em>', 'අපේ නිෂ්පාදන', 'எங்கள் தொகுப்பு'))}</h2>
+              <div className="rfind">
+                <button className="plain" data-shop-click="searchBox()">
+                  {fragment(icon('search'))}
+                  {N()[5]}
+                </button>
+                <button className="plain" data-shop-click="saved()">
+                  {fragment(icon('heart'))}
+                  {wish()}
+                </button>
+              </div>
+            </div>
+            <div className="filters" id="filters" />
+            <div className="products" id="products" />
+          </section>
+        )
+      if (entry.id === 'gifts')
+        return (
+          <section key="gifts" className="rgift" hidden={!entry.on || !site.gifts}>
+            <div className="rgiftphoto">
+              <img src={artSrc(site.basketPhoto)} alt="" loading="lazy" />
+            </div>
+            <div>
+              {fragment(reserveKicker(esc(site.brand)))}
+              <h2>{fragment(custom(site.giftTitle, giftTitle()))}</h2>
+              <p>
+                {fragment(
+                  custom(
+                    site.giftBody,
+                    t(
+                      'Fill a gift pack or hamper with their favourites. Add your own message and choose where we’ll deliver it.',
+                      'තෑගි පෙට්ටියකට හෝ කූඩයකට ඔවුන් කැමති දේ තෝරන්න. ඔබේ පණිවිඩයත් අප එය යැවිය යුතු ලිපිනයත් එක් කරන්න.',
+                      'பரிசுப் பெட்டி அல்லது கூடையில் விருப்பமான பொருட்களைத் தேர்ந்தெடுத்து உங்கள் வாழ்த்தையும் விநியோக முகவரியையும் சேர்க்கவும்.',
+                    ),
+                  ),
+                )}
+              </p>
+              <button className="rcta" data-shop-click="openGift()">
+                {fragment(giftArt + giftTitle())}
+              </button>
+              <button className="alsoTrio" data-shop-click="builder()">
+                {fragment(trioName() + arrowArt)}
+              </button>
+            </div>
+          </section>
+        )
+      if (entry.on && entry.id.startsWith('feature'))
+        return (
+          <section key={entry.id} id={entry.id} className={'custom-feature' + (entry.flip ? ' flip' : '')}>
+            <img loading="lazy" src={artSrc(entry.img)} alt="" />
+            <div>
+              <h2>{fragment(copyOr(entry.title, ''))}</h2>
+              <p>{fragment(copyOr(entry.body, ''))}</p>
+              <button
+                className="primary"
+                data-shop-click={"storeGo('" + safeAction(entry.action || 'catalog') + "')"}
+              >
+                {fragment(copyOr(entry.cta, N()[1]))}
+              </button>
+            </div>
+          </section>
+        )
+      return null
+    }),
+  )
   renderShop()
-  placeSections()
   setupReserve()
 }
 

@@ -165,26 +165,6 @@ function applyWebsite() {
   if (contact.childNodes.length) $('foot').querySelector<HTMLElement>('.wrap')!.prepend(contact)
   if (!isPreview || !new URLSearchParams(location.search).has('popup')) offerLauncher()
 }
-function placeSections() {
-  const store = $('store'),
-    cats = $('catalog')
-  const tour = $('tasting'),
-    gift = store.querySelector<HTMLElement>('.rgift')!
-  for (const entry of site.sections) {
-    const node =
-      entry.id === 'tour' ? tour : entry.id === 'catalog' ? cats : entry.id === 'gifts' ? gift : null
-    if (node) {
-      node.hidden = entry.id === 'catalog' ? false : !entry.on || (entry.id === 'gifts' && !site.gifts)
-      store.append(node)
-    } else if (entry.id.startsWith('feature') && entry.on) {
-      const panel = document.createElement('section')
-      panel.id = entry.id
-      panel.className = 'custom-feature' + (entry.flip ? ' flip' : '')
-      panel.innerHTML = `<img loading="lazy" src="${artSrc(entry.img)}" alt=""><div><h2>${copyOr(entry.title, '')}</h2><p>${copyOr(entry.body, '')}</p>${b(copyOr(entry.cta, N()[1]), "storeGo('" + safeAction(entry.action || 'catalog') + "')", 'primary')}</div>`
-      store.append(panel)
-    }
-  }
-}
 const campaignKey = (c: Campaign) => c.id + '-' + c.version
 const activeCampaign = (c: Campaign | null) => !!c && Sales.active(c, Flash.now())
 const available = () => [...site.campaigns.filter(activeCampaign), ...Flash.groups()]
@@ -456,7 +436,6 @@ export {
   storeGo,
   safeAction,
   tourEnabled,
-  placeSections,
   discountFor,
   dealLine,
   isPreview,
