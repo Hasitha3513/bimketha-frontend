@@ -88,7 +88,9 @@ export function Quotes() {
 }
 export function Delivery() {
   const list = stops()
-  const orders = allOrders().filter((x) => x.order.stage === 1 && !list.some((s) => s.order === x.order.id))
+  const orders = allOrders().filter(
+    (x) => x.order.stage === 1 && !x.order.shipping && !list.some((s) => s.order === x.order.id),
+  )
   return (
     <>
       <div className="tools">
@@ -143,7 +145,9 @@ export function Delivery() {
           <p>
             {s.zone} · {s.order} · {s.tracking} · {s.status} · {s.note}
           </p>
-          {s.status === 'Returned' ? (
+          {s.status === 'Cancelled' ? (
+            <p>Order closed. No dispatch available.</p>
+          ) : s.status === 'Returned' ? (
             <p>Returned to origin. Review the failed order and its stock before refunding.</p>
           ) : s.status === 'Delivered' && (s.received !== undefined || !s.expected) ? (
             <p>Collection variance · {money((s.received || 0) - s.expected)}</p>

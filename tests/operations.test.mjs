@@ -658,3 +658,28 @@ test('one route per order, failure retry, proof of delivery, cash variance and d
   assert.equal(orders(activeUser())[0].proof, 'Signed')
   assert.throws(() => updateStop('D1', 'Collect', 'Again', 400))
 })
+test('dispatch and proof entered through the order desk immediately appear on the route', () => {
+  login('DeskBuyer')
+  const ref = activeUser().ref
+  place('DESK', 0)
+  advance(ref, 'DESK', 0)
+  assign({
+    ref,
+    order: 'DESK',
+    driver: 'First',
+    tracking: 'DSK',
+    zone: 'West',
+    date: '2099-01-02',
+    sequence: 1,
+    expected: 0,
+  })
+  advance(ref, 'DESK', 1)
+  assert.equal(stops()[0].status, 'Dispatched')
+  logistics(ref, 'DESK', 'Failed', 'Address mismatch')
+  assert.equal(stops()[0].status, 'Failed')
+  logistics(ref, 'DESK', 'Retry', 'Confirmed')
+  advance(ref, 'DESK', 2, false, 'Signed at desk')
+  assert.equal(stops()[0].status, 'Delivered')
+  assert.equal(stops()[0].note, 'Signed at desk')
+  assert.throws(() => updateStop('DESK', 'Deliver', 'Duplicate'))
+})

@@ -316,3 +316,38 @@ test('one offline export can be applied only once on a separate browser profile'
     await receiver.close()
   }
 })
+
+test('all visual editor sections and their mobile layouts', async ({ page }) => {
+  await page.goto('/admin.html?studio=site', { waitUntil: 'domcontentloaded' })
+  const tabs = page.locator('#cNav button')
+  await expect(tabs).toHaveCount(14)
+  for (let n = 0; n < 14; n++) {
+    const tab = tabs.nth(n)
+    const title = (await tab.innerText()).trim()
+    await tab.click()
+    await expect(page.locator('#tabname')).toHaveText(title)
+    await expect(page.locator('#cFields > *').first()).toBeAttached()
+    await width(page)
+  }
+})
+test('customer experience links and sign-in gates open across the shop', async ({ page }) => {
+  test.setTimeout(130000)
+  for (const feature of [
+    'assistant',
+    'designer',
+    'play',
+    'passport',
+    'plans',
+    'delivery',
+    'community',
+    'seasons',
+    'mobile',
+    'account',
+    'saved',
+  ]) {
+    await page.goto('/?discover=' + feature, { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('#panel[open],#memberGate[open]').first()).toBeVisible()
+    await expect(page.locator('dialog[open]').first()).not.toBeEmpty()
+    await width(page)
+  }
+})

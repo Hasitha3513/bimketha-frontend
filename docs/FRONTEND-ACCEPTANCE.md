@@ -1,6 +1,6 @@
 # BIM KETHA frontend acceptance
 
-Use `feature/frontend-acceptance` for a complete checkout of this iteration. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/frontend-release` for the current frontend. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -19,11 +19,42 @@ Use `feature/frontend-acceptance` for a complete checkout of this iteration. It 
 | pos-display | Open a shift and choose Customer display in another tab of the same browser. Test a member credit sale and reversal. Check the customer display omits cashier and drawer data. |
 | frontend-acceptance | Run the full Node and jsdom suite, type checking and Vite build. Use the viewport tool for visual checks. The Ubuntu sync script targets this branch. |
 
+## Additional feature branches
+
+Each branch includes its predecessors. The release branch contains all changes without requiring a merge into main.
+
+| Branch after `feature/` | Verification |
+| --- | --- |
+| browser-journeys | Switch languages, reload the bag and follow a demo checkout to order review and dispatch. |
+| finance-suite | Review an invoice and tax amount, allocate a partial payment, match a signed statement entry, record depreciation and compare a monthly budget. |
+| automation-studio | Preview eligible records. A separate demo operator approves a rule version. Check one task per version and matching record. |
+| decision-analytics | Compare demand forecasts and change price, lead time or growth. The dataset is the local sales history. |
+| pos-operations | Install offline files, choose a roll width, practice a scan, open a shift and verify an offline cash receipt. |
+| production-tools | Preview a label, inspect its lot QR and request a reprint with a reason. The print history records the request only. |
+| workspace-workflows | Review the 310 task definitions, assigning an owner and checking the final evidence prompt. Test quote review, route planning and referral artwork. |
+| react-shopping | Test multilingual search, quantities, removal, recipe filtering, shopping and the pantry checklist. Check shared TypeScript pricing, seasonal and recipe policies. |
+| receipt-transfer | Export pending offline cash and import into a second local profile. Duplicate, mismatched and expired stock must fail as a group. |
+| frontend-release | Verify order status changes in Delivery routes. Check all website editor sections and customer dialog entry points. |
+
+## Offline handover
+
+Use the production preview on localhost or HTTPS. Install the current release before disconnecting. Reinstall after updating the build. Only the static application files are included. Site data and uploaded images stay in the original browser.
+
+1. Open a shift, enter `SKU-1` and press Enter. A keyboard scanner may supply the same input. Weights are entered manually. A physical drawer is simulated.
+2. An offline sale requires cash, at most LKR 25,000 per receipt, no points and no discount. A device holds up to ten pending sales.
+3. To keep the records on this device, reconnect and review the cash queue. A reversed sale requires individual review.
+4. To demonstrate moving sales to another profile, export unreversed pending sales before local review. Use the same outlet, price list and compatible stock in the destination profile. Open **Receive cash sales from another browser**, select the file, verify the total and post. Posting writes inventory and finance entries in that browser on the import date. The original IDs are checked on repeated imports. Keep just one destination for consolidated reports.
+5. After checking the result, review the source queue. Later reversals require separate reconciliation. Files are local demo data and carry no proof of origin. No unattended synchronization or automatic resolution across devices occurs.
+
+## Coverage
+
+Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. Workspace checks open each definition, its form and the assignment control, inspect the tool link, and measure page width. Domain tests cover state transitions, role separation and final evidence. Workspaces use shared forms for many cases. Recording a sign-off does not move money, inventory or external records. Use the linked transactional page first.
+
 ## Reproducible checks
 
 Use Node 24 and npm. Run `npm ci --include=dev`, `npm test` and `npm run build` from the checkout. Start `npm run dev` and keep both pages on the same port and browser profile. Use a separate browser profile to start with an empty store. The demo code for a verification prompt is `246810`.
 
-- The register tests cover field definitions, route selection, creation, workflow transitions and stale writes across all 310 definitions. React rendering checks cover these definitions and the 15 main admin routes. This verifies the shared workflows. Each entry still needs business-specific review against its detailed requirements.
+- The register tests cover field definitions, route selection, creation, workflow transitions and stale writes across all 310 definitions. React rendering checks cover these definitions and the 21 main admin routes. This verifies the shared workflows. Each entry still needs business-specific review against its detailed requirements.
 - UI tests exercise account gating, registration codes, localized applications, pickup settings, checkout submission, review, dispatch, retry, workspace lookup, POS hold and resume, and the customer display. They run in jsdom. No real provider is contacted.
 - The responsive tool at `/scripts/viewports.html` uses 360, 768 and 1280 CSS pixel frames. Compare the two reported widths after each view loads. Scrollbars can reduce both values. The browser spot check included the storefront, Tamil heading, admin overview, procurement, POS, workspaces, finance, orders and the recipe editor. This is a sample of layouts in Chromium.
 - The stock checks use a simulated opening quantity of 40 units per HQ SKU. Batch issues prefer earlier expiries. Untraced opening stock and prior adjustments use the catalog lot. A recall conservatively blocks the entire SKU. Retail stock transfers preserve allocated lots.
@@ -38,7 +69,7 @@ Head office demo payroll uses days marked present, a daily rate and manual adjus
 ## Remaining boundaries
 
 - This build is frontend-only. Identities, social sign-in, OTP, recovery, device sessions, approvals and verification use browser data. The admin URL is open to anyone who can reach it. Use sample values only.
-- Payments, transfers, courier updates, rewards, messaging, tracking and refills require local actions. No external payment is processed, message sent or job scheduled. The assistant and stock forecasts use local rules.
-- The 310 directory entries share reusable controls. Advanced requirements such as full rule and automation builders, physical scanner or scale integration, detailed multi-site accounting, automated bank matching, custom label layouts and synchronized offline tills still require further implementation or validation. The prototype inventory alone cannot certify every earlier requirement.
+- Payments, transfers, courier updates, rewards, messaging, tracking and refills require local actions. Rules evaluate while administration is open. Real payments, outbound messages and external scheduling require services. The assistant uses local rules and the forecasting tools compare statistical models on local sales data.
+- The 310 entries use shared workflow components. A domain label and completion record do not establish that every screen implements a separate ERP process. Finance is a local demonstration with manual review and statement matching by exact reference and amount. It does not implement statutory accounting or bank integrations.
 - The React and TypeScript features share a bridge with existing JavaScript for the storefront, campaigns and visual editor. The runtime allows local service overrides. Other feature logic still reads the browser store directly. Some validation messages and user-authored content may appear in English.
-- Full accessibility conformance, physical devices, Safari and Firefox, every business combination and real multi-user concurrency have not been certified. No backend, deployment or default-branch merge is part of this iteration.
+- Full accessibility conformance, physical devices, native Safari, every browser and operating system combination, every business combination and real multi-user concurrency have not been certified. No backend, deployment or default-branch merge is part of this iteration.

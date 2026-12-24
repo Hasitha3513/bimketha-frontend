@@ -1,6 +1,6 @@
 # BIM KETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/frontend-acceptance`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/frontend-release`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
@@ -31,6 +31,7 @@ Start with `src/main.tsx` for route selection. Each feature owns its components,
 | `passport`, `partners`, `mobile` | Batch QR, applications, agent and franchise tools, wholesale quotes and installable web experience |
 | `admin`, `website-editor`, `records` | Admin navigation and common controls, preview, release history, workspace registers |
 | `inventory`, `pos`, `packaging`, `finance` | Lot allocation, shift sales, customer display, packaging batches, journals and financial statements |
+| `automation`, `analytics`, `trade` | Reviewed rules, local forecasting, quote approval, posters, driver assignments and collection records |
 | `warehouse`, `people`, `governance`, `engagement` | Procurement, quality control, attendance, payroll review, audit, learning and customer support |
 
 `src/shared/` contains the browser storage primitives, IndexedDB media adapter and runtime bridge. The existing storefront animations and editor retain JavaScript handlers alongside the React components. `scripts/features.mjs` expands their local feature references into three classic scripts during development and build. Maintain the files under `src/features/`. Generated `public/runtime/` files stay outside Git. Put new React components and typed logic in the relevant feature and import them normally. A new classic script needs exactly one entry or include. The assembly test checks coverage.
@@ -43,6 +44,12 @@ Start with `src/main.tsx` for route selection. Each feature owns its components,
 4. Under **Recipe book**, create or edit a recipe, choose linked products, and preview the result. **Publish changes** updates this browser. In **History**, a previous version can be loaded as a draft. The latest 15 published versions are retained.
 5. In **Point of sale**, open a shift, create a sample bill and record simulated cash. Check **Reports** and **Inventory**. Each demo SKU starts with 40 units. Packaging and adjustments add journal entries.
 
+6. In **Workspaces**, search for a module ID, assign its record and add a due date. Follow **Open related tools** to perform the underlying task. Return to the record and enter the requested evidence to close it.
+7. In **Automation**, preview a stock rule with a threshold of 50. Submit, switch the demo operator and approve. Return to the assigned operator to start and resolve the generated tasks.
+8. In **Trade quotes**, confirm buyer consent, prepare a quote, and approve with a different operator. Creating an invoice sends it to **Finance → Journal review**. A finance reviewer must approve before it posts.
+9. In **Delivery routes**, assign a confirmed delivery, enter a tracking reference and progress the stop through dispatch and proof. The order desk uses the same status.
+10. For offline POS, run `npm run build` and `npm run preview`. In **Point of sale → Offline access & devices**, install the files on localhost or HTTPS. See the [offline handover](docs/FRONTEND-ACCEPTANCE.md#offline-handover) before moving a queue between demo profiles.
+
 ## Frontend limits
 
 Use fictional information only. The browser stores profiles, orders, campaigns and revisions locally. Uploaded media uses IndexedDB. A different device, browser profile or port has a separate dataset. Clearing site storage removes the local data.
@@ -54,5 +61,7 @@ The assistant uses local rules. Refills are prepared on a visit, with no backgro
 ## Checks
 
 `npm test` runs Node tests and React tests using jsdom covering the feature manifest, bundled assets, QR generation, account flows, localized views, stock reservations, sales, packaging, gifts, moderation, refills, seasonal boundaries, recipe validation and release conflicts. `npm run build` performs strict TypeScript checking and produces both HTML pages. The JavaScript interactions also need browser smoke tests after changes to the storefront or editor.
+
+After the production build, install the browser engines once using `npx playwright install --with-deps chromium firefox webkit` on a supported test machine. Then run `npm run e2e` to start a temporary preview server on port 4281 and test the three configured layouts. Tests create their own fictional data. For reduced disk usage, `npm run e2e -- --trace=off` skips debug traces.
 
 For responsive checks during development, open [the viewport tool](http://localhost:5173/scripts/viewports.html). Use Phone, Tablet and Desktop to inspect the shop, admin pages and recipe editor. This tool stays outside the production build.

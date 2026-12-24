@@ -80,17 +80,45 @@ type Stop = {
   sequence: number
   tracking: string
   note: string
-  status: 'Planned' | 'Dispatched' | 'Failed' | 'Delivered' | 'Returned'
+  status: 'Planned' | 'Dispatched' | 'Failed' | 'Delivered' | 'Returned' | 'Cancelled'
   expected: number
   received?: number
 }
-export const stops = () =>
-  read<Stop[]>('route.stops', []).sort((a, b) => a.date.localeCompare(b.date) || a.sequence - b.sequence)
+export function stops() {
+  const orders = allOrders()
+  const rows = read<Stop[]>('route.stops', [])
+  for (const stop of rows) {
+    const o = orders.find((x) => x.user.ref === stop.ref && x.order.id === stop.order)?.order
+    if (!o || o.stage === 4 || o.cancellation?.status === 'Cancelled') {
+      stop.status = 'Cancelled'
+      continue
+    }
+    if (o.courier) stop.driver = o.courier
+    if (o.tracking) stop.tracking = o.tracking
+    if (o.stage === 3) {
+      stop.status = 'Delivered'
+      if (stop.received === undefined && o.proof) stop.note = o.proof
+    }
+    if (o.stage === 2) {
+      if (o.issue) {
+        if (stop.status !== 'Returned') {
+          stop.status = 'Failed'
+          stop.note = o.issue
+        }
+      } else stop.status = 'Dispatched'
+    }
+  }
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || a.sequence - b.sequence)
+}
 export function assign(stop: Omit<Stop, 'status' | 'note'>) {
   const list = stops()
   const order = allOrders().find((x) => x.user.ref === stop.ref && x.order.id === stop.order)?.order
   ensure(
-    order && order.stage === 1 && integer(stop.expected, 0) && stop.expected <= order.amount,
+    order &&
+      order.stage === 1 &&
+      !order.shipping &&
+      integer(stop.expected, 0) &&
+      stop.expected <= order.amount,
     'Check confirmed order and collection amount.',
   )
   ensure(
@@ -123,7 +151,10 @@ export function updateStop(
 ) {
   const list = stops(),
     s = list.find((x) => x.order === id)
-  ensure(s && note.trim(), 'Provide checkpoint details or proof.')
+  ensure(
+    s && s.status !== 'Cancelled' && note.trim(),
+    'Check order status and provide checkpoint details or proof.',
+  )
   perform('Route · ' + action, id, () => {
     const ref = s.ref
     if (action === 'Dispatch') {
