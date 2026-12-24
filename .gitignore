@@ -11,7 +11,7 @@ coverage/
 .vscode/
 .idea/
 *.log
-/public/runtime/
+/public/bk-sw.js
 
 test-results/
 playwright-report/

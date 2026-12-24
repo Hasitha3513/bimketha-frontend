@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "WebWorker"
+    ],
+    "strict": true,
+    "types": [],
+    "skipLibCheck": true,
+    "module": "none",
+    "target": "ES2022",
+    "outFile": "public/bk-sw.js",
+    "noEmitOnError": true
+  },
+  "include": [
+    "src/features/mobile/bk-sw.ts"
+  ]
+}
