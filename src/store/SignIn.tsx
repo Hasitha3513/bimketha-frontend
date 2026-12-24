@@ -1,0 +1,55 @@
+import {useState} from 'react'
+import {demoCode,enter} from '../shared/storage'
+export type LoginProps={title:string,reason:string,lang:number,complete:()=>Promise<void>,cancel:()=>void}
+export function SignIn({title,reason,lang,complete,cancel}:LoginProps){
+  const t=(en:string,si:string,ta:string)=>[en,si,ta][lang]
+  const [email,emailChanged]=useState('shopper@example.test'),[name,rename]=useState('')
+  const [mode,change]=useState('start'),[code,input]=useState(''),[method,select]=useState('Email')
+  const [warning,show]=useState(''),[busy,pending]=useState(false)
+  function step(value:string){change(value);input('');show('')}
+  async function connect(using:string,address=email){
+    if(busy)return
+    select(using);emailChanged(address)
+    pending(true)
+    try{
+      if(!enter(address,name,using,mode==='factor'?code:'')){
+        if(mode==='factor')show(t('Check the code','කේතය පරීක්ෂා කරන්න','குறியீட்டை சரிபார்க்கவும்'))
+        else step('factor')
+        return
+      }
+      await complete()
+    }catch(e){show(e instanceof Error?e.message:'Check your details.')}
+    finally{pending(false)}
+  }
+  const confirm=t('Continue','ඉදිරියට','தொடரவும்')
+  const otp=t('Use a code','කේතයක් භාවිත කරන්න','குறியீட்டைப் பயன்படுத்து')
+  return <>
+    <h2 id="mHeading">{title}</h2><p id="mWhy">{reason}</p>
+    <small>{t('Browser simulation only. Use fictional details. No messages or provider requests are sent.','මෙය අත්හදා බැලීමක් පමණයි. සැබෑ තොරතුරු ඇතුළත් නොකරන්න.','இது சோதனை மட்டுமே. உண்மைத் தகவல்களை உள்ளிட வேண்டாம்.')}</small>
+    {mode==='start'?<>
+      <button className="primary mEnter" disabled={busy} onClick={()=>connect('Local')}>{t('Use demo account','ආදර්ශ ගිණුම භාවිත කරන්න','மாதிரி கணக்கைப் பயன்படுத்து')}</button>
+      <div className="aRow">{['Google','Facebook'].map(x=><button className="aSocial" key={x} disabled={busy} onClick={()=>connect(x,x.toLowerCase()+'@example.test')}>{x} · Demo</button>)}</div>
+      <div className="aRow"><button className="aSocial" onClick={()=>step('email')}>{t('Email','ඊමේල්','மின்னஞ்சல்')}</button><button className="aSocial" onClick={()=>step('otp')}>{otp}</button></div>
+      <div className="aRow"><button onClick={()=>step('register')}>{t('Create account','ලියාපදිංචිය','பதிவு செய்')}</button><button onClick={()=>step('reset')}>{t('Forgot password?','මුරපදය අමතකද?','கடவுச்சொல் மறந்ததா?')}</button></div>
+    </>:<form className="aForm" onSubmit={e=>{
+      e.preventDefault()
+      if(mode==='factor')return void connect(method)
+      if(mode==='password'){step('email');return}
+      if(mode==='check'||mode==='reset-code'){
+        if(code!==demoCode)return show('Check the demo code.')
+        if(mode==='reset-code')return step('password')
+        return void connect('OTP')
+      }
+      step(mode==='reset'?'reset-code':'check')
+    }}>
+      {mode==='register'&&<label>{t('Name','නම','பெயர்')}<input required maxLength={80} value={name} onChange={e=>rename(e.target.value)}/></label>}
+      {['check','factor','reset-code'].includes(mode)?<label>{mode==='factor'?'2FA':'OTP'} · {demoCode}<input required autoComplete="off" value={code} onChange={e=>input(e.target.value)}/></label>:
+      mode==='password'?<p>{t('Reset simulated. No password is saved. Continue with an email code.','මුරපද වෙනස් කිරීම අත්හදා බැලුවා. කේතයක් භාවිත කරන්න.','மீட்டமைப்பு சோதனை முடிந்தது. மின்னஞ்சல் குறியீட்டைப் பயன்படுத்தவும்.')}</p>:
+      <label>{t('Demo email','ආදර්ශ ඊමේල්','மாதிரி மின்னஞ்சல்')}<input type="email" required maxLength={128} value={email} onChange={e=>emailChanged(e.target.value)}/></label>}
+      <button className="primary" disabled={busy}>{confirm}</button>
+      <button type="button" onClick={()=>step('start')}>{t('Back','ආපසු','திரும்பு')}</button>
+    </form>}
+    {warning&&<p role="alert">{warning}</p>}
+    <button className="mLater" onClick={cancel}>{t('Continue as guest','ආගන්තුකයෙකු ලෙස ඉදිරියට යන්න','விருந்தினராகத் தொடரவும்')}</button>
+  </>
+}

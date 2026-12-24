@@ -1,0 +1,141 @@
+#memberGate{width:min(462px,94vw);overflow-y:auto}
+#memberGate .mScape{height:clamp(90px,16vh,138px);background-position:center 47%}
+#memberGate.aInner .mScape{height:90px}
+#memberGate .mBody{padding:20px clamp(17px,4vw,28px) 15px;gap:10px}
+#memberGate .mBody h2{font-size:clamp(1.75rem,4vw,2.2rem)}
+#memberGate .mBody p:empty{display:none}
+.aForm,.aPeople,.aSummary{display:grid;gap:12px;width:100%;grid-template-columns:minmax(0,1fr)}
+.aForm{gap:10px;font-size:1rem}
+.aForm[aria-busy=true]{opacity:.65;cursor:progress}
+.aRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.aRow>*{flex:1}
+.aForm input,.aSocial{display:flex;align-items:center;justify-content:center;min-height:49px;padding:10px 12px;gap:8px;border:1px solid var(--line);background:var(--soft);border-radius:16px;color:var(--ink);font-size:1rem}
+.aForm .aSocial{font-weight:700;font-size:.94rem;min-height:53px;position:relative}
+.aFb,.aG{display:grid;place-items:center;width:21px;height:21px;font:700 17px/1 Arial,sans-serif;background:#fff;border-radius:50%;color:#205dcd}
+.aFb{color:white;background:#1768dc;align-items:end}
+.aForm input{width:100%;margin-top:5px;font:inherit;outline-offset:2px}
+.aForm label{font-size:.95rem;display:grid;gap:0;text-align:left}
+.aForm input.aCode{letter-spacing:.5em;font-size:1.3rem;text-align:center}
+.aText,.aForm button.mLater{color:var(--ink);font-weight:700;font-size:.93rem;line-height:1.4;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent);min-height:38px;padding:5px}
+.aForm .aSocial svg{width:20px;height:20px}
+.aForm .aDivider{display:flex;gap:12px;align-items:center;color:var(--caption);font-size:.88rem}
+.aDivider:before,.aDivider:after{content:"";height:1px;flex:1;background:var(--line)}
+.aForm button:hover:not(:disabled),.aPeople button:hover{border-color:var(--accent)}
+.aForm button:disabled{cursor:wait}
+.aPeople{line-height:1.48;overflow-wrap:anywhere}
+.aPeople .aSummary{background:var(--soft);border-radius:18px;padding:17px;gap:4px;border:1px solid var(--line)}
+.aSummary small{font-size:.89rem;color:var(--caption)}
+.aPeople code{font-size:.96rem;letter-spacing:.02em;user-select:all;text-align:center}
+.aPeople .ccQr{width:195px;max-width:100%;border-radius:4px}
+.aAccount .dhead h3{font-size:1.43rem}
+.aPeople details{padding:7px}
+@media(max-height:740px){#memberGate .mScape{height:83px}#memberGate .mBody{gap:6px;padding-block:14px 10px}.aForm{gap:6px}}
+@media(max-width:400px){.aForm .aSocial{font-size:.87rem}.aForm .aRow{gap:7px}.aSocial small{overflow-wrap:anywhere}}
+
+/* Customer account */
+#panel:is(.cuHome,.cuPage,.aAccount){width:min(490px,94vw);max-height:min(94dvh,950px);background:var(--sheet);border-radius:24px;color:var(--ink);scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#panel.cuHome .dhead{position:relative;background:linear-gradient(85deg,#032c23f7 3%,#082f23c9 36%,#082f2317 92%),url(/media/valley.webp) center 48%/cover;padding:28px 24px;color:#fffdf5;border:0;min-height:132px}
+#panel.cuHome .dhead h3{display:flex;align-items:center;gap:16px;min-width:0;max-width:calc(100% - 34px);font-size:1rem}
+#panel.cuHome .dhead .round{position:absolute;top:14px;right:14px;background:#0d2f298c;color:white;border:1px solid #fff7;backdrop-filter:blur(8px)}
+#panel :is(.cuBack,.cuEdit):hover,#panel.cuHome .dhead .round:hover{border-color:currentColor}
+#panel :is(.dhead h3[tabindex="-1"]){outline:0}
+.cuAvatar{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:50%;background:#fcf0cf;color:#174f3d;font:700 1.33rem/1 DM,SI,TA,sans-serif;border:2px solid #153c30;box-shadow:0 0 0 1px #ffde98}
+.cuAvatar svg{width:30px;height:30px;stroke-width:1.4}
+.cuIdentity{display:grid;min-width:0;justify-items:start;gap:4px}
+.cuName{font:600 clamp(1.65rem,4vw,2.07rem)/1.12 var(--type);letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html:not([lang=en]) .cuName{font:700 1.27rem/1.45 DM,SI,TA,sans-serif;letter-spacing:0}
+.cuEdit{display:flex;gap:7px;align-items:center;min-height:32px;color:#ffe7b2;font:700 .89rem/1.35 DM,SI,TA,sans-serif;text-align:left;border-bottom:1px solid transparent}
+.cuEdit svg{width:15px;height:15px}
+#panel.cuHome .dbody{padding:0 clamp(16px,5vw,26px)}
+.cuQuick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:4px;padding:18px 0 15px;border-bottom:1px solid var(--line)}
+.cuFast{display:flex;flex-direction:column;align-items:center;gap:8px;line-height:1.32;padding:3px 1px 5px;border-radius:14px;overflow-wrap:anywhere;font-size:.93rem}
+.cuFast>span,.cuEmpty>svg{display:grid;place-items:center;position:relative;width:50px;height:50px;border-radius:50%;background:#dfefe6;color:#1e5a43;transition:transform .2s ease-out}
+.cuFast:nth-child(2)>span{background:#f9e7df;color:#ab4d38}
+.cuFast:nth-child(3)>span{background:#faedcf;color:#91611a}
+#panel .cuFast small{position:absolute;right:-7px;top:-2px;min-width:21px;padding:2px 5px;border-radius:99px;font-weight:700;line-height:1.35;font-size:.75rem;background:var(--button);color:var(--onbutton);box-shadow:0 0 0 2px var(--sheet)}
+.cuFast:hover>span{transform:translateY(-3px)}
+.cuFast svg{width:24px;height:24px}
+.cuRows{padding:7px 0}
+.cuRow,.cuTrack,.cuCover,.cuFoot,.cuText,.cuActions,.cuLine,.cuProduct{display:flex;align-items:center;gap:13px}
+.cuRow{width:100%;min-height:51px;text-align:left;padding:9px 2px;line-height:1.4;font-size:1rem;overflow-wrap:anywhere}
+.cuRow strong,.cuLine span,.cuTrack span,.cuCover span{flex:1;min-width:0}
+.cuRow>svg:first-child{color:var(--accent);height:21px;width:21px}
+.cuRow>svg:last-child,.cuCover>svg,.cuTrack>svg:last-child{color:var(--caption);width:17px;height:17px}
+.cuRow small,.cuBody small{color:var(--caption);font-size:.88rem}
+.cuRow small{max-width:34%;text-align:right}
+.cuRow:hover,.cuText:hover,.cuCover:hover{color:var(--accent)}
+.cuRow:hover svg:last-child{transform:translateX(2px)}
+.cuRow+.cuRow{border-top:1px solid color-mix(in srgb,var(--line) 62%,transparent)}
+.cuTrack{background:var(--high);text-align:left;width:100%;margin:14px auto 0;padding:13px;border-radius:13px;font-size:.94rem}
+.cuFoot{justify-content:space-between;padding:7px 0 12px;border-top:1px solid var(--line)}
+.cuText{font-weight:700;gap:7px;min-height:44px;justify-content:center;font-size:.91rem;line-height:1.4}
+.cuText svg{width:18px;height:18px}
+.cuFoot .cuText:last-child{color:var(--caption)}
+#panel:is(.cuPage,.aAccount) .dhead{gap:14px;border-bottom:1px solid var(--line);padding:16px 21px;background:var(--sheet)}
+#panel:is(.cuPage,.aAccount) .dhead h3{font-size:1.58rem;flex:1;line-height:1.2}
+#panel:is(.cuPage,.aAccount) .dhead button,.cuBack,.cuProduct .round{flex:none}
+#panel:is(.cuPage,.aAccount) .dbody{padding:20px 22px 24px}
+.cuBody,.cuEmpty,.cuOrder,.cuAddress,#cuOrders{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;overflow-wrap:anywhere}
+.cuBody{line-height:1.48}
+.cuBody>.cuRow{margin-block:-6px}
+.cuEmpty{justify-items:center;padding:20px 0;text-align:center}
+.cuEmpty>svg{padding:12px}
+.cuEmpty .primary{margin-top:8px}
+.cuFilter{display:flex;align-items:stretch;gap:3px;padding:4px;border-radius:15px;background:var(--soft);flex-wrap:wrap}
+.cuFilter button{min-height:40px;padding:6px;flex:1 0 auto;border-radius:12px;font-size:.88rem;font-weight:700}
+.cuFilter button[aria-pressed=true]{background:var(--button);color:var(--onbutton)}
+.cuFilter button:hover:not([aria-pressed=true]){background:var(--high)}
+.cuAddress,.cuOrder{padding:15px;border:1px solid var(--line);border-radius:16px;gap:7px}
+.cuLine{align-items:start;gap:10px}
+.cuLine>svg{color:var(--accent)}
+.cuLine>small{border-radius:20px;background:var(--high);color:var(--ink);padding:3px 9px;font-weight:bold}
+.cuLine:has(img){align-items:center}
+.cuLine img{width:46px;height:46px;object-fit:cover;border-radius:10px}
+.cuActions{gap:4px 14px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:6px;padding-top:5px}
+.cuActions .ccBtn{flex:1;min-width:max-content;font-size:.9rem}
+.cuActions .cuText:last-child{margin-left:auto;color:var(--caption)}
+.cuProduct{gap:8px;border-bottom:1px solid var(--line)}
+.cuProduct .mini{border:0;flex:1;min-width:0;font-size:.95rem}
+.cuProduct .mini img{width:58px;aspect-ratio:1;object-fit:cover}
+.cuProduct .cuAdd{background:var(--button);color:var(--onbutton)}
+.cuProduct .round svg{width:18px}
+.cuProduct .round:hover{border-color:var(--accent);transform:scale(1.04)}
+.cuCover{border:1px solid var(--line);padding:10px 16px 10px 10px;border-radius:17px;text-align:left;font-weight:bold}
+.cuCover img{width:30%;aspect-ratio:1.24;object-fit:cover;border-radius:11px}
+.cuBalance{display:grid;grid-template-columns:1fr 1fr;color:#fffcec;background:linear-gradient(100deg,#062e26fa,#083628ac),url(/media/valley.webp) center/cover;padding:22px;border-radius:18px;gap:12px}
+.cuBalance span{grid-column:1/-1;color:#ffe4af;font-weight:bold;font-size:.9rem}
+.cuBalance strong{display:block;font-size:1.72rem;line-height:1.18}
+#panel.cuPage label.cuCheck{display:flex;align-items:center;gap:10px;min-height:42px}
+#panel.cuPage label.cuCheck input{width:19px;height:19px;accent-color:var(--button);margin:0;flex:none}
+.cuSwitch{display:block;width:44px;background:#788780;flex:none;padding:3px;border-radius:40px}
+.cuSwitch:before{content:'';display:block;width:20px;height:20px;background:white;box-shadow:0 1px 3px #0002;border-radius:50%;transition:transform .2s}
+.cuRow[aria-checked=true] .cuSwitch{background:#247456}
+.cuRow[aria-checked=true] .cuSwitch:before{transform:translateX(18px)}
+#panel.ccBox:has(.cuBack) .ccBack{display:none}
+@media(max-width:480px),(max-height:740px){
+ #panel.cuHome .dhead{min-height:110px;padding:20px}
+ .cuAvatar{width:52px;height:52px;font-size:1.05rem}
+ .cuQuick{padding:12px 0 10px}
+ .cuFast{font-size:.86rem;gap:6px}
+ .cuFast>span{width:44px;height:44px}
+ .cuRow{min-height:47px;font-size:.94rem;gap:9px}
+ .cuRows{padding:4px 0}
+ .cuFoot{padding:3px 0 6px}
+ #panel:is(.cuPage,.aAccount) .dhead{padding:12px 14px;gap:10px}
+ #panel:is(.cuPage,.aAccount) .dbody{padding:16px}
+ .cuProduct .mini{gap:8px}
+ .cuProduct .mini img{width:44px}
+ .cuFilter button{font-size:.82rem}
+ .cuActions .ccBtn{min-width:0;flex:auto}
+ #panel.ccBox:has(.cuBack) .dhead{padding-inline:12px;gap:9px}
+}
+@media(prefers-reduced-motion:reduce){.cuFast:hover>span{transform:none}.cuSwitch:before{transition:none}}
+#panel:is(.aAccount,.cuPage,.ccBox) .dhead h3{min-width:0;overflow-wrap:anywhere}
+html:not([lang=en]) #panel:is(.aAccount,.cuPage,.ccBox) .dhead h3{font:700 clamp(1rem,5vw,1.28rem)/1.45 DM,SI,TA,sans-serif}
+#panel:is(.aAccount,.cuPage,.ccBox) .dhead .round{flex:none}
+#panel .cuRow>strong{min-width:0}
+#panel.cuPage .cuBody select,#panel.cuPage .cuBody input{min-width:0}
+#panel .cuProduct .mini,#panel .cuProduct .mini>div{overflow-wrap:anywhere;min-width:0}
+body:not(.siteQuiet) #panel .cuHomeBody,body:not(.siteQuiet) #panel .cuBody{animation:cuIn .22s ease-out}
+@keyframes cuIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){body:not(.siteQuiet) #panel .cuHomeBody,body:not(.siteQuiet) #panel .cuBody{animation:none}}

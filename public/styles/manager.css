@@ -1,0 +1,63 @@
+.fTabs{display:flex;gap:6px;flex-wrap:wrap}.studio .fTabs button{padding:7px 10px;border-radius:18px;font-size:14px}.studio .fTabs button.sel{background:#154f40;color:white;border-color:#154f40}.fCal{background:#f6faf8;padding:14px;border:1px solid var(--edge);border-radius:10px;margin:12px 0;overflow-wrap:anywhere}.fCal p{margin:8px 0;white-space:pre-line}.fLine{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge);padding:10px 0}.ccChoice{display:flex;gap:10px;align-items:center;margin-bottom:8px}.studio .ccChoice input{width:18px;height:18px;accent-color:#16513e}.studio .cCommands{gap:7px}.studio .ccChoice,.studio .fCal{font-size:15px}.studio .cHeading h2{font-size:18px}.studio .cHeading{gap:9px}.studio #tabname{flex:1}.studio .cHeading .cLink{padding-inline:2px}
+.studio .bkDatePreview{padding:14px;background:#eef7f2;border-radius:10px;border:1px solid #badacb;display:grid;gap:10px;margin:12px 0}
+.studio .bkDatePreview b{font-size:16px;color:#144e3a}
+.studio .bkDatePreview .cNote{margin:0}
+.studio .bkEvent.bkSelected{border-color:#237453;box-shadow:inset 3px 0 0 #237453}
+.studio .bkDateButtons{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.studio .bkDateButtons button{padding:8px 10px;font-size:14px;min-height:38px}
+.studio .bkEvent .cPair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.studio .bkEvent select{min-width:0}
+#fsStock{max-height:310px;overflow:auto;margin:14px 0 24px;overscroll-behavior:contain;border:1px solid var(--edge);border-radius:10px}
+.salePick,.saleTitle{display:flex;align-items:center;gap:10px;padding:9px;font-size:15px;line-height:1.3}
+.salePick{cursor:pointer;border-bottom:1px solid var(--edge)}
+.salePick:last-child{border:none}
+.salePick:has(input:checked){background:#e8f6ed}
+.salePick:has(input:disabled){opacity:.65;cursor:default}
+.studio .salePick input[type="checkbox"]{width:18px;height:18px;flex:none;appearance:auto;accent-color:#176049}
+.salePick img,.saleTitle img{width:47px;height:47px;border-radius:7px;object-fit:cover}
+.salePick small,.saleTitle small,.saleQuote small{display:block;color:#4b665a;font-size:13px;margin-top:3px}
+.saleTitle{padding:0;margin-bottom:15px}
+.saleTitle b{flex:1}
+.saleLine .cField{margin-bottom:12px}
+.saleQuote{font-size:15px;line-height:1.5;color:#83401a}
+.saleQuote s{color:#4c5b56;margin-right:5px}
+.saleQuote b{color:#125840;font-size:18px}
+.promoBulk,.promoChoice{display:flex;align-items:center;gap:8px}
+.promoBulk{flex-wrap:wrap}
+.studio .promoChoice input[type=checkbox]{appearance:auto;width:19px;height:19px;accent-color:#176049;padding:0;flex:none}
+.promoChoice .campaign{min-width:0;flex:1}
+.quickPromos{margin:0 0 15px;border:1px solid #8ead9e;border-radius:9px;padding:10px}
+.quickPromos summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--pine)}
+.quickOffer .cField{margin-bottom:9px}
+.quickOffer .cPair{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.quickOffer .cLink{font-size:14px}
+/* Recipe book */
+.rbPanel{font-size:16px;line-height:1.45}
+.studio .rbPrimary,.studio .rbDone{background:#14533f;color:white;font-weight:650;padding:11px 16px}
+.studio .rbPrimary{font-size:16px;width:100%}
+.studio .rbPrimary:hover,.studio .rbDone:hover{background:#0f4032}
+.rbBar,.rbCover,.rbRow,.rbProduct{display:flex;align-items:center;gap:12px}
+.rbBar{justify-content:space-between;flex-wrap:wrap}
+.rbPanel .rbRow{width:100%;padding:11px;margin-top:10px;text-align:left;border:1px solid var(--edge);border-radius:11px}
+.rbThumb{width:66px;aspect-ratio:1;object-fit:cover;flex:none;border-radius:8px;display:block}
+.rbDish{background-image:url(/media/kitchen.webp);background-size:300% 100%;background-repeat:no-repeat}
+.rbCaption,.rbProduct span{min-width:0;flex:1;overflow-wrap:anywhere}
+.rbCaption b{font-size:16px}
+.rbPanel small{display:block;color:#50695e;font-size:13px;margin-top:2px;line-height:1.45}
+.rbCaption strong,.rbEdit,.rbOpen{color:#165440;font-weight:600}
+.rbOpen{font-size:14px}
+.rbPanel textarea{font-size:16px;line-height:1.55}
+.rbCover .rbThumb{width:87px}
+.rbUpload{position:relative;display:inline-block;border:1px solid #aac7b8;border-radius:8px;padding:7px 12px;cursor:pointer;color:#15513c;font-weight:600;font-size:14px}
+.rbUpload:focus-within{outline:2px solid #569c83}
+.rbUpload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.rbPhotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
+.studio .rbPhotos button{padding:5px;font-size:13px}
+.rbPhotos .rbThumb{width:100%;margin-bottom:5px}
+#rbChoices{max-height:245px;overflow:auto;overscroll-behavior:contain;border-radius:9px;border:1px solid var(--edge)}
+.rbProduct{padding:9px;cursor:pointer;font-size:14px;font-weight:550}
+.rbProduct+ .rbProduct{border-top:1px solid var(--edge)}
+.rbProduct:has(input:checked){background:#eff7f0}
+.rbProduct img{width:44px;height:44px;object-fit:cover;border-radius:7px}
+.studio .rbProduct input{width:19px;height:19px;flex:none;appearance:auto;accent-color:#164c3e}
+@media(max-width:380px){.rbPanel .rbRow{gap:8px}.rbRow .rbThumb{width:50px}}
