@@ -276,3 +276,43 @@ test('recipe shelf, live filtering, pantry checklist and shopping list', async (
   await page.getByRole('button', { name: /Add listed packs/ }).click()
   await expect(page.locator('.cartrow').first()).toBeVisible()
 })
+
+test('one offline export can be applied only once on a separate browser profile', async ({
+  page,
+  browser,
+  context,
+}) => {
+  await page.goto('/admin.html#pos')
+  await button(page, 'Open shift').click()
+  const scan = page.getByLabel('Scan code', { exact: true })
+  await scan.fill('SKU-1')
+  await scan.press('Enter')
+  await context.setOffline(true)
+  try {
+    await expect(page.getByText(/Offline · cash only/)).toBeVisible()
+    await page.getByLabel('Cash received').fill('10000')
+    await button(page, 'Complete sale').click()
+    await expect(page.locator('.receipt')).toContainText('Offline cash')
+  } finally {
+    await context.setOffline(false)
+  }
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Export receipt queue' }).click()
+  const path = await (await download).path()
+  const receiver = await browser.newPage()
+  try {
+    await receiver.goto(page.url())
+    await receiver.getByText('Offline access & devices').click()
+    await receiver.getByText('Receive cash sales from another browser').click()
+    const file = receiver.getByLabel('Receipt file')
+    await file.setInputFiles(path)
+    await button(receiver, 'Post receipt file').click()
+    await expect(receiver.getByText('Imported cash and stock movements')).toBeVisible()
+    await file.setInputFiles(path)
+    await expect(receiver.getByText(/Duplicate receipt/)).toBeVisible()
+    await expect(button(receiver, 'Post receipt file')).toBeDisabled()
+    await width(receiver)
+  } finally {
+    await receiver.close()
+  }
+})

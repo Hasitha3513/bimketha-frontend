@@ -214,3 +214,30 @@ test('consented quote snapshots, independent approval and one draft invoice', ()
   approve(quotes()[0].invoice)
   assert.equal(book().length, 1)
 })
+import { importSales, previewSales } from '../src/features/pos/transfer.ts'
+import { balances } from '../src/features/inventory/stock.ts'
+test('cash transfer checks duplicate IDs, price, lot, outlet, closed period and rolls back a partial batch', () => {
+  const receipt = {
+    id: 'abc12345',
+    shift: 'SH-AF012345',
+    at: Date.now(),
+    units: { 0: -2 },
+    sale: 1200,
+    allocations: [{ sku: 0, code: 'OPEN', quantity: 2, expiry: '' }],
+  }
+  const file = (...rows) => JSON.stringify({ version: 1, outlet: 'HQ', rows })
+  const data = file(receipt)
+  assert.deepEqual(previewSales(data, 'HQ'), { count: 1, amount: 1200 })
+  assert.throws(() => importSales(data, 'Other'))
+  assert.throws(() => importSales(file(receipt, receipt), 'HQ'))
+  assert.throws(() => importSales(file({ ...receipt, sale: 100 }), 'HQ'))
+  assert.throws(() => importSales(file(receipt, { ...receipt, id: 'cab12345', allocations: [] }), 'HQ'))
+  assert.equal(balances(1)[0], 40)
+  save('closed', today())
+  assert.throws(() => importSales(data, 'HQ'))
+  save('closed', '')
+  importSales(data, 'HQ')
+  assert.throws(() => importSales(data, 'HQ'))
+  assert.equal(balances(1)[0], 38)
+  assert.equal(trial().sales, 1200)
+})

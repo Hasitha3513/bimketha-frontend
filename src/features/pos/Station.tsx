@@ -1,3 +1,4 @@
+import { exportSales, previewSales, importSales } from './transfer'
 import { useState, useEffect } from 'react'
 import { read, save } from '../../shared/storage'
 import { useNotice } from '../admin/controls'
@@ -67,21 +68,7 @@ export function Station({ outlet, device }: { outlet: string; device: string }) 
           </button>
           <a
             download={'offline-' + outlet + '.json'}
-            href={
-              'data:application/json;charset=utf-8,' +
-              encodeURIComponent(
-                JSON.stringify(
-                  queue.map(({ id, shift, sale, units, allocations, at }) => ({
-                    id,
-                    shift,
-                    sale,
-                    units,
-                    allocations,
-                    at,
-                  })),
-                ),
-              )
-            }
+            href={'data:application/json;charset=utf-8,' + encodeURIComponent(exportSales(outlet))}
           >
             Export receipt queue
           </a>
@@ -89,6 +76,7 @@ export function Station({ outlet, device }: { outlet: string; device: string }) 
       )}
       <details>
         <summary>Offline access & devices</summary>
+        <Transfer key={outlet} outlet={outlet} />
         <div className="tools">
           <button
             disabled={!online || status === 'Installing…'}
@@ -228,5 +216,58 @@ export function Scanner({ outlet, add }: { outlet: string; add: (sku: number, qt
       )}
       {notice}
     </section>
+  )
+}
+
+function Transfer({ outlet }: { outlet: string }) {
+  const [file, select] = useState(''),
+    [summary, preview] = useState(''),
+    { run, notice } = useNotice()
+  return (
+    <details className="panel">
+      <summary>Receive cash sales from another browser</summary>
+      <p>
+        Use an unreversed queue exported from another terminal with the same catalog and stock. Import posts
+        cash and stock movements here today. Reconcile the source queue separately after confirming success.
+      </p>
+      <label>
+        Receipt file
+        <input
+          type="file"
+          accept=".json,application/json"
+          onChange={async (e) => {
+            const input = e.currentTarget,
+              f = input.files?.[0]
+            input.value = ''
+            select('')
+            preview('')
+            if (!f) return
+            if (f.size > 200000) return preview('File too large.')
+            try {
+              const data = await f.text(),
+                info = previewSales(data, outlet)
+              select(data)
+              preview(info.count + ' receipts · ' + money(info.amount))
+            } catch (error) {
+              preview((error as Error).message)
+            }
+          }}
+        />
+      </label>
+      <p role="status">{summary}</p>
+      <button
+        disabled={!file}
+        onClick={() =>
+          run(() => {
+            importSales(file, outlet)
+            select('')
+            preview('')
+          }, 'Imported cash and stock movements')
+        }
+      >
+        Post receipt file
+      </button>
+      {notice}
+    </details>
   )
 }
