@@ -123,11 +123,24 @@ const Customer=(()=>{
    body+=`<section class="cuOrder"><div class="row"><strong>${esc(o.id)}</strong><b>${money(o.amount)}</b></div>
     <small>${stages()[o.stage]} · ${o.gift?giftKind(o.gift.kind):o.shipping?T('Pickup','ලබාගැනීම','கடையில் பெறுதல்'):gCostLabel()}</small>
     ${items}${o.promo?dealLine({...o.promo,name:esc(o.promo.label)}):''}${o.gift?giftTracking(o):''}
+    ${o.tracking?'<p>'+esc(o.courier)+' · '+esc(o.tracking)+'</p>':''}
+    ${o.issue?'<p>'+esc(o.issue)+'</p>':''}
+    ${o.proof?'<p>'+esc(o.proof)+'</p>':''}
+    ${o.claim?'<small>'+T('Return','ආපසු යැවීම','திரும்பப் பெறுதல்')+' · '+esc(o.claim.state)+'</small>':''}
+    ${o.payment?.correction?'<p>'+esc(o.payment.correction)+'</p>'+button(T('Correct payment reference','බැංකු අංකය නිවැරදි කරන්න','வங்கி எண்ணைத் திருத்தவும்'),'Customer.request('+n+',true)','ccBtn'):''}
+    ${o.stage===3&&!o.claim?button(T('Request a return','ආපසු යැවීම ඉල්ලන්න','திருப்பிக் கொடுக்கவும்'),'Customer.request('+n+',false)','ccBtn'):''}
     <div class="cuActions">${site.club.delivery?button(art('delivery')+tr(ClubData.labels.delivery),'Customer.orderAction('+n+',false)','ccBtn'):''}
      ${canBuy?button(art('plans')+labels().again,'Customer.orderAction('+n+',true)','ccBtn'):''}</div></section>`
   })
   if(i===3&&body&&count())$('cuOrders').insertAdjacentHTML('afterend',bagButton())
   $('cuOrders').innerHTML=body||emptyState('order',T('Nothing here yet','තවම මෙහි කිසිවක් නැහැ','இங்கே இன்னும் எதுவும் இல்லை'))
+ }
+ async function request(n,bank){
+  const id=orderView[n]?.id
+  if(!id||isPreview||!await Member.verify())return
+  const value=prompt(bank?T('New demo reference','නව ආදර්ශ යොමුව','புதிய மாதிரி குறிப்பு'):T('Reason for return','ආපසු යැවීමට හේතුව','திருப்பிக் கொடுப்பதற்கான காரணம்'))
+  if(!value?.trim())return
+  try{await BK.wait();window.BimLocal.customerAction(id,bank?'Resubmit':'Return',value.trim());await BK.refresh();orderPage()}catch(e){toast(e.message)}
  }
  function orderAction(i,reorder){
   if(!Member.active())return account()
@@ -179,10 +192,13 @@ const Customer=(()=>{
   page(c.kitchen&&hasGift()?L.collection:c.kitchen?L.recipes:L.gifts,body)
  }
  function rewards(){
+  const wallet=typeof window==='undefined'||isPreview?{loyalty:0,referrals:0,available:0,ref:''}:window.BimLocal.balance()
   const c=site.club,p=get('dailyPrize',null)
   const live=c.play&&p?.day===Club.day()&&!p.used
   const current=available()
-  page(labels().rewards,`<div class="cuBalance"><span>${T('Sample points','ආදර්ශ ලකුණු','மாதிரிப் புள்ளிகள்')}</span><div><strong>1,250</strong> ${T('Loyalty','සාමාජික','விசுவாசம்')}</div><div><strong>120</strong> ${T('Referrals','හඳුන්වාදීම්','பரிந்துரைகள்')}</div></div>
+  page(labels().rewards,`<div class="cuBalance"><span>${T('Sample points','ආදර්ශ ලකුණු','மாதிரிப் புள்ளிகள்')}</span><div><strong>${wallet.loyalty}</strong> ${T('Loyalty','සාමාජික','விசுவாசம்')}</div><div><strong>${wallet.referrals}</strong> ${T('Referrals','හඳුන්වාදීම්','பரிந்துரைகள்')}</div></div>
+   <div class="cuLine"><b>${T('Available points','භාවිත කළ හැකි ලකුණු','கிடைக்கும் புள்ளிகள்')} · ${wallet.available}</b></div>
+   <p>${T('Referral ID','යොමු අංකය','பரிந்துரை எண்')} · ${esc(wallet.ref||'—')}</p>
    ${c.play?row('award',tr(ClubData.labels.play),"Customer.related(()=>Club.open('play'))",live?Math.min(c.prize,p.value)+'%':''):''}
    ${current.length?current.map((o,i)=>row('tag',tr(o.title)||offerLabel(),'offerShow(available()['+i+'])',o.kind==='percent'?o.amount+'%':o.kind==='fixed'?money(o.amount):'')).join(''):'<small>'+T('No active offers today.','අදට සක්‍රිය දීමනා නැහැ.','இன்று சலுகைகள் இல்லை.')+'</small>'}`)
  }
@@ -262,5 +278,5 @@ const Customer=(()=>{
   preferences()
   Array.from(dlg.querySelectorAll('button')).find(el=>el.getAttribute('onclick')===active)?.focus({preventScroll:true})
  }
- return {home,open,back,related,clubBack,clear,editAddress,confirmRemove,saveAddress,setting,filter,orderAction,addOne,removeLike}
+ return {request,home,open,back,related,clubBack,clear,editAddress,confirmRemove,saveAddress,setting,filter,orderAction,addOne,removeLike}
 })()

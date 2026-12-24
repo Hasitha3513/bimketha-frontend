@@ -1,18 +1,257 @@
-import {changeAccount} from '../account/profiles.ts'
-import type {Account} from '../account/profiles.ts'
+import { activeUser, customers, changeAccount, type Account } from '../account/profiles.ts'
+import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 
-export interface Order {
-  id:string;amount:number;stage:number;items:Record<string,number>;names?:Record<string,string[]>
-  delivery?:{address?:string,date?:string,slot?:string}
-  gift?:{recipient:{name:string,address:string,city:string},kind:number}
+export type Recipient = { name: string; address: string; city: string; date?: string }
+export type Payment = {
+  method: 'Online' | 'Transfer'
+  reference?: string
+  slip?: string
+  correction?: string
 }
-export function orders(person:Account){return (person.data.orders?.value??[]) as Order[]}
-export function advance(ref:string,id:string,from:number,reject=false){
-  changeAccount(ref,person=>{
-    const order=orders(person).find(o=>o.id===id)
-    if(!order||order.stage!==from||from<0||from>=3||reject&&from!==0)throw Error('Order already updated. Check its status.')
-    order.stage=reject?4:from+1
-    person.data.orders.revision++
+export type Benefits = {
+  earned: number
+  points: number
+  referral: number
+  sponsor: string
+  agent: string
+  commission: number
+}
+export interface Order {
+  id: string
+  amount: number
+  stage: number
+  items: Record<string, number>
+  names?: Record<string, string[]>
+  shipping?: number
+  delivery?: { address?: string; date?: string; slot?: string; fee?: number }
+  gift?: { recipient: Recipient; others?: Recipient[]; slot?: string; kind: string }
+  at?: number
+  payment?: Payment
+  benefits?: Benefits
+  courier?: string
+  tracking?: string
+  issue?: string
+  proof?: string
+  history?: { at: number; note: string }[]
+  claim?: {
+    state: 'Requested' | 'Declined' | 'Approved' | 'Refunded'
+    reason: string
+    at: number
+    restock?: boolean
+  }
+}
+export const orders = (person: Account) => (person.data.orders?.value ?? []) as Order[]
+export const allOrders = () => customers().flatMap((user) => orders(user).map((order) => ({ user, order })))
+export const paid = (o: Order) => [1, 2, 3].includes(o.stage) && o.claim?.state !== 'Refunded'
+export const settings = () => read('policy', { perPoint: 100, referral: 50, commission: 5, minimum: 1000 })
+export function policy(perPoint: number, referral: number, commission: number, minimum: number) {
+  ensure(
+    integer(perPoint) &&
+      integer(referral, 0) &&
+      integer(commission, 0) &&
+      commission <= 100 &&
+      integer(minimum, 0),
+    'Check reward and commission settings.',
+  )
+  perform('Rules', 'New orders only', () => save('policy', { perPoint, referral, commission, minimum }))
+}
+type Withdrawal = {
+  id: string
+  owner: string
+  amount: number
+  at: number
+  status: 'Pending' | 'Paid' | 'Declined'
+}
+export const withdrawals = () => read<Withdrawal[]>('withdrawals', [])
+export function balance(ref = activeUser()?.ref) {
+  let loyalty = 0,
+    referrals = 0,
+    commission = 0,
+    pending = 0,
+    redeemed = 0
+  if (ref)
+    for (const { user, order: o } of allOrders()) {
+      const b = o.benefits
+      if (!b || o.stage === 4 || o.claim?.state === 'Refunded') continue
+      if (user.ref === ref) redeemed += b.points
+      if (o.stage === 3) {
+        if (user.ref === ref) loyalty += b.earned
+        if (b.sponsor === ref) referrals += b.referral
+        if (b.agent === ref) commission += b.commission
+      } else if (b.agent === ref) pending += b.commission
+    }
+  const reserved = withdrawals()
+    .filter((w) => w.owner === ref && w.status !== 'Declined')
+    .reduce((sum, w) => sum + w.amount, 0)
+  const used = read<Record<string, number>>('posPoints', {})[ref || ''] || 0
+  return {
+    ref,
+    loyalty,
+    referrals,
+    redeemed: redeemed + used,
+    available: loyalty + referrals - redeemed - used,
+    commission,
+    pending,
+    withdrawable: commission - reserved,
+  }
+}
+export function withdraw(amount: number) {
+  const owner = activeUser()?.ref
+  ensure(owner && integer(amount) && balance(owner).withdrawable >= amount, 'Check available commission.')
+  perform(
+    'Withdrawal request',
+    String(amount),
+    () =>
+      save('withdrawals', [
+        { id: uid('WD'), owner, amount, status: 'Pending', at: Date.now() },
+        ...withdrawals(),
+      ]),
+    owner,
+  )
+}
+export function payout(id: string, approve: boolean) {
+  const list = withdrawals(),
+    row = list.find((w) => w.id === id)
+  ensure(row?.status === 'Pending', 'Request is no longer open.')
+  ensure(!approve || balance(row.owner).withdrawable >= 0, 'A reversal reduced the available balance.')
+  row.status = approve ? 'Paid' : 'Declined'
+  perform('Withdrawal ' + row.status, id, () => save('withdrawals', list))
+}
+export type Application = { role: number; city: number; business?: string }
+export const applications = (u: Account) => (u.data.applications?.value || []) as Application[]
+export const approved = (u: Account, role: number) =>
+  applications(u).some(
+    (a, i) => a.role === role && read<Record<string, string>>('applications', {})[u.ref + i] === 'Approved',
+  )
+export function capture(user: Account, order: Order, points = 0, code = '') {
+  const plan = settings(),
+    source = customers().find((c) => c.ref.toLowerCase() === code.trim().toLowerCase())
+  ensure(!code.trim() || (source && source.ref !== user.ref), 'Use a different valid referral ID.')
+  ensure(
+    integer(points, 0) && points <= Math.max(0, balance(user.ref).available) && points <= order.amount,
+    'Check your points.',
+  )
+  const agent = source && approved(source, 0) ? source.ref : ''
+  const first = !orders(user).some((o) => o.stage !== 4 && o.claim?.state !== 'Refunded')
+  const sponsor = !agent && first && source && order.amount >= plan.minimum ? source.ref : ''
+  ensure(!source || agent || sponsor, 'Referral applies on an eligible first order only.')
+  const net = Math.max(0, order.amount - points - (order.delivery?.fee || 0))
+  order.amount -= points
+  order.at = Date.now()
+  order.benefits = {
+    earned: Math.floor(net / plan.perPoint),
+    points,
+    agent,
+    sponsor,
+    referral: sponsor ? plan.referral : 0,
+    commission: agent ? Math.floor((net * plan.commission) / 100) : 0,
+  }
+  if (order.stage === 0) {
+    const ref = order.payment?.reference || uid('BANK')
+    checkReference(ref)
+    order.payment = { method: 'Transfer', reference: ref.toUpperCase(), slip: order.payment?.slip }
+  } else order.payment = { method: 'Online' }
+  order.history = [{ at: order.at, note: order.stage === 0 ? 'Submitted for review' : 'Payment confirmed' }]
+  return order
+}
+function checkReference(ref: string) {
+  ensure(
+    /^[a-z0-9-]{4,40}$/i.test(ref) &&
+      !allOrders().some((x) => x.order.payment?.reference === ref.toUpperCase()),
+    'Enter a unique bank reference, 4–40 letters, digits or dashes.',
+  )
+}
+function update(ref: string, id: string, note: string, action: (o: Order) => void, actor?: string) {
+  perform(
+    'Order · ' + note,
+    id,
+    () =>
+      changeAccount(ref, (person) => {
+        const order = orders(person).find((o) => o.id === id)
+        ensure(order, 'Unknown order.')
+        action(order)
+        ;(order.history ??= []).push({ at: Date.now(), note })
+        person.data.orders.revision++
+      }),
+    actor,
+  )
+  try {
+    localStorage.setItem('bimketha.browser.records', crypto.randomUUID())
+  } catch {}
+}
+export function advance(ref: string, id: string, from: number, reject = false, proof = '') {
+  update(
+    ref,
+    id,
+    reject ? 'Payment rejected' : ['Payment approved', 'Dispatched', 'Delivered'][from],
+    (o) => {
+      ensure(
+        o.stage === from &&
+          [0, 1, 2].includes(from) &&
+          (!reject || from === 0) &&
+          (!o.payment?.correction || reject) &&
+          !o.issue,
+        'Order already updated or requires attention.',
+      )
+      if (from === 2) o.proof = proof.trim() || 'Demo handover'
+      o.stage = reject ? 4 : from + 1
+    },
+  )
+}
+export function logistics(
+  ref: string,
+  id: string,
+  action: 'Assign' | 'Failed' | 'Retry' | 'Correction',
+  value: string,
+  tracking = '',
+) {
+  ensure(value.trim(), 'Enter details.')
+  update(ref, id, action + ' · ' + value, (o) => {
+    if (action === 'Correction') {
+      ensure(o.stage === 0 && !o.payment?.correction, 'Review closed.')
+      o.payment = { ...o.payment, method: 'Transfer', correction: value }
+    } else if (action === 'Assign') {
+      ensure(o.stage === 1 && tracking.trim(), 'Enter a tracking number before dispatch.')
+      o.courier = value
+      o.tracking = tracking
+    } else {
+      ensure(o.stage === 2 && (action === 'Failed' ? !o.issue : !!o.issue), 'Check delivery status.')
+      o.issue = action === 'Failed' ? value : undefined
+    }
   })
-  localStorage.setItem('bimketha.browser.records',crypto.randomUUID())
+}
+export function customerAction(id: string, action: 'Resubmit' | 'Return', text: string, slip?: string) {
+  const ref = activeUser()?.ref
+  ensure(ref && text.trim(), 'Check your entry.')
+  update(
+    ref,
+    id,
+    action,
+    (o) => {
+      if (action === 'Return') {
+        ensure(o.stage === 3 && !o.claim, 'This item is not eligible for another return.')
+        o.claim = { reason: text.trim(), state: 'Requested', at: Date.now() }
+      } else {
+        ensure(o.stage === 0 && o.payment?.correction, 'No correction requested.')
+        checkReference(text)
+        o.payment = { method: 'Transfer', reference: text.toUpperCase(), slip }
+      }
+    },
+    ref,
+  )
+}
+export function resolveClaim(
+  ref: string,
+  id: string,
+  decision: 'Approved' | 'Declined' | 'Refunded',
+  restock = false,
+) {
+  update(ref, id, 'Return ' + decision, (o) => {
+    ensure(
+      o.claim?.state === (decision === 'Refunded' ? 'Approved' : 'Requested'),
+      'Return already updated.',
+    )
+    o.claim.state = decision
+    o.claim.restock = decision === 'Refunded' && restock
+  })
 }

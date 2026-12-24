@@ -83,3 +83,86 @@ test('rejected lots can be returned but cannot be packed', () => {
   assert.throws(() => reserve(id, 'X', 100, 1, 0, 0))
   assert.equal(pouches(), 2)
 })
+import { activeUser, enter, shop } from '../src/features/account/profiles.ts'
+import { storefrontRequest } from '../src/features/cart/submit.ts'
+import {
+  advance,
+  orders,
+  customerAction,
+  logistics,
+  resolveClaim,
+  balance,
+  withdraw,
+  payout,
+  withdrawals,
+  policy,
+} from '../src/features/orders/fulfillment.ts'
+const login = (n) => enter(n + '@example.test', n, 'Email')
+const place = (id, stage, extra = {}) =>
+  storefrontRequest('data', {
+    kind: 'orders',
+    revision: activeUser().data.orders?.revision || 0,
+    value: [{ id, stage, items: { 0: 2 }, amount: 1000, ...extra }, ...orders(activeUser())],
+  })
+test('correction, dispatch failure, retry, proof, return, refund and referral reversal', () => {
+  login('sponsor')
+  const sponsor = activeUser().ref
+  login('buyer')
+  const ref = activeUser().ref
+  assert.throws(() => place('A', 0, { referral: ref }))
+  place('A', 0, { referral: sponsor, payment: { reference: 'BANK-001' } })
+  assert.throws(() => place('B', 0, { payment: { reference: 'bank-001' } }))
+  logistics(ref, 'A', 'Correction', 'Mismatch')
+  assert.throws(() => advance(ref, 'A', 0))
+  customerAction('A', 'Resubmit', 'BANK-002')
+  advance(ref, 'A', 0)
+  logistics(ref, 'A', 'Assign', 'Sample', 'TRK')
+  advance(ref, 'A', 1)
+  logistics(ref, 'A', 'Failed', 'Delay')
+  assert.throws(() => advance(ref, 'A', 2))
+  logistics(ref, 'A', 'Retry', 'Tomorrow')
+  advance(ref, 'A', 2, false, 'Test proof')
+  assert.equal(balance().available, 10)
+  assert.equal(balance(sponsor).referrals, 50)
+  customerAction('A', 'Return', 'Damaged')
+  assert.throws(() => resolveClaim(ref, 'A', 'Refunded'))
+  resolveClaim(ref, 'A', 'Approved')
+  resolveClaim(ref, 'A', 'Refunded', true)
+  assert.throws(() => resolveClaim(ref, 'A', 'Refunded'))
+  assert.equal(balance().available, 0)
+  assert.equal(balance(sponsor).referrals, 0)
+  assert.equal(balances(2)[0], 40)
+})
+test('points held on submission, released on rejection and historical earnings preserved', () => {
+  login('buyer')
+  const ref = activeUser().ref
+  place('A', 1)
+  policy(50, 25, 1, 200)
+  advance(ref, 'A', 1)
+  advance(ref, 'A', 2)
+  assert.equal(balance().available, 10)
+  assert.throws(() => place('B', 0, { redeem: 11 }))
+  place('C', 0, { redeem: 10 })
+  assert.equal(balance().available, 0)
+  advance(ref, 'C', 0, true)
+  assert.equal(balance().available, 10)
+})
+test('approved agent attribution, withdrawals and once-only payouts', () => {
+  login('agent')
+  const agent = activeUser().ref
+  shop('data', { kind: 'applications', revision: 0, value: [{ role: 0, city: 0 }] })
+  save('applications', { [agent + 0]: 'Approved' })
+  login('buyer')
+  const ref = activeUser().ref
+  place('A', 1, { referral: agent })
+  assert.equal(balance(agent).pending, 50)
+  advance(ref, 'A', 1)
+  advance(ref, 'A', 2)
+  login('agent')
+  withdraw(50)
+  assert.throws(() => withdraw(1))
+  const id = withdrawals()[0].id
+  payout(id, true)
+  assert.throws(() => payout(id, true))
+  assert.equal(balance().withdrawable, 0)
+})

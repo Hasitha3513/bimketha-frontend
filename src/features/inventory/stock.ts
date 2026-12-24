@@ -22,7 +22,7 @@ export function balances(length: number) {
   }
   for (const item of journal()) apply(item.units, 1)
   for (const user of customers())
-    for (const order of orders(user)) if (order.stage !== 4) apply(order.items, -1)
+    for (const order of orders(user)) if (order.stage !== 4 && !order.claim?.restock) apply(order.items, -1)
   return qty
 }
 export function record(length: number, value: Omit<Movement, 'id' | 'at'>) {

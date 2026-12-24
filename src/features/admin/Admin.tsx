@@ -30,8 +30,10 @@ import { Metrics, Grid, Empty, money } from './ui'
 import './admin.css'
 
 import { Warehouse } from '../warehouse/Warehouse'
+import { Rewards } from '../rewards/Rewards'
 const pages = [
   ['overview', 'Overview', LayoutDashboard, Overview],
+  ['rewards', 'Rewards & payouts', Tag, Rewards],
   ['orders', 'Orders', ShoppingBag, Orders],
   ['customers', 'Customers', Users, Customers],
   ['inventory', 'Inventory', Boxes, Inventory],
