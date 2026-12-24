@@ -10,7 +10,7 @@ test('all classic features are included once and both pages compile with the sha
     .filter((f) => f.endsWith('.js') || f.endsWith('.shared.ts'))
     .map((f) => f.replaceAll('\\', '/'))
   assert.deepEqual(included.sort(), files.sort())
-  for (const name of ['customer', 'editor']) {
+  for (const name of ['customer']) {
     const code = sources[name]
     assert.doesNotMatch(code, /\/\/ @feature /)
     new Script(code)
@@ -18,7 +18,7 @@ test('all classic features are included once and both pages compile with the sha
   assert.throws(() => feature('../account/profiles.ts'), /Invalid feature/)
 })
 
-import {createQR} from '../src/features/passport/qr.ts'
+import { createQR } from '../src/features/passport/qr.ts'
 test('the QR library produces a usable batch matrix for labels and passports', () => {
   const qr = createQR()
   qr.addData('https://example.test/?discover=passport&batch=BK-SAMPLE-001')

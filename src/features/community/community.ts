@@ -9,7 +9,7 @@ export type Plan = {
   days: number
   ready: boolean
 }
-type Post = {
+export type Post = {
   owner: string
   id: string
   kind: string
@@ -52,7 +52,10 @@ export function community(path: string, body?: Record<string, unknown>) {
   if (path === 'activity')
     return {
       posts: posts(),
-      counts: Object.entries(read('stats', {})).map(([event, hits]) => ({ event, hits })),
+      counts: Object.entries(read<Record<string, number>>('stats', {})).map(([event, hits]) => ({
+        event,
+        hits,
+      })),
       votes: results(),
       plans: tally(plans().map((p) => p.status)).map(([status, n]) => ({ status, n })),
     }

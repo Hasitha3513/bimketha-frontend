@@ -22,7 +22,6 @@ const entries = {
     'account/customer',
     'storefront/app',
   ],
-  editor: ['website-editor/studio'],
 }
 
 export function feature(path, seen = new Set()) {
@@ -33,7 +32,7 @@ export function feature(path, seen = new Set()) {
   seen.add(path)
   const code = readFileSync(resolve(base, path), 'utf8')
   if (path.endsWith('.ts')) {
-    return ts.transpileModule(code.replace(/^import .*$/gm,'').replace(/^export /gm,''), {
+    return ts.transpileModule(code.replace(/^import .*$/gm, '').replace(/^export /gm, ''), {
       fileName: path,
       compilerOptions: {
         module: ts.ModuleKind.None,

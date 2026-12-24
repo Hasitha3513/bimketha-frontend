@@ -1,4 +1,4 @@
-type SaleLine = { product: number; kind: 'percent' | 'fixed'; amount: number }
+export type SaleLine = { product: number; kind: 'percent' | 'fixed'; amount: number }
 export type SaleEvent = {
   popup: boolean
   version: number

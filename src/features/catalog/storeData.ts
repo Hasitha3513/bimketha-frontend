@@ -212,7 +212,7 @@ export const BK = (() => {
     ['Gifts', 'තෑගි', 'பரிசுகள்'],
     ...get('categories', []),
   ]
-  const items = (
+  const items: Product[] = (
     [
       [
         0,

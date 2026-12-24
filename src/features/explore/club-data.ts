@@ -13,7 +13,7 @@ export const ClubData = (() => {
     seasons: ['Seasonal themes', 'උත්සව තේමා', 'பருவத் தோற்றங்கள்'],
     mobile: ['Mobile app', 'ජංගම යෙදුම', 'கைபேசி செயலி'],
   }
-  const themes = {
+  const themes: Record<string, string[]> = {
     classic: ['Ceylon garden', 'ලක් උයන', 'இலங்கைத் தோட்டம்'],
     festive: ['Christmas', 'නත්තල', 'கிறிஸ்துமஸ்'],
     newyear: ['Avurudu', 'අවුරුදු', 'புத்தாண்டு'],

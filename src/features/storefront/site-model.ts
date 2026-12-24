@@ -101,7 +101,16 @@ export const SiteModel = (() => {
       { id: 'tour', on: true },
       { id: 'catalog', on: true },
       { id: 'gifts', on: true },
-    ],
+    ] as {
+      id: string
+      on: boolean
+      title?: string[]
+      body?: string[]
+      img?: string
+      action?: string
+      cta?: string[]
+      flip?: boolean
+    }[],
     tour: [0, 6, 7, 10],
     products: structuredClone(BK.items.slice(0, 12)),
     categories: structuredClone(BK.categories.slice(0, 10)),
