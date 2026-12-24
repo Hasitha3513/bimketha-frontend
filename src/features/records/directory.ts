@@ -161,6 +161,8 @@ export function transition(
 }
 export function route(s: Screen) {
   const x = s.title.toLowerCase()
+  if (s.type === 'ai' || /forecast|digital twin|simulator|reorder suggestions|planner|analytics/.test(x))
+    return '#analytics'
   if (/automation|risk case|fraud|approval policies/.test(x)) return '#automation'
   if (/payroll|attendance|employment|employee/.test(x)) return '#people'
   if (/website|cms|seo/.test(x)) return '?studio=site'

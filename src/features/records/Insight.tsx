@@ -1,3 +1,4 @@
+import { Analytics } from '../analytics/Analytics'
 import { useState } from 'react'
 import { money, Metrics } from '../admin/ui'
 import { availableUnits } from '../inventory/stock'
@@ -60,33 +61,7 @@ export function Insight({ screen: s }: { screen: Screen }) {
       </section>
     )
   }
-  if (s.type === 'ai' || /forecast|reorder suggestions|digital twin/i.test(s.title)) {
-    return (
-      <section className="panel">
-        <h2>Stock planning</h2>
-        <p>Based on average units in the latest 10 confirmed orders.</p>
-        <label>
-          Expected order count
-          <input type="number" min={0} value={n} onChange={(e) => units(Math.max(0, +e.target.value))} />
-        </label>
-        {availableUnits(window.BimContent).map((quantity, i) => {
-          const recent = sales
-            .filter((x) => [1, 2, 3].includes(x.order.stage) && x.order.claim?.state !== 'Refunded')
-            .sort((a, b) => (b.order.at || 0) - (a.order.at || 0))
-            .slice(0, 10)
-          const expected = Math.ceil(
-            (n * recent.reduce((a, x) => a + (x.order.items[i] || 0), 0)) / (recent.length || 1),
-          )
-          return (
-            <p key={i}>
-              {window.BimContent.products[i].name[0]} · {quantity} on hand · {expected} forecast ·{' '}
-              {Math.max(0, expected - quantity)} short
-            </p>
-          )
-        })}
-      </section>
-    )
-  }
+  if (s.type === 'ai' || /forecast|digital twin|reorder suggestions/i.test(s.title)) return <Analytics />
   if (s.type === 'dashboard') {
     const k = s.group
     const values: [string, string | number][] =

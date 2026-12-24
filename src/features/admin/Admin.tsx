@@ -1,3 +1,4 @@
+import { Analytics } from '../analytics/Analytics'
 import { Automation, useRules } from '../automation/Automation'
 import { Find } from './Find'
 import { People } from '../people/People'
@@ -49,6 +50,7 @@ const pages = [
   ['applications', 'Partners', Truck, Network],
   ['people', 'People & payroll', Users, People],
   ['finance', 'Finance', Receipt, Finance],
+  ['analytics', 'Forecasts & scenarios', Layers, Analytics],
   ['reports', 'Reports', Receipt, Reports],
   ['engagement', 'Customer services', MessagesSquare, Engagement],
   ['automation', 'Automation', Zap, Automation],

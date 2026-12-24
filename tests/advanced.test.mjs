@@ -134,3 +134,29 @@ test('automation proposal, preview, dual review, scheduling, deduplication, assi
   assert.equal(rules()[1].state, 'Retired')
   assert.equal(evaluate(), 0)
 })
+import {
+  answer,
+  projection,
+  defaults,
+  predict,
+  capture,
+  scenarios,
+} from '../src/features/analytics/forecast.ts'
+test('forecasts separate sales channels, omit reversed sales, compare models and keep stock unchanged', () => {
+  assert.equal(predict(Array(28).fill(7)).daily, 7)
+  assert.equal(predict(Array(28).fill(0)).method, 'No sales')
+  const base = { at: Date.now(), units: { 0: -3 }, sale: 1500 }
+  save('journal', [
+    { id: 'A', ...base },
+    { id: 'B', ...base },
+    { id: 'C', ...base, reversed: 'B', sale: -1500, units: { 0: 3 } },
+  ])
+  const run = projection(defaults)
+  assert.equal(run[0].sold, 3)
+  assert.equal(run[0].stock, 37)
+  assert.equal(projection({ ...defaults, channel: 'Web' })[0].sold, 0)
+  assert.match(answer('top sales', run), /Tea/)
+  capture('Compare', defaults)
+  assert.equal(scenarios().length, 1)
+  assert.throws(() => capture('Invalid', { ...defaults, horizon: -2 }))
+})
