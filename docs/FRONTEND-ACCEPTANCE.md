@@ -1,0 +1,44 @@
+# BIM KETHA frontend acceptance
+
+Use `feature/frontend-acceptance` for a complete checkout of this iteration. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+
+| Branch after `feature/` | What to exercise |
+| --- | --- |
+| warehouse-quality | In Procurement create a supplier and order. Receive the lot into a bin, inspect it and add pouches. In Packaging reserve a run, inspect it and release or reject it. |
+| orders-rewards | Submit a transfer in the shop, ask for a reference correction in Orders, resubmit, approve, dispatch and record delivery proof. Request a return and inspect points before and after refund. |
+| network-pos | Submit a partner application and approve it in Partners. Request stock at the outlet, quote, accept, dispatch and receive it. Open a cashier shift, hold a bill and test a split payment. |
+| finance-controls | Submit a manual journal in Finance. Change the demo operator to review it. Inspect the trial balance, bank and cash movements and close a manual period. |
+| workspace-flows | Search Workspaces, add an entry, move it through its workflow, review a request and inspect the audit log. Test a support ticket, opted-in campaign and published course quiz. |
+| member-services | Issue a gift credit in Customers and redeem it at checkout. In the account, open a paid invoice, test a price alert, submit a sample ID and inspect device options. |
+| lot-traceability | Release two lots with different dates. Check the earliest eligible expiry in Inventory, order reservations and a POS receipt. Test a refund, a recall and a local offline cash review. |
+| people-payroll | In People & payroll hire a candidate, schedule attendance, request leave and switch reviewer. Submit a pay period to Finance, approve under a different operator and open the payslip. |
+| customer-locales | Change customer language. Check role applications and the agent or franchise panel. A due refill appears on account opening. Collection adds to the bag for confirmation. |
+| checkout-controls | Disable pickup in the editor and publish. Check it disappears at checkout. Cancel an unpaid order. Request cancellation of a paid order before dispatch, then approve the refund in Orders. |
+| account-privacy | Download the member summary, inspect sign-ins and request account closure. Review it in Customers. Open orders prevent closure. Reopening preserves history. |
+| admin-navigation | Press Ctrl+K or use Find. Locate an order, account, SKU, tool or module ID. Select a matching record or pin a workspace. |
+| pos-display | Open a shift and choose Customer display in another tab of the same browser. Test a member credit sale and reversal. Check the customer display omits cashier and drawer data. |
+| frontend-acceptance | Run the full Node and jsdom suite, type checking and Vite build. Use the viewport tool for visual checks. The Ubuntu sync script targets this branch. |
+
+## Reproducible checks
+
+Use Node 24 and npm. Run `npm ci --include=dev`, `npm test` and `npm run build` from the checkout. Start `npm run dev` and keep both pages on the same port and browser profile. Use a separate browser profile to start with an empty store. The demo code for a verification prompt is `246810`.
+
+- The register tests cover field definitions, route selection, creation, workflow transitions and stale writes across all 310 definitions. React rendering checks cover these definitions and the 15 main admin routes. This verifies the shared workflows. Each entry still needs business-specific review against its detailed requirements.
+- UI tests exercise account gating, registration codes, localized applications, pickup settings, checkout submission, review, dispatch, retry, workspace lookup, POS hold and resume, and the customer display. They run in jsdom. No real provider is contacted.
+- The responsive tool at `/scripts/viewports.html` uses 360, 768 and 1280 CSS pixel frames. Compare the two reported widths after each view loads. Scrollbars can reduce both values. The browser spot check included the storefront, Tamil heading, admin overview, procurement, POS, workspaces, finance, orders and the recipe editor. This is a sample of layouts in Chromium.
+- The stock checks use a simulated opening quantity of 40 units per HQ SKU. Batch issues prefer earlier expiries. Untraced opening stock and prior adjustments use the catalog lot. A recall conservatively blocks the entire SKU. Retail stock transfers preserve allocated lots.
+- The local workspace uses one storage write for grouped operations. It cannot guarantee multi-device exclusion. An operations checkpoint omits sign-in sessions, uploaded files and store release history. The editor retains the most recent 15 published revisions. Large images or many records may exhaust browser storage.
+
+## Decisions to validate
+
+Defaults are for demonstration. The initial rules award one loyalty point per LKR 100 and 50 referral points on an eligible first order of at least LKR 1,000. The sample agent rate is 5%. Change these in Rewards & payouts for subsequent orders. Trade requests start at 10 units. Offline POS accepts cash up to LKR 25,000 per receipt, queues up to 10 unreviewed receipts, and disables discounts and point redemption. This requires an already open counter. A local review records reconciliation without contacting a server.
+
+Head office demo payroll uses days marked present, a daily rate and manual adjustments. Finance posts approved net payroll to expenses and bank. Franchise cashiers are separate. The model omits statutory payroll rules, production tax calculations, signed franchise terms and audited inventory valuation.
+
+## Remaining boundaries
+
+- This build is frontend-only. Identities, social sign-in, OTP, recovery, device sessions, approvals and verification use browser data. The admin URL is open to anyone who can reach it. Use sample values only.
+- Payments, transfers, courier updates, rewards, messaging, tracking and refills require local actions. No external payment is processed, message sent or job scheduled. The assistant and stock forecasts use local rules.
+- The 310 directory entries share reusable controls. Advanced requirements such as full rule and automation builders, physical scanner or scale integration, detailed multi-site accounting, automated bank matching, custom label layouts and synchronized offline tills still require further implementation or validation. The prototype inventory alone cannot certify every earlier requirement.
+- The React and TypeScript features share a bridge with existing JavaScript for the storefront, campaigns and visual editor. The runtime allows local service overrides. Other feature logic still reads the browser store directly. Some validation messages and user-authored content may appear in English.
+- Full accessibility conformance, physical devices, Safari and Firefox, every business combination and real multi-user concurrency have not been certified. No backend, deployment or default-branch merge is part of this iteration.
