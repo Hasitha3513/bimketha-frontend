@@ -59,3 +59,35 @@ test('theme follows other tabs, handles keyboard dismissal and leaves admin alon
   await expect(other.locator('html')).not.toHaveAttribute('data-shop')
   await expect(other.locator('.bkAppearance,.wildlife')).toHaveCount(0)
 })
+
+test.describe('garden motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('day and night wildlife move across the viewport without blocking shopping', async ({ page }) => {
+    await page.goto('/?theme=light')
+    const layer = page.locator('.wildlife')
+    await expect(layer).toHaveCSS('pointer-events', 'none')
+    await expect(layer).toHaveAttribute('aria-hidden', 'true')
+    await expect(layer.locator('.bird:visible')).toHaveCount(3)
+    await expect(layer.locator('.butterfly:visible')).toHaveCount(3)
+    await expect(layer.locator('.perch')).toBeHidden()
+    for (const selector of ['.bird', '.butterfly', '.bat', '.owlFace']) {
+      if (selector === '.bat') await choose(page, 'dark')
+      const el = layer.locator(selector).first()
+      await expect(el).toBeVisible()
+      await expect
+        .poll(() => el.evaluate((el) => el.getAnimations().some((anim) => anim.playState === 'running')), {
+          message: selector,
+        })
+        .toBe(true)
+    }
+    await expect(layer.locator('.bird:visible')).toHaveCount(0)
+    await page.locator('#products .smallbag:enabled').first().scrollIntoViewIfNeeded()
+    await expect(page.locator('header')).toHaveClass(/pinned/)
+    await expect(layer).toHaveCSS('position', 'fixed')
+    await expect(layer.locator('.perch')).toBeInViewport()
+    await page.locator('#products .smallbag:enabled').first().click()
+    await expect(page.locator('#count')).toHaveText('1')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(() => layer.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  })
+})

@@ -1,0 +1,425 @@
+/* The transparent layer stays in the viewport. Dialogs, navigation and the offer control sit above it. */
+.wildlife {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: 4;
+  contain: strict;
+  visibility: hidden;
+  --horizon: 44svh;
+}
+[data-shop] .wildlife {
+  visibility: visible;
+}
+.wildlife * {
+  pointer-events: none !important;
+}
+.wildlife svg {
+  display: block;
+  overflow: visible;
+  stroke: none;
+  fill: initial;
+  width: 100%;
+  height: auto;
+}
+.wildlife .dayGarden,
+.wildlife .nightGarden {
+  position: absolute;
+  inset: 0;
+  animation: gardenIn 0.6s both;
+}
+.wildlife .flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+.wildlife .bird,
+.wildlife .bat {
+  width: clamp(40px, 4.4vw, 74px);
+  filter: drop-shadow(0 1px 1px #ffe8b836);
+  animation: gardenCross 19s -5s linear infinite;
+}
+.wildlife .flight2 {
+  width: clamp(27px, 2.65vw, 45px);
+  animation-duration: 26s;
+  animation-delay: -5.65s;
+  opacity: 0.89;
+  --horizon: calc(44svh + 3svh);
+}
+.wildlife .flight3 {
+  animation: gardenCross 23s -5.8s linear infinite reverse;
+  width: clamp(32px, 3.25vw, 57px);
+  --horizon: 41svh;
+}
+.wildlife .flight3 svg {
+  transform: scaleX(-1);
+}
+.wildlife .bird .nearWing {
+  transform-origin: 52px 40px;
+  animation: swallowBeat 2.35s infinite ease-in-out;
+}
+.wildlife .bird .farWing {
+  transform-origin: 46px 39px;
+  animation: swallowBeat 2.35s -0.065s infinite ease-in-out;
+}
+.wildlife .flight2 .nearWing,
+.wildlife .flight2 .farWing {
+  animation-duration: 1.96s;
+}
+.wildlife .flight3 .nearWing,
+.wildlife .flight3 .farWing {
+  animation-duration: 2.78s;
+}
+.wildlife .bat {
+  filter: drop-shadow(0 0 1.3px #c7def36e);
+  animation-name: batSweep;
+  animation-duration: 14s;
+  animation-delay: -2.8s;
+}
+.wildlife .bat.flight2 {
+  animation-duration: 16.3s;
+  animation-delay: -4.5s;
+}
+.wildlife .bat.flight3 {
+  animation-duration: 18s;
+  animation-delay: -4.2s;
+}
+.leatherWing {
+  transform-origin: 51px 37px;
+  animation: batBeat 0.34s ease-in-out infinite;
+}
+.flight2 .leatherWing {
+  animation-duration: 0.27s;
+}
+.flight3 .leatherWing {
+  animation-duration: 0.42s;
+}
+.wildlife .butterfly {
+  width: clamp(28px, 2.95vw, 48px);
+  color: #ffb328;
+  filter: drop-shadow(0 2px 3px #22160355);
+}
+.wildlife .silkWing {
+  transform-origin: 39px 37px;
+  animation: silkBeat 0.52s ease-in-out infinite;
+}
+.wildlife .flutter1 {
+  animation: wander 17s -2s ease-in-out infinite alternate;
+  left: 1%;
+  top: 36%;
+}
+.wildlife .flutter2 {
+  animation: wander 19s -10s ease-in-out infinite alternate-reverse;
+  right: 1%;
+  left: auto;
+  top: 26%;
+  color: #52dddb;
+  --facing: -1;
+}
+.wildlife .flutter2 .silkWing {
+  animation-duration: 0.41s;
+}
+.wildlife .flutter3 {
+  animation: wander 23s -18s ease-in-out infinite alternate;
+  left: 2%;
+  top: 54%;
+  color: #f58b53;
+  width: clamp(19px, 1.85vw, 33px);
+}
+.wildlife .flutter3 .silkWing {
+  animation-duration: 0.64s;
+}
+.wildlife .perch {
+  position: absolute;
+  right: 0;
+  top: 36%;
+  width: clamp(78px, 7.7vw, 144px);
+  filter: drop-shadow(0 4px 6px #0005);
+  transition: transform 0.7s ease;
+}
+.wildlife .owlFace {
+  transform-origin: 72px 66px;
+  animation: owlWatch 12s infinite ease-in-out;
+}
+.wildlife .owlEyes {
+  transform-origin: 0px 0px;
+  animation: owlBlink 6s -1.3s infinite;
+}
+@keyframes gardenCross {
+  0% {
+    transform: translate3d(-9vw, calc(var(--horizon) - 14svh), 0) rotate(-12deg);
+  }
+  15% {
+    transform: translate3d(10vw, calc(var(--horizon) - 8svh), 0) rotate(13deg);
+  }
+  26% {
+    transform: translate3d(24vw, var(--horizon), 0) rotate(6deg);
+  }
+  44% {
+    transform: translate3d(45vw, calc(var(--horizon) + 2svh), 0) scale(0.77)
+      rotate(-6deg);
+  }
+  61% {
+    transform: translate3d(63vw, var(--horizon), 0) scale(0.69) rotate(-2deg);
+  }
+  78% {
+    transform: translate3d(85vw, calc(var(--horizon) - 6svh), 0) rotate(-14deg);
+  }
+  100% {
+    transform: translate3d(111vw, calc(var(--horizon) - 18svh), 0) rotate(-7deg);
+  }
+}
+@keyframes batSweep {
+  0% {
+    transform: translate(-10vw, 21svh) rotate(12deg);
+  }
+  14% {
+    transform: translate(10vw, 32svh) rotate(20deg);
+  }
+  21% {
+    transform: translate(19vw, 29svh) rotate(-16deg);
+  }
+  31% {
+    transform: translate(30vw, var(--horizon)) rotate(24deg);
+  }
+  44% {
+    transform: translate(44vw, calc(var(--horizon) + 1svh)) scale(0.72)
+      rotate(-9deg);
+  }
+  57% {
+    transform: translate(59vw, calc(var(--horizon) - 1svh)) scale(0.79)
+      rotate(10deg);
+  }
+  66% {
+    transform: translate(70vw, var(--horizon)) rotate(-13deg);
+  }
+  80% {
+    transform: translate(85vw, 27svh) rotate(-24deg);
+  }
+  90% {
+    transform: translate(95vw, 30svh) rotate(12deg);
+  }
+  100% {
+    transform: translate(110vw, 19svh) rotate(-20deg);
+  }
+}
+@keyframes swallowBeat {
+  0%,
+  39%,
+  100% {
+    transform: scaleY(0.65) rotate(7deg);
+  }
+  48%,
+  65%,
+  82% {
+    transform: scaleY(1) rotate(0);
+  }
+  56%,
+  73%,
+  91% {
+    transform: scaleY(-0.59) rotate(-12deg);
+  }
+}
+@keyframes batBeat {
+  0%,
+  100% {
+    transform: scaleY(1.23);
+  }
+  48% {
+    transform: scaleY(-0.62) scaleX(0.94);
+  }
+}
+@keyframes silkBeat {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  48% {
+    transform: scaleX(0.23) skewY(12deg);
+  }
+}
+@keyframes wander {
+  0% {
+    transform: scaleX(var(--facing, 1)) translate(3vw, 6svh) rotate(26deg);
+  }
+  15% {
+    transform: scaleX(var(--facing, 1)) translate(10vw, -1svh) rotate(5deg);
+  }
+  24% {
+    transform: scaleX(var(--facing, 1)) translate(8vw, 3svh) rotate(-13deg);
+  }
+  35% {
+    transform: scaleX(var(--facing, 1)) translate(14vw, 12svh) rotate(21deg);
+  }
+  52% {
+    transform: scaleX(var(--facing, 1)) translate(5vw, 18svh) rotate(-19deg);
+  }
+  70% {
+    transform: scaleX(var(--facing, 1)) translate(8vw, 11svh) rotate(12deg);
+  }
+  88% {
+    transform: scaleX(var(--facing, 1)) translate(2vw, 8svh) rotate(-5deg);
+  }
+  100% {
+    transform: scaleX(var(--facing, 1)) translate(6vw, 1svh) rotate(10deg);
+  }
+}
+@keyframes owlWatch {
+  0%,
+  24%,
+  68%,
+  100% {
+    transform: rotate(0);
+  }
+  28%,
+  44% {
+    transform: rotate(-11deg);
+  }
+  49%,
+  57% {
+    transform: rotate(-4deg);
+  }
+  85%,
+  95% {
+    transform: rotate(9deg);
+  }
+}
+@keyframes owlBlink {
+  0%,
+  26%,
+  30%,
+  78%,
+  82%,
+  100% {
+    transform: scaleY(1);
+  }
+  28%,
+  80% {
+    transform: scaleY(0.06);
+  }
+}
+/* Leave the centre of the product grid and all of the sticky controls clear. */
+.storefront:has(#header.pinned) .wildlife :is(.dayGarden, .nightGarden) {
+  mask-image: linear-gradient(
+    to right,
+    #000 1%,
+    #0005 13%,
+    transparent 21% 77%,
+    #0004 88%,
+    #000 99%
+  );
+}
+.storefront:has(#header.pinned) .wildlife .perch {
+  transform: translateX(14%) scale(0.86);
+  transform-origin: 100% 65%;
+}
+@media (max-width: 700px) {
+  .wildlife {
+    --horizon: 54svh;
+  }
+  .wildlife .flight2 {
+    --horizon: 51svh;
+  }
+  .wildlife .flight3 {
+    --horizon: 56svh;
+  }
+  .wildlife .perch {
+    top: 45%;
+    width: 67px;
+  }
+  .wildlife .flutter2 {
+    top: 42%;
+  }
+  .wildlife .flutter1 {
+    top: 43%;
+  }
+  .wildlife .flutter3 {
+    top: 22%;
+    left: -2%;
+  }
+  .wildlife .bird,
+  .wildlife .bat {
+    animation-duration: 12s;
+  }
+  .wildlife .flight2 {
+    animation-duration: 15s;
+  }
+  .wildlife .flight3 {
+    animation-duration: 16.5s;
+  }
+  .wildlife .bat.flight1 {
+    animation-delay: -3.9s;
+  }
+  .wildlife .bat.flight3 {
+    animation-delay: -5.2s;
+  }
+  body.storefront:has(.ccDock):not(:has(.pinned)) #offersBtn {
+    bottom: calc(134px + env(safe-area-inset-bottom));
+  }
+  body.storefront:has(.ccDock) .rfoot #rsound {
+    margin-right: 0;
+    font-size: 11px;
+    gap: 8px;
+    letter-spacing: 0;
+  }
+  html:not([lang="en"]) body.storefront:has(.ccDock) .rfoot #rsound {
+    font-size: 0;
+    gap: 0;
+  }
+}
+/* Keep wildlife still when the operating system requests reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .wildlife * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .wildlife .flight1 {
+    left: 18%;
+    top: var(--horizon);
+  }
+  .wildlife .flight2 {
+    left: 12%;
+    top: calc(var(--horizon) - 3svh);
+  }
+  .wildlife .flight3 {
+    left: 72%;
+    top: var(--horizon);
+  }
+  .wildlife .flutter1 {
+    left: 6%;
+    top: 58%;
+  }
+  .wildlife .flutter2 {
+    right: 6%;
+    top: 42%;
+  }
+  .wildlife .flutter3 {
+    display: none;
+  }
+}
+.siteQuiet .wildlife {
+  display: none;
+}
+@media print {
+  .wildlife {
+    display: none;
+  }
+}
+
+@keyframes gardenIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 360px) {
+  body.storefront:has(.ccDock) .rfoot #rsound {
+    font-size: 0;
+    gap: 0;
+  }
+}

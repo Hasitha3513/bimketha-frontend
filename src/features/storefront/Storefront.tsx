@@ -1,3 +1,4 @@
+import { Wildlife } from '../ambience/Wildlife'
 import { CatalogRoute } from '../mobile/Offline'
 import { RefillItems, type RefillProps } from '../subscriptions/RefillItems'
 import { Shelf, Recipe, type ShelfProps, type RecipeProps } from '../recipes/Kitchen'
@@ -170,6 +171,7 @@ export default function Storefront() {
         <div id="store" />
       </main>
       <footer id="foot" />
+      <Wildlife />
       <CatalogRoute />
       <dialog id="panel" />
       <dialog id="memberGate" aria-labelledby="mHeading" aria-describedby="mWhy" />
