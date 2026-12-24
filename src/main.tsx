@@ -13,12 +13,16 @@ async function start(){
   document.body.className=admin?(editing?'studio':'operations'):'storefront'
   await bootstrap()
   if(editing){
-    const {default:Editor}=await import('./editor/Editor')
+    const {default:Editor}=await import('./features/website-editor/Editor')
     root.render(<Editor/>)
     return
   }
-  if(admin){root.render(<a href="/admin.html?studio=site">Website editor</a>);return}
-  const {default:Storefront}=await import('./store/Storefront')
+  if(admin){
+    const {default:Admin}=await import('./features/admin/Admin')
+    root.render(<Admin/>)
+    return
+  }
+  const {default:Storefront}=await import('./features/storefront/Storefront')
   root.render(<Storefront/>)
 }
 start().catch(error=>{console.error(error);root.render(<p role="alert">Cannot load BIM KETHA. Enable browser storage and reload.</p>)})

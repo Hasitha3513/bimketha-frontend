@@ -1,0 +1,70 @@
+import {useEffect,useReducer,useState} from 'react'
+import {Boxes,LayoutDashboard,ShoppingBag,Users,Store,Package,Receipt,Truck,BookOpen,Tag,Globe,Settings2,MessagesSquare,Layers,SunMoon,Zap} from 'lucide-react'
+import {Inventory} from '../inventory/Inventory'
+import {Orders,stages,webOrders} from '../orders/Orders'
+import {Customers,Applications} from '../customers/Customers'
+import {Terminal} from '../pos/Terminal'
+import {Packaging} from '../packaging/Packaging'
+import {Reports} from '../finance/Reports'
+import {Workspace} from '../records/Workspace'
+import { subscribe, read, save, prefix } from '../../shared/storage'
+import { customers } from '../account/profiles.ts'
+import {Metrics,Grid,Empty,money} from './ui'
+import './admin.css'
+
+const pages=[
+ ['overview','Overview',LayoutDashboard,Overview],['orders','Orders',ShoppingBag,Orders],
+ ['customers','Customers',Users,Customers],['inventory','Inventory',Boxes,Inventory],
+ ['pos','Point of sale',Store,Terminal],['packaging','Packaging',Package,Packaging],
+ ['applications','Applications',Truck,Applications],['reports','Reports',Receipt,Reports],
+ ['records','Workspaces',Layers,Workspace]
+] as const
+const shop=[
+ ['site','Website editor',Globe],['catalog','Catalog',Boxes],['recipes','Recipe book',BookOpen],
+ ['offers','Offers & popups',Tag],['flash','Flash sales',Zap],['features','Customer features',Settings2],
+ ['insights','Activity & reviews',MessagesSquare]
+] as const
+const route=()=>pages.find(p=>p[0]===location.hash.slice(1))||pages[0]
+export default function Admin(){
+ const [page,select]=useState(route),[,refresh]=useReducer(n=>n+1,0)
+ const [id,title,,Screen]=page
+ useEffect(()=>{
+   function navigate(){select(route());window.scrollTo(0,0)}
+   function update(e:StorageEvent){if(e.key===prefix+'releases')location.reload()}
+   window.addEventListener('storage',update)
+   window.addEventListener('hashchange',navigate)
+   const off=subscribe(refresh)
+   return ()=>{off();window.removeEventListener('storage',update);window.removeEventListener('hashchange',navigate)}
+ },[])
+ useEffect(()=>{document.title=title+' · BIM KETHA'},[title])
+ return <div className={'admin '+(read('contrast',false)?'contrast':'')}>
+  <aside>
+    <a className="brand" href="#overview"><img src="/media/0.jpeg" alt=""/>BIM KETHA</a>
+    <nav aria-label="Business">{pages.map(([key,label,Icon])=><a aria-current={id===key?'page':undefined} key={key} href={'#'+key}><Icon/>{label}</a>)}</nav>
+    <h3>Online store</h3><nav aria-label="Manage website">{shop.map(([key,label,Icon])=><a key={key} href={'?studio='+key}><Icon/>{label}</a>)}</nav>
+  </aside>
+  <main>
+    <header><div><small>ADMINISTRATION</small><h1>{title}</h1></div><div className="actions">
+    <button aria-label="Toggle contrast" onClick={()=>save('contrast',!read('contrast',false))}><SunMoon size={18}/></button>
+    <a className="primary" target="_blank" rel="noopener" href="/">Open shop</a></div></header>
+    <p className="localNote">Local workspace · Use sample data. Changes stay in this browser.</p>
+    <Screen/>
+  </main>
+ </div>
+}
+
+function Overview(){
+ const site=window.BimContent,orders=webOrders()
+ return <>
+   <Metrics values={[[ 'Listed products',site.products.filter(p=>!p.hidden).length ],['Customers',customers().length],['Website orders',orders.length],['To review',orders.filter(x=>x.order.stage===0).length]]}/>
+   <h2>Manage the store</h2>
+   <div className="launch">{shop.slice(1,5).map(([key,label,Icon])=>
+     <a href={'?studio='+key} key={key}><Icon size={20}/>{label}</a>)}</div>
+   <div className="line"><h2>Website orders</h2><a href="#orders">Manage orders</a></div>
+   {orders.length?<Grid head={['Order','Customer','Status','Amount']}>{orders.slice(0,8).map(({user,order:o})=>
+     <tr key={user.ref+o.id}><td>{o.id}</td><td>{user.name}</td><td>{stages[o.stage]}</td><td>{money(o.amount)}</td></tr>)}</Grid>:
+     <Empty text="Orders from the customer shop appear here after checkout."/>}
+   <div className="line"><h2>Content and appearance</h2><a href="?studio=versions">Version history</a></div>
+   <div className="actions">{[['home','Homepage'],['style','Appearance'],['blocks','Sections'],['features&feature=seasons','Seasonal themes'],['gifts','Gifting'],['nav','Navigation'],['footer','Contact & footer']].map(([key,name])=><a key={key} href={'?studio='+key}>{name}</a>)}</div>
+ </>
+}

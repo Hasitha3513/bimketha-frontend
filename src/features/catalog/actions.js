@@ -1,0 +1,10 @@
+function renderShop(){
+ const chosen=site.order.map(SiteModel.idx)
+ const newest=P.slice(12).map((p,i)=>12+i).reverse()
+ const order=[...chosen,...newest.filter(i=>!chosen.includes(i))].filter(i=>P[i])
+ window.BimViews.catalog({products:P,categories:C,lang,order,category,likes,all:all(),wish:wish(),addLabel:addText(),
+   empty:empty(),choose:shop,like,open:detail,add,money,unit:Flash.unit,deals:Flash.offers()})
+ reveal()
+}
+function shop(c=-1){shut();category=c;renderShop();$('catalog').scrollIntoView()}
+function like(i){if(Member.block('wishlist',()=>like(i)))return;let has=likes.includes(i);likes=has?likes.filter(a=>a!==i):likes.concat(i);set('likes',likes);renderShop();toast(has?t('Removed','ඉවත් කළා','நீக்கப்பட்டது'):t('Saved to wishlist','ප්‍රියතම ලැයිස්තුවට එක් කළා','விருப்பப் பட்டியலில் சேர்த்தது'))}
