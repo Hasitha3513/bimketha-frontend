@@ -12,6 +12,10 @@ coverage/
 .idea/
 *.log
 /public/bk-sw.js
+# Older checkouts may still have these generated bundles.
+/public/runtime/customer.js
+/public/runtime/editor.js
+/public/runtime/shared.js
 
 test-results/
 playwright-report/
