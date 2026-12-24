@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { operator, read, save } from '../../shared/storage'
+import { operator, read, save, today } from '../../shared/storage'
 import { Grid, Empty, Export } from '../admin/ui'
-import { EditorForm, useNotice, type Field } from '../admin/controls'
+import { EditorForm, choices, useNotice, type Field } from '../admin/controls'
 import { directory, groups, labels, flow, rows, upsert, transition, route, type Screen } from './directory'
 import { Insight } from './Insight'
 
@@ -102,6 +102,11 @@ export function Workspace() {
                 </a>
               </div>
             </div>
+            <div className="panel">
+              <strong>{visible.task}</strong>
+              <p>Confirm before closing · {visible.proof}</p>
+              <a href={route(visible)}>Open {visible.tool}</a>
+            </div>
             <Insight screen={visible} />
             <Register s={visible} />
           </section>
@@ -116,13 +121,16 @@ type Row = ReturnType<typeof rows>[number]
 function Register({ s }: { s: Screen }) {
   const [draft, edit] = useState<Row | null | undefined>(undefined),
     [text, query] = useState(''),
-    [filter, status] = useState('Active')
+    [filter, status] = useState('Active'),
+    [checks, check] = useState<Record<string, string>>({}),
+    [mine, own] = useState(false)
   const { run, notice } = useNotice(),
     names = labels(s),
     steps = flow(s),
     records = rows(s)
   const shown = records.filter(
     (r) =>
+      (!mine || r.owner === operator()) &&
       (filter === 'Active' ? r.status !== 'Archived' : r.status === filter) &&
       r.values.join(' ').toLowerCase().includes(text.toLowerCase()),
   )
@@ -137,6 +145,10 @@ function Register({ s }: { s: Screen }) {
     draft?.values[i],
     i >= 2,
   ])
+  fields.push(
+    ['owner', 'Assign to', choices('Manager', 'Reviewer', 'Accounts'), draft?.owner || operator()],
+    ['due', 'Due date', 'date', draft?.due, true],
+  )
   return (
     <>
       <h2>{s.title} register</h2>
@@ -156,14 +168,17 @@ function Register({ s }: { s: Screen }) {
             <option key={x}>{x}</option>
           ))}
         </select>
+        <button aria-pressed={mine} onClick={() => own(!mine)}>
+          {mine ? 'Show everyone' : 'Assigned to me'}
+        </button>
         <button className="primary" onClick={() => edit(null)}>
           Add entry
         </button>
         <Export
           name={s.title}
           rows={[
-            [...names, 'State', 'Maker', 'Reviewer'],
-            ...shown.map((r) => [...r.values, r.status, r.by, r.reviewer]),
+            [...names, 'State', 'Maker', 'Reviewer', 'Owner', 'Due', s.proof],
+            ...shown.map((r) => [...r.values, r.status, r.by, r.reviewer, r.owner, r.due, r.proof]),
           ]}
         />
       </div>
@@ -177,6 +192,8 @@ function Register({ s }: { s: Screen }) {
               s,
               names.map((_, i) => v[i]),
               draft ?? undefined,
+              v.owner,
+              v.due,
             )
             edit(undefined)
             query('')
@@ -194,7 +211,8 @@ function Register({ s }: { s: Screen }) {
       ) : (
         <Grid head={[...names, 'State', 'Actions']}>
           {shown.map((r) => {
-            const next = steps[steps.indexOf(r.status) + 1]
+            const next = steps[steps.indexOf(r.status) + 1],
+              last = next === steps.at(-1)
             return (
               <tr key={r.id}>
                 {r.values.map((x, i) => (
@@ -202,6 +220,23 @@ function Register({ s }: { s: Screen }) {
                 ))}
                 <td>
                   {r.status}
+                  <small>
+                    {r.owner} {r.due}{' '}
+                    {r.due && r.due < today() && next && r.status !== 'Archived' && ' · Overdue'}
+                  </small>
+                  {r.proof && (
+                    <small>
+                      {s.proof} · {r.proof}
+                    </small>
+                  )}
+                  <details>
+                    <summary>History</summary>
+                    {r.history?.map((entry, i) => (
+                      <p key={i}>
+                        {new Date(entry.at).toLocaleString()} · {entry.by} · {entry.status} · {entry.note}
+                      </p>
+                    ))}
+                  </details>
                   <small>
                     {r.by} {r.reviewer} {r.reason}
                   </small>
@@ -216,9 +251,25 @@ function Register({ s }: { s: Screen }) {
                           <button onClick={() => edit(r)}>Edit</button>
                         )}
                         {next && r.status !== 'Rejected' && (
-                          <button onClick={() => run(() => transition(s, r, 'next'), next)}>
-                            Move to {next}
-                          </button>
+                          <>
+                            {last && (
+                              <label>
+                                {s.proof}
+                                <input
+                                  maxLength={180}
+                                  value={checks[r.id] || ''}
+                                  onChange={(e) => check({ ...checks, [r.id]: e.target.value })}
+                                />
+                              </label>
+                            )}
+                            <button
+                              onClick={() =>
+                                run(() => transition(s, r, 'next', last ? checks[r.id] || '' : ''), next)
+                              }
+                            >
+                              {last ? s.task : 'Move to ' + next}
+                            </button>
+                          </>
                         )}
                         {r.status === 'In review' ? (
                           <button

@@ -84,3 +84,5 @@
 .admin .finder input{flex:1;min-width:125px}
 .admin .finder a{display:block;padding:11px 12px;border-radius:8px;overflow-wrap:anywhere}
 .admin .finder a:hover,.admin .finder a:focus-visible{background:var(--pale)}
+
+@media print{.tradePoster{print-color-adjust:exact}.admin main:has(.tradePoster)>*:not(.tradePoster):not(:has(.tradePoster)){display:none}}

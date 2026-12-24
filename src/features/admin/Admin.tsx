@@ -1,3 +1,5 @@
+import { Quotes, Delivery, Poster } from '../trade/Trade'
+import { Designer } from '../packaging/Designer'
 import { Analytics } from '../analytics/Analytics'
 import { Automation, useRules } from '../automation/Automation'
 import { Find } from './Find'
@@ -48,6 +50,10 @@ const pages = [
   ['warehouse', 'Procurement', Truck, Warehouse],
   ['packaging', 'Packaging', Package, Packaging],
   ['applications', 'Partners', Truck, Network],
+  ['quote', 'Trade quotes', Receipt, Quotes],
+  ['delivery', 'Delivery routes', Truck, Delivery],
+  ['poster', 'Poster studio', Globe, Poster],
+  ['labels', 'Label designer', Tag, Designer],
   ['people', 'People & payroll', Users, People],
   ['finance', 'Finance', Receipt, Finance],
   ['analytics', 'Forecasts & scenarios', Layers, Analytics],

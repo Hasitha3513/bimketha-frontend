@@ -195,3 +195,22 @@ test('label printing gates, expiry, reprint reason and production passport recal
   assert.throws(() => requestPrint(0, 'OPEN', 2, design, 'On hold'))
   assert.deepEqual(printable(), [])
 })
+import { prepare, decideQuote, quotes } from '../src/features/trade/trade.ts'
+test('consented quote snapshots, independent approval and one draft invoice', () => {
+  const offer = { buyer: 'Shop', sku: 0, discount: 10, fee: 150, units: 4, consent: true, valid: today() }
+  assert.throws(() => prepare({ ...offer, consent: false }))
+  const id = prepare(offer)
+  window.BimContent.products[0].price = 700
+  assert.equal(quotes()[0].amount, 2310)
+  assert.throws(() => decideQuote(id, 'Approve'))
+  save('operator', 'Reviewer')
+  decideQuote(id, 'Approve')
+  decideQuote(id, 'Invoice')
+  assert.throws(() => decideQuote(id, 'Invoice'))
+  assert.equal(quotes()[0].state, 'Invoiced')
+  assert.equal(aging().length, 1)
+  assert.equal(aging()[0].state, 'Pending')
+  assert.equal(book().length, 0)
+  approve(quotes()[0].invoice)
+  assert.equal(book().length, 1)
+})

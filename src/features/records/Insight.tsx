@@ -114,19 +114,5 @@ export function Insight({ screen: s }: { screen: Screen }) {
           ))}
       </>
     )
-  if (s.type === 'label')
-    return (
-      <>
-        <button onClick={() => print()}>Print labels</button>
-        {rows(s)
-          .filter((x) => x.status !== 'Archived')
-          .map((x) => (
-            <section className="panel" key={x.id}>
-              <h2>BIM KETHA · {x.values[1]}</h2>
-              {x.values[0]} · {x.values[2]} · {x.values[3]}
-            </section>
-          ))}
-      </>
-    )
   return null
 }

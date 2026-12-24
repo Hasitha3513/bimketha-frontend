@@ -323,14 +323,15 @@ test('every one of the 310 register definitions has editable fields, a route and
     const hd = () => rows(s).find((r) => r.id === id)
     assert.equal(hd().status, flow(s)[0])
     const row = hd()
-    transition(s, row, 'next')
+    transition(s, row, 'next', 'Reviewed')
     assert.throws(() => transition(s, row, 'next'))
     for (const step of flow(s).slice(2)) {
       if (hd().status === 'In review') {
         assert.throws(() => transition(s, hd(), 'next'))
         save('operator', 'Reviewer')
       }
-      transition(s, hd(), 'next')
+      if (step === flow(s).at(-1)) assert.throws(() => transition(s, hd(), 'next'), /final check/)
+      transition(s, hd(), 'next', s.proof + ' · checked')
       assert.equal(hd().status, step)
     }
     assert.throws(() => transition(s, hd(), 'next'))
@@ -628,4 +629,32 @@ test('POS credit and earned loyalty are shared with web and restored once on rev
   assert.equal(balance().credit, 600)
   assert.equal(balance().available, 0)
   assert.throws(() => refund(shift, bill.id, 'Sample'))
+})
+import { assign, updateStop, stops } from '../src/features/trade/trade.ts'
+test('one route per order, failure retry, proof of delivery, cash variance and duplicate collection', () => {
+  login('driverTest')
+  const ref = activeUser().ref
+  place('D1', 0)
+  advance(ref, 'D1', 0)
+  const request = {
+    ref,
+    order: 'D1',
+    driver: 'Van 1',
+    tracking: 'TEST',
+    zone: 'West',
+    date: '2099-01-02',
+    sequence: 1,
+    expected: 450,
+  }
+  assign(request)
+  assert.throws(() => assign(request))
+  updateStop('D1', 'Dispatch', 'Out')
+  updateStop('D1', 'Fail', 'Address')
+  assert.throws(() => updateStop('D1', 'Deliver', 'Without retry'))
+  updateStop('D1', 'Retry', 'Located')
+  updateStop('D1', 'Deliver', 'Signed')
+  updateStop('D1', 'Collect', 'Drawer', 400)
+  assert.equal(stops()[0].received, 400)
+  assert.equal(orders(activeUser())[0].proof, 'Signed')
+  assert.throws(() => updateStop('D1', 'Collect', 'Again', 400))
 })

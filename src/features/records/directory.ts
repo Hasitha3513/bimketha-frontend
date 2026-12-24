@@ -4,6 +4,9 @@ export interface Module {
   title: string
   type: string
   fields: string[]
+  tool: string
+  task: string
+  proof: string
 }
 type Row = {
   id: string
@@ -14,6 +17,10 @@ type Row = {
   at?: number
   reviewer?: string
   reason?: string
+  owner?: string
+  due?: string
+  proof?: string
+  history?: { by: string; at: number; status: string; note: string }[]
 }
 const sections: Record<string, Module[]> = modules
 export const groups = Object.keys(sections)
@@ -89,7 +96,7 @@ export function flow(s: Module) {
   if (/agreement|verification|withdrawal|purchase order|approval/i.test(s.title)) return chains.approval
   return chains[s.type] || ['Open', 'In progress', 'Complete']
 }
-export function upsert(s: Screen, input: string[], prior?: Row) {
+export function upsert(s: Screen, input: string[], prior?: Row, owner = operator(), due = '') {
   const values = input.map((x) => x.trim()),
     list = rows(s),
     existing = prior && list.find((x) => x.id === prior.id)
@@ -104,7 +111,17 @@ export function upsert(s: Screen, input: string[], prior?: Row) {
         [flow(s)[0], 'Rejected', 'Open'].includes(existing.status),
       'The record is locked or has changed.',
     )
+  ensure(
+    ['Reviewer', 'Manager', 'Accounts'].includes(owner) && (!due || /^\d{4}-\d{2}-\d{2}$/.test(due)),
+    'Check owner and due date.',
+  )
   const row: Row = {
+    owner,
+    due,
+    history: [
+      ...(existing?.history || []),
+      { at: Date.now(), by: operator(), status: flow(s)[0], note: existing ? 'Revised' : 'Created' },
+    ],
     id: prior?.id || uid('R'),
     by: operator(),
     at: Date.now(),
@@ -151,48 +168,21 @@ export function transition(
         i !== steps.length - 1 && r.status !== 'Archived' && r.status !== 'Rejected',
         'This workflow is already closed.',
       )
+      if (i === steps.length - 2) {
+        ensure(reason.trim() && reason.length <= 180, 'Complete the final check · ' + s.proof)
+        r.proof = reason.trim()
+      }
       r.status = steps[i + 1]
     }
     if (review) r.reviewer = operator()
   }
   r.at = Date.now()
+  r.history = [...(r.history || []), { by: operator(), at: r.at, status: r.status, note: reason.trim() }]
   r.version = (r.version || 0) + 1
   perform(s.title + ' · ' + r.status, r.id + ' ' + reason, () => save('register.' + s.key, list))
 }
 export function route(s: Screen) {
-  const x = s.title.toLowerCase()
-  if (s.type === 'ai' || /forecast|digital twin|simulator|reorder suggestions|planner|analytics/.test(x))
-    return '#analytics'
-  if (/automation|risk case|fraud|approval policies/.test(x)) return '#automation'
-  if (/payroll|attendance|employment|employee/.test(x)) return '#people'
-  if (/website|cms|seo/.test(x)) return '?studio=site'
-  if (/offer|promotion|campaign|coupon/.test(x)) return '?studio=offers'
-  if (/catalog|variants|price list|pricing/.test(x)) return '?studio=catalog'
-  if (/audit|approval center|backup|health|continuity|security|configuration|feature flags/.test(x))
-    return '#governance'
-  if (/subscription|ticket|support|training|course|quiz|academy|certificate|messaging|privacy/.test(x))
-    return '#engagement'
-  if (s.group === 'Outlet POS' || /\bpos\b|cashier|terminal|shift/.test(x)) return '#pos'
-  if (/withdraw|commission|referral|payout|loyalty|membership tiers|attribution/.test(x)) return '#rewards'
-  if (
-    s.group === 'Finance & settlement' ||
-    /expenses|receivable|payable|profit|invoice|royalt|liability|settlement|financial/.test(x)
-  )
-    return '#finance'
-  if (/customer 360|identity/.test(x)) return '#customers'
-  if (
-    s.group === 'Delivery & fulfillment' ||
-    /refund|return|order routing|orders command|payment|fulfillment/.test(x)
-  )
-    return '#orders'
-  if (/supplier|procurement|receiving|requisition|quality receiving/.test(x)) return '#warehouse'
-  if (s.group === 'Bulk & packaging') return '#packaging'
-  if (s.group === 'Warehouse & procurement' || /inventory|stock availability/.test(x)) return '#inventory'
-  if (/report|analytics|performance|forecast|executive|target|simulator/.test(x)) return '#reports'
-  if (
-    /agent|outlet|franchise/.test(x) ||
-    ['Marketing agent', 'Franchise member', 'Wholesale & distribution'].includes(s.group)
-  )
-    return '#applications'
-  return '#overview'
+  return ['site', 'catalog', 'offers', 'insights', 'features'].includes(s.tool)
+    ? '?studio=' + s.tool
+    : '#' + s.tool
 }
