@@ -7,8 +7,17 @@ async function start(){
   for(const key of ['layout','compare'])url.searchParams.delete(key)
   if(url.pathname==='/layouts.html')url.pathname='/'
   if(url.href!==location.href)history.replaceState(null,'',url)
-  document.body.className='storefront'
+  const admin=['/admin','/admin/','/admin.html'].includes(url.pathname)
+  if(admin&&url.pathname!=='/admin.html'){url.pathname='/admin.html';location.replace(url);return}
+  const editing=admin&&url.searchParams.has('studio')
+  document.body.className=admin?(editing?'studio':'operations'):'storefront'
   await bootstrap()
+  if(editing){
+    const {default:Editor}=await import('./editor/Editor')
+    root.render(<Editor/>)
+    return
+  }
+  if(admin){root.render(<a href="/admin.html?studio=site">Website editor</a>);return}
   const {default:Storefront}=await import('./store/Storefront')
   root.render(<Storefront/>)
 }

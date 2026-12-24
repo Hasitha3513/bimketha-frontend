@@ -1,0 +1,134 @@
+*{box-sizing:border-box}
+body{margin:0}
+button,a{cursor:pointer}
+a{text-decoration:none;color:inherit}
+h1,h2,h3,p{margin:0}
+select,button,textarea,input{font:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #c79530;outline-offset:2px}
+.studio #root{display:contents}
+.studio img{max-width:100%}
+.studio [hidden]{display:none!important}
+/* The standard administration workspace keeps its own palette and navigation. */
+.toolbar.shortcut a{font-size:14px;border-radius:6px;background:#e6f1eb;text-decoration:none}
+.studio{--pine:#164c3e;--edge:#dce3e0;--faint:#f2f6f4;background:white;color:#193630;height:100dvh;overflow:hidden;display:flex;flex-direction:column;font:15px/1.5 system-ui,sans-serif}
+.studio :is(button,a,input,select,textarea){font:inherit;color:inherit}
+.studio :is(button,a){cursor:pointer}
+.studio :is(input,textarea,select){padding:10px 12px;width:100%;border:1px solid #cfdad5;border-radius:7px;background-color:white;box-sizing:border-box;min-width:0}
+.studio textarea{resize:vertical}
+.studio input:focus,.studio select:focus,.studio textarea:focus{outline:2px solid #569c83;outline-offset:1px}
+.studio button{padding:8px 12px;background:white;border:1px solid var(--edge);border-radius:7px;font-weight:500;font-size:14px;line-height:1.35}
+.studio button:hover{background:#f1f6f3}
+.studio button:disabled{opacity:.6;cursor:default}
+.studio button.sel,.studio button.selected{color:var(--pine);font-weight:600;background:#e2f0e8;border-color:#a8c5b8}
+.studio svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none;vertical-align:middle}
+.cmsBar,.cHeading,.cTools,.cFoot,.cCommands,.cCheck,.cLang,.sizes,.cmsLogo,.blockRow{display:flex;align-items:center;gap:10px}
+.cmsBar{flex:none;background:#0e352d;color:#f9fff9;height:67px;padding:0 24px;gap:22px}
+.studio .cmsLogo{font-size:17px;font-family:Georgia,serif;letter-spacing:.06em;padding-right:21px;border-right:1px solid #ffffff44;color:#fff5d5}
+.cmsLogo img{height:38px;width:38px;border-radius:50%}
+.studio .cmsBar strong{font-size:17px}
+.studio .cmsBar a{text-decoration:none}
+#cStatus{color:#c4e1d1;font-size:14px;margin-left:auto}
+.studio .cmsBar .shopOpen{font-size:14px;font-weight:500}
+.studio button.cPublish{background:#ffdc95;color:#152e24;padding:11px 18px;font-weight:650;border:none}
+.studio button.cPublish:not(:disabled):hover{background:#ffe5b0}
+.cmsBody{display:grid;grid-template-columns:188px clamp(344px,27vw,416px) minmax(0,1fr);flex:1;min-height:0}
+#cNav{padding:22px 12px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--edge);width:auto;background:#f8faf9;overflow:auto}
+#cNav button,#cNav a{border:0;display:flex;align-items:center;padding:11px 10px;text-align:left;gap:10px;background:transparent;font-size:14px}
+#cNav .sel{background:#e0eee7}
+#cNav button:hover{background:#eaf3ee}
+#cNav a{color:#355249;margin-top:auto;text-decoration:underline}
+.controlBox{border-right:1px solid var(--edge);display:flex;flex-direction:column;min-height:0}
+.cHeading,.cTools{padding:16px 20px;justify-content:space-between;height:68px;border-bottom:1px solid var(--edge);flex:none}
+.studio .cHeading h2{font-size:20px;letter-spacing:-.03em;margin:0;font-weight:650}
+#cFields{padding:21px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b8c7c0 transparent;min-height:0}
+.studio .cLink,.studio button.danger{padding:6px 0;border:0;background:none;color:#407560;font-size:14px}
+.studio button.danger{color:#ad413d}
+.studio #cFields h3{margin:23px 0 14px;font-size:16px;font-weight:650;border-top:1px solid var(--edge);padding-top:20px}
+#cFields h3:first-child{margin-top:0;border:0;padding:0}
+.cField{display:block;margin:0 0 17px;min-width:0}
+.cField span,.cCheck{font-size:14px;color:#264139;font-weight:550}
+.cField span{display:block;margin-bottom:6px}
+.cCheck{justify-content:space-between;margin:15px 0;cursor:pointer}
+.studio .cCheck input[type=checkbox]{margin:0;appearance:none;background:#bbc9c3;width:38px;border:none;height:22px;border-radius:30px;position:relative;flex:none;padding:0;cursor:pointer}
+.cCheck input[type=checkbox]:checked{background:#14644b}
+.cCheck input[type=checkbox]:before{content:"";position:absolute;width:16px;height:16px;border-radius:100%;background:white;top:3px;left:3px}
+.cCheck input[type=checkbox]:checked:before{left:19px}
+.cPair,.cImage{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.cImage{grid-template-columns:84px minmax(0,1fr);align-items:center;margin:0 0 18px}
+.cImage img{width:84px;height:81px;object-fit:cover;border-radius:8px;background:var(--faint)}
+.cImage .cField{margin-bottom:4px}
+.cImage select{font-size:14px}
+.cImage .upload{display:block;color:#16624a;font-size:14px;text-decoration:underline;cursor:pointer;position:relative}
+.cImage .upload input{position:absolute;inset:0;opacity:0;padding:0;cursor:pointer}
+.cNote{color:#51695f;margin:12px 0 16px;font-size:14px;line-height:1.55}
+.cPreview{display:flex;flex-direction:column;min-height:0;min-width:0}
+.cTools{justify-content:flex-start;gap:12px}
+.sizes,.cLang{background:#edf2ef;gap:3px;border-radius:9px;padding:3px}
+.sizes{margin-left:auto}
+.studio .sizes button,.studio .cLang button{border:0;background:transparent;color:#546960}
+.studio .sizes button{display:flex;align-items:center;gap:6px}
+.studio .sizes .sel,.studio .cLang .sel{background:white;box-shadow:0 1px 3px #152f2319;color:#134b3a}
+.cLang{margin-bottom:18px;justify-content:space-between}
+.cLang button{flex:1}
+.studio button.cMode{padding:8px 14px}
+#cCanvas{background:#e5ebe8;display:grid;place-items:center;flex:1;min-height:0;min-width:0;overflow:hidden}
+#cDevice{border-radius:10px;overflow:hidden;box-shadow:0 12px 40px #1729201f,0 0 0 1px #0d271a21;background:white}
+#custView{display:block;transform-origin:0 0;border:none}
+.cFoot{flex-wrap:wrap;justify-content:space-between;padding:13px 21px;border-top:1px solid var(--edge);color:#527062;font-size:13px}
+.swatch span{margin-left:auto;font-weight:400;font-size:13px}
+.studio input[type=color]{padding:2px;width:43px;height:30px;cursor:pointer}
+.cCommands{justify-content:space-between;margin:14px 0;flex-wrap:wrap}
+.cCommands button{flex:auto}
+.studio .cAdd{border-color:#8ead9e;background:#f8fcf9;color:var(--pine);width:100%;margin:3px 0 15px}
+.studio .campaign{display:flex;align-items:center;width:100%;gap:10px;text-align:left;margin:8px 0}
+.campaign span{min-width:0;overflow-wrap:anywhere}
+.campaign small{display:block;color:#607368;margin-top:3px;font-weight:400}
+.campaign img{width:45px;height:45px;border-radius:6px;object-fit:cover}
+.studio .blockRow{border-bottom:1px solid var(--edge);padding:8px;gap:7px}
+.blockRow.selected{background:#e3f1ea}
+.studio .blockRow button{font-size:13px;padding:6px}
+.studio .blockRow .rowName{background:transparent;border:none;flex:1;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.studio #cNotice{background:#e2f3e7;color:#145137;padding:10px 24px;font-size:14px}
+.studio #cNotice.negative{background:#fff0db;color:#773315}
+.studio #cDialog{border:0;border-radius:14px;max-width:min(93vw,430px);padding:25px;color:#1c392f;margin:auto;background:white;box-shadow:0 16px 64px #07291d38}
+.studio #cDialog::backdrop{background:#05211e80}
+.studio #cDialog h2{font-size:21px;margin:0 0 12px}
+#cDialog p{font-size:16px;line-height:1.5;margin-bottom:20px}
+.studio #cDialog .cPublish{background:var(--pine);color:white}
+.past{display:grid;grid-template-columns:1fr auto;gap:5px;padding:14px 0;border-bottom:1px solid var(--edge)}
+.past button{grid-row:1/3;grid-column:2}
+.studio #cPhoneView{display:none}
+@media(max-width:1150px){
+ .cmsBody{grid-template-columns:166px 320px minmax(0,1fr)}
+ #cNav{padding-inline:7px}
+ #cFields{padding:16px}
+ .cTools b{display:none}
+ .sizes{margin:0 auto 0 0}
+ .studio .cCommands{gap:6px}
+ .studio .cCommands button{padding:8px}
+}
+@media(max-width:920px){
+ .cmsBar{height:auto;min-height:60px;padding:9px 13px;gap:10px;flex-wrap:wrap}
+ .studio .cmsLogo{border:0;padding:0}
+ .studio .cmsBar strong,.cmsBar .shopOpen,.cTools b{display:none}
+ .cmsBody{display:flex;flex-direction:column}
+ #cNav{flex-direction:row;overflow:auto;flex:none;border-bottom:1px solid var(--edge);padding:5px 10px;max-height:none;white-space:nowrap}
+ #cNav button,#cNav a{flex:none}
+ .cPreview,.viewPreview .controlBox{display:none}
+ .viewPreview .cPreview{display:flex;flex:1}
+ .controlBox{flex:1}
+ .cHeading,.cTools{height:55px;padding:10px 16px}
+ #cFields{padding:17px 20px 85px}
+ .studio #cPhoneView{display:block;position:fixed;bottom:15px;right:15px;border:0;background:#164b3d;color:white;box-shadow:0 6px 14px #18342926;padding:12px 22px;border-radius:30px}
+ .cFoot{padding-right:100px}
+ #cStatus{font-size:12px}
+}
+@media(max-width:560px){
+ .studio .cmsLogo{font-size:0;gap:0}
+ .studio .cmsLogo img{width:32px;height:32px}
+ .studio button.cPublish{font-size:13px;padding:10px}
+ .studio .cTools{gap:7px}
+ .studio .sizes button{font-size:13px;padding-inline:8px}
+ .cTools .cLink{display:none}
+}
+

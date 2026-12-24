@@ -43,11 +43,11 @@ export function changeAccount(ref:string,change:(person:Account)=>void){
   return person
 }
 export function orders(person:Account){return (person.data.orders?.value??[]) as Order[]}
-export function advance(ref:string,id:string,from:number){
+export function advance(ref:string,id:string,from:number,reject=false){
   changeAccount(ref,person=>{
     const order=orders(person).find(o=>o.id===id)
-    if(!order||order.stage!==from||from<0||from>=4)throw Error('Order already updated. Check its status.')
-    order.stage++
+    if(!order||order.stage!==from||from<0||from>=3||reject&&from!==0)throw Error('Order already updated. Check its status.')
+    order.stage=reject?4:from+1
     person.data.orders.revision++
   })
   localStorage.setItem('bim08.records',crypto.randomUUID())
