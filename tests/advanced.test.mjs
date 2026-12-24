@@ -160,3 +160,18 @@ test('forecasts separate sales channels, omit reversed sales, compare models and
   assert.equal(scenarios().length, 1)
   assert.throws(() => capture('Invalid', { ...defaults, horizon: -2 }))
 })
+
+import { findScan, weigh, testDrawer } from '../src/features/pos/station.ts'
+test('keyboard scanner, lot QR, ambiguous codes, whole packs and isolated simulated drawer', () => {
+  const items = [{}, {}, { hidden: true }],
+    lots = [{ sku: 1, code: 'Tea-22' }]
+  assert.equal(findScan('SKU-1', items, lots), 0)
+  assert.equal(findScan('https://example.org/?batch=TEA-22', items, lots), 1)
+  assert.throws(() => findScan('Tea-22', items, [...lots, { sku: 0, code: 'Tea-22' }]))
+  assert.throws(() => findScan('SKU-3', items, lots))
+  assert.equal(weigh(550, 50, 100), 5)
+  assert.throws(() => weigh(543, 50, 100))
+  testDrawer('T1')
+  assert.equal(read('drawerTests.T1', 0), 1)
+  assert.deepEqual(read('journal', []), [])
+})

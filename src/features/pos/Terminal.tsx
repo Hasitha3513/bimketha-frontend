@@ -1,3 +1,5 @@
+import { Scanner, Station } from './Station'
+import { reversals } from './station'
 import { useAdjustments } from './CustomerDisplay'
 import { lotStock, pickText } from '../inventory/lots'
 import { useState } from 'react'
@@ -31,6 +33,7 @@ export function Terminal() {
   const options = outlets().filter((o) => o.active)
   const { run, notice } = useNotice()
   const branch = options.find((x) => x.id === location)
+  const reversed = reversals()
   const shift = activeShift(location, device)
   return (
     <>
@@ -56,12 +59,14 @@ export function Terminal() {
         <span className="tag">{shift ? shift.cashier + ' · ' + shift.id : 'Shift closed'}</span>
       </div>
       {notice}
+      <Station outlet={location} device={device} />
       {pendingSales()
         .filter((s) => s.outlet === location)
         .map((s) => (
           <section className="panel line" key={s.id}>
             <span>
-              Offline cash · {s.id} · {money(s.sale || 0)} · {pickText(s.allocations)}
+              {reversed.has(s.id) ? 'Reversed · check refund' : 'Offline cash'} · {s.id} ·{' '}
+              {money(s.sale || 0)} · {pickText(s.allocations)}
             </span>
             <button onClick={() => run(() => reconcileSale(s.id), 'Reviewed locally')}>
               Reconcile receipt
@@ -192,6 +197,14 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
           </button>
         ))}
       </div>
+      <Scanner
+        outlet={outlet}
+        add={(sku, n) => {
+          const next = (cart[sku] || 0) + n
+          if (!Number.isSafeInteger(next) || next > stock[sku]) throw Error('Insufficient stock.')
+          save('basket.' + id, { ...cart, [sku]: next })
+        }}
+      />
       <div className="split">
         <div className="tiles">
           {items.map((p, i) =>

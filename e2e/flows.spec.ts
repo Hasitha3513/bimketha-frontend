@@ -116,3 +116,40 @@ test('find a workspace, change state and retain it after reload', async ({ page 
   await expect(page.getByRole('table')).toContainText('North coast')
   await width(page)
 })
+test('offline register reload, keyboard scan, cash sale and local reconciliation', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await page.goto('/admin.html#pos')
+  await button(page, 'Open shift').click()
+  await page.getByText('Offline access & devices').click()
+  await button(page, 'Install offline files').click()
+  await expect(page.getByText('Ready for offline use')).toBeVisible({ timeout: 30000 })
+  await page.getByLabel('Scanner mode').selectOption('Training')
+  const code = page.getByLabel('Scan code', { exact: true })
+  await code.fill('SKU-1')
+  await code.press('Enter')
+  await expect(page.getByText('Practice basket updated')).toBeVisible()
+  await expect(button(page, 'Hold')).toBeDisabled()
+  await page.getByLabel('Scanner mode').selectOption('Cashier')
+  await width(page)
+  await context.setOffline(true)
+  try {
+    if (browserName === 'chromium') await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.getByText(/Offline · cash only/)).toBeVisible()
+    await code.fill('SKU-1')
+    await code.press('Enter')
+    await page.getByLabel('Cash received').fill('10000')
+    await button(page, 'Complete sale').click()
+    await expect(page.locator('.receipt')).toContainText('Offline cash')
+    await expect(button(page, 'Review unreversed sales')).toBeDisabled()
+  } finally {
+    await context.setOffline(false)
+  }
+  await button(page, 'Review unreversed sales').click()
+  await expect(button(page, 'Reconcile receipt')).toHaveCount(0)
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.receipt')).toContainText('Offline cash')
+  await expect(button(page, 'Reconcile receipt')).toHaveCount(0)
+})
