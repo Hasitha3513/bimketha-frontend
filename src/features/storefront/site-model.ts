@@ -43,7 +43,7 @@ export const SiteModel = (() => {
     pageTitle: 'BIM KETHA · Ceylon Reserve',
     description: 'Explore the flavours of Sri Lanka, from tea and spices to honey, mango and coffee.',
     locale: 0,
-    theme: 'light',
+    theme: 'auto',
     gold: '#ffdf9c',
     ink: '#14392c',
     paper: '#fcf8ef',

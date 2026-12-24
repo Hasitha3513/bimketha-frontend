@@ -25,12 +25,15 @@ function general() {
     imagePick('Logo', 'logo') +
     pair(
       select('Default language', 'locale', languages),
-      select('Default theme', 'theme', [
+      select('Preview theme', 'theme', [
+        ['auto', 'Device time'],
         ['light', 'Light'],
         ['dark', 'Dark'],
       ]),
     ) +
-    hint('Defaults apply to visitors without a saved preference.') +
+    hint(
+      'New visitors use device time for light and dark mode. The preview theme only affects this editor.',
+    ) +
     title('Header & navigation') +
     check('Language selector', 'showLang') +
     check('Light / dark switch', 'showTheme') +

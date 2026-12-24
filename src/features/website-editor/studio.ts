@@ -648,7 +648,7 @@ function action(value: string) {
     )
   if (key === 'refresh') return preview()
   if (key === 'theme') {
-    mode = mode === 'dark' ? 'light' : 'dark'
+    mode = mode === 'dark' ? 'light' : mode === 'light' ? 'auto' : 'dark'
     updateMode()
     return preview()
   }
@@ -794,7 +794,8 @@ function action(value: string) {
   renderTab()
 }
 function updateMode() {
-  document.querySelector('.cMode')!.textContent = mode === 'dark' ? 'Light' : 'Dark'
+  document.querySelector('.cMode')!.textContent =
+    mode === 'dark' ? 'Light' : mode === 'light' ? 'Auto' : 'Dark'
 }
 document.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')

@@ -269,7 +269,7 @@ function beginPromotions() {
       document.hidden ||
       $('memberGate').open ||
       (dlg.open && !boardOpen) ||
-      document.querySelector<HTMLElement>('.drop:not([hidden])')
+      document.querySelector<HTMLElement>('.drop:not([hidden]), #bkAppearanceOptions')
     )
       return
     const now = Flash.now(),

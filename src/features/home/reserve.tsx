@@ -1,3 +1,4 @@
+import { ThemePicker } from '../ambience/ThemePicker'
 import { fragment } from '../../shared/markup'
 import { site, SiteModel } from '../storefront/core'
 import {
@@ -77,6 +78,7 @@ function reserveHeader() {
         <div className="tools">
           <button id="quickMute" data-shop-click="soundscape()" hidden />
           {fragment(giftTools())}
+          {site.showTheme && <ThemePicker lang={lang} />}
           {fragment(select)}
           <i className="sep" />
           <button aria-label={n[5]} data-shop-click="searchBox()">

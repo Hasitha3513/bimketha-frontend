@@ -76,6 +76,7 @@ for (let lang = 0; lang < 3; lang++) {
     },
     names: ['English', 'සිංහල', 'தமிழ்'],
     shopNight: false,
+    appearance: () => 'auto',
     matchMedia: () => ({ matches: false }),
     get: (k, d) => structuredClone(values[k] ?? d),
     available: () => [],

@@ -1,5 +1,6 @@
 import type { Order, Basket, Recipient, GiftDraft } from '../storefront/model'
-import { BK, site, SiteModel } from '../storefront/core'
+import { shopNight, appearance } from '../ambience/appearance'
+import { BK, site } from '../storefront/core'
 import {
   custom,
   artSrc,
@@ -38,12 +39,6 @@ import { Club } from '../explore/club'
 import { Flash } from '../promotions/flash'
 import { arrowArt } from '../home/reserve'
 import { pricesUpdated, stages } from '../cart/checkout'
-// The shop has its own appearance preference. Admin retains its independent settings.
-const requestedTheme = new URLSearchParams(location.search).get('theme') || ''
-let shopNight =
-  (['dark', 'light'].includes(requestedTheme) ? requestedTheme : BK.get('theme', site.theme)) === 'dark'
-if (SiteModel.preview) shopNight = requestedTheme === 'dark'
-else if (['dark', 'light'].includes(requestedTheme)) BK.set('theme', requestedTheme)
 const giftArt =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C4 8 4 3 7.4 3 10 3 11 6 12 8c1-2 2-5 4.6-5C20 3 20 8 12 8Z"/></svg>'
 const moonArt =
@@ -56,28 +51,20 @@ const giftEntry = (cls = '') =>
 const modeLabel = () =>
   shopNight ? t('Light mode', 'ආලෝක මාදිලිය', 'ஒளி முறை') : t('Dark mode', 'අඳුරු මාදිලිය', 'இருள் முறை')
 const modeControl = () => b(shopNight ? sunArt : moonArt, 'toggleTheme()', 'shopTheme', modeLabel())
-const giftTools = () =>
-  (site.gifts ? b(giftArt, 'openGift()', 'giftQuick', giftTitle()) : '') +
-  (site.showTheme ? modeControl() : '')
+const giftTools = () => (site.gifts ? b(giftArt, 'openGift()', 'giftQuick', giftTitle()) : '')
 function refreshTheme() {
-  document.documentElement.dataset.shop = shopNight ? 'night' : 'day'
-  document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!.content = shopNight
-    ? '#08161d'
-    : '#071f16'
-  document.querySelectorAll<HTMLElement>('.shopTheme').forEach((e) => {
+  document.querySelectorAll<HTMLElement>('.gstudio .shopTheme').forEach((e) => {
     e.innerHTML = shopNight ? sunArt : moonArt
     e.title = modeLabel()
     e.setAttribute('aria-label', modeLabel())
   })
-}
-function toggleTheme() {
-  shopNight = !shopNight
-  set('theme', shopNight ? 'dark' : 'light')
-  refreshTheme()
-  if (requestedTheme) {
-    const u = new URL(location.href)
-    u.searchParams.delete('theme')
-    history.replaceState(null, '', u)
+  for (const [key, on] of [
+    ['theme', shopNight],
+    ['automatic', appearance() === 'auto'],
+  ] as const) {
+    document
+      .querySelector<HTMLElement>('#panel [data-preference="' + key + '"]')
+      ?.setAttribute('aria-checked', String(on))
   }
 }
 const giftProduct = (i: number) =>
@@ -565,12 +552,6 @@ const giftingGiftingState = {
   set gOrder(v: typeof gOrder) {
     gOrder = v
   },
-  get shopNight() {
-    return shopNight
-  },
-  set shopNight(v: typeof shopNight) {
-    shopNight = v
-  },
 }
 
 export {
@@ -599,12 +580,9 @@ export {
   gDateLabel,
   giftTracking,
   wrapArt,
-  shopNight,
-  toggleTheme,
   refreshTheme,
   giftProduct,
   giftCartEntry,
-  requestedTheme,
   moonArt,
   sunArt,
   modeLabel,

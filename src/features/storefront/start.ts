@@ -3,7 +3,7 @@ import type { Basket } from '../storefront/model'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
 import { reserveHeader, renderSound, reserveMenu, reserveHero, reserveStore } from '../home/reserve'
-import { refreshTheme, openGift, giftingGiftingState } from '../gifting/hamper'
+import { refreshTheme, openGift } from '../gifting/hamper'
 import { Club } from '../explore/club'
 import { footer } from './footer'
 import { Flash } from '../promotions/flash'
@@ -278,10 +278,6 @@ window.addEventListener('storage', (e) => {
     renderShop()
   if (e.key === 'bimketha.browser.records' && Member.active()) syncCustomer()
   if (e.key === 'bimketha.browser.liveRevision' && !dlg.open && !$('memberGate').open) location.reload()
-  if (e.key === 'bimketha.browser.theme') {
-    giftingGiftingState.shopNight = get<string>('theme', 'light') === 'dark'
-    refreshTheme()
-  }
   if (e.key && e.key === BK.storageKey('likes')) {
     likes = get('likes', []).filter((i) => P[+i])
     renderShop()

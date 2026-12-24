@@ -32,15 +32,8 @@ import { isPreview, available, dealLine, offerLabel } from '../storefront/sectio
 import { Member } from './membership'
 import { site, BK, ClubData } from '../storefront/core'
 import { stages, add } from '../cart/checkout'
-import {
-  giftKind,
-  gCostLabel,
-  giftTracking,
-  wrapArt,
-  giftTitle,
-  shopNight,
-  toggleTheme,
-} from '../gifting/hamper'
+import { giftKind, gCostLabel, giftTracking, wrapArt, giftTitle } from '../gifting/hamper'
+import { shopNight, toggleTheme, chooseTheme, appearance } from '../ambience/appearance'
 import { mini, detail } from '../catalog/details'
 import { like } from '../catalog/actions'
 import { Flash } from '../promotions/flash'
@@ -629,7 +622,9 @@ const Customer = (() => {
   }
   function preferences() {
     const toggle = (key: string, label: string, on: boolean) =>
-      '<button class="cuRow" role="switch" aria-checked="' +
+      '<button class="cuRow" data-preference="' +
+      key +
+      '" role="switch" aria-checked="' +
       on +
       '" data-shop-click="Customer.setting(\'' +
       key +
@@ -656,6 +651,7 @@ const Customer = (() => {
    ${site.showLang ? '<strong>' + T('Language', 'භාෂාව', 'மொழி') + '</strong><div class="cuFilter">' + languages + '</div>' : ''}
    <div>
     ${site.showTheme ? toggle('theme', T('Dark mode', 'අඳුරු මාදිලිය', 'இருள் முறை'), shopNight) : ''}
+    ${site.showTheme ? toggle('automatic', T('Use device time · 6 am / 6 pm', 'උපාංගයේ වේලාව අනුව · උදේ 6 / සවස 6', 'சாதன நேரம் · காலை 6 / மாலை 6'), appearance() === 'auto') : ''}
     ${site.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches ? toggle('quiet', T('Reduce motion', 'චලන අඩු කරන්න', 'அசைவுகளைக் குறை'), get('quiet', false)) : ''}
     ${site.popup ? toggle('deals', T('Offer pop-ups', 'දීමනා ස්වයංක්‍රීයව පෙන්වන්න', 'சலுகை அறிவிப்புகள்'), !get('hideOffers', false)) : ''}
     ${site.club.seasons ? row('seasons', tr(ClubData.labels.seasons), "Customer.feature('seasons')") : ''}
@@ -666,9 +662,10 @@ const Customer = (() => {
   }
   function setting(key: string, i: number) {
     if (!Member.active()) return
-    const active = document.activeElement?.getAttribute('onclick')
+    const active = document.activeElement?.getAttribute('data-shop-click')
     if (key === 'lang') switchLang(i)
     if (key === 'theme') toggleTheme()
+    if (key === 'automatic') chooseTheme(appearance() === 'auto' ? (shopNight ? 'dark' : 'light') : 'auto')
     if (key === 'deals') set('hideOffers', !get('hideOffers', false))
     if (key === 'quiet') {
       set('quiet', !get('quiet', false))
@@ -678,7 +675,7 @@ const Customer = (() => {
     }
     preferences()
     Array.from(dlg.querySelectorAll<HTMLButtonElement>('button'))
-      .find((el) => el.getAttribute('onclick') === active)
+      .find((el) => el.getAttribute('data-shop-click') === active)
       ?.focus({ preventScroll: true })
   }
   return {

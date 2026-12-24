@@ -14,8 +14,9 @@ import {
   gSummary,
   giftStep,
   openGift,
-  toggleTheme,
+  refreshTheme,
 } from '../gifting/hamper'
+import { toggleTheme, subscribeTheme, watchAppearance } from '../ambience/appearance'
 import { Flash } from '../promotions/flash'
 import { available, claimOffer, offerShow, storeGo } from '../storefront/sections'
 import { Member } from '../account/membership'
@@ -318,6 +319,8 @@ function submit(form: HTMLFormElement) {
 export function bindActions() {
   const scope = new AbortController()
   const options = { signal: scope.signal }
+  scope.signal.addEventListener('abort', subscribeTheme(refreshTheme), { once: true })
+  watchAppearance(scope.signal)
   document.addEventListener(
     'click',
     (e) => {
