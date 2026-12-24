@@ -210,3 +210,9 @@ footer .row{gap:12px}
  footer .footerExplore{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 15px}
  footer .footerExplore h3{grid-column:1/-1}
 }
+
+.savedCatalog{background:#fcf8ef;color:#10351d;max-width:min(900px,95vw);max-height:90dvh;padding:24px;overflow:auto;border-radius:22px}
+.savedCatalog input{margin:18px 0;padding:14px;width:100%;border:1px solid #987c44;border-radius:12px;background:#fff;color:#10351d}
+.savedCatalog #savedItems{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr));gap:18px}
+.savedCatalog article{display:grid;gap:6px;overflow-wrap:anywhere}
+.savedCatalog article img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}

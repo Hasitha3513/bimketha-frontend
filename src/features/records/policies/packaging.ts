@@ -65,7 +65,7 @@ export const packaging: Record<string, Policy> = {
   'UX-08-012': hours('Machine start', 'Machine stop', 'Machine time'),
   // Bulk & material reservation
   'UX-08-013': formula(
-    [count('Planned packs'), positive('Grams per pack'), field('Unreserved grams'), units('Free pouches')],
+    [count('Planned packs'), count('Grams per pack'), field('Unreserved grams'), units('Free pouches')],
     (n, g, bulk, pouches) =>
       result(
         'Unreserved bulk after run',

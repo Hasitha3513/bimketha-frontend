@@ -47,14 +47,14 @@ function play(type?: string) {
   openBox(
     L('play'),
     `<div class="ccGame">${c.game === 'both' ? '<div class="ccRow">' + action(s('Spin', 'කරකවන්න', 'சுழற்று'), "play('spin')", wheel ? 'primary' : 'ccBtn') + action(s('Scratch', 'සූරන්න', 'சுரண்டு'), "play('scratch')", wheel ? 'ccBtn' : 'primary') + '</div>' : ''}
-  ${wheel ? `<div class="ccWheel"><div id="ccDisc">${vals.map((v, i) => `<b style="transform:rotate(${i * 60 + 30}deg) translateY(-88px)">${v}%</b>`).join('')}</div></div>` : `<button class="ccScratch" onpointermove="if(event.buttons)Club.spin(false)" onclick="Club.spin(false)">${reward ? reward.value + '%' : s('Rub or tap to reveal', 'සූරා බලන්න', 'தேய்க்கவும்')}</button>`}
+  ${wheel ? `<div class="ccWheel"><div id="ccDisc">${vals.map((v, i) => `<b style="transform:rotate(${i * 60 + 30}deg) translateY(-88px)">${v}%</b>`).join('')}</div></div>` : `<button class="ccScratch" data-scratch data-shop-click="Club.spin(false)">${reward ? reward.value + '%' : s('Rub or tap to reveal', 'සූරා බලන්න', 'தேய்க்கவும்')}</button>`}
    <div id="ccWin" role="status">${reward ? rewardBlock(reward) : action(wheel ? s('Spin to win', 'කරකවා දිනන්න', 'சுழற்றி வெல்லுங்கள்') : s('Reveal', 'බලන්න', 'காட்டு'), 'spin(' + wheel + ')', 'primary')}</div>
   <small>${s('One play per account per Sri Lankan day. The best eligible product discount applies once.', 'දිනකට ගිණුමකට එක වාරයක්. අදාළ හොඳම වට්ටම එක් වරක් පමණි.', 'ஒரு நாளுக்கு ஒருமுறை. பொருந்தும் சிறந்த தள்ளுபடி ஒருமுறை கிடைக்கும்.')} ${c.min ? ' · ' + s('Minimum', 'අවම', 'குறைந்தபட்சம்') + ' ' + money(c.min) : ''}</small></div>
   ${progress(sum())}${available()
     .map((p, i) =>
       b(
         badgeTag + tr(p.title) + (p.end ? ' · ' + esc(p.end.replace('T', ' ')) : ''),
-        'offerShow(available()[' + i + '])',
+        'offerShow(' + i + ')',
         'ccBtn',
       ),
     )
@@ -65,7 +65,7 @@ function play(type?: string) {
 function rewardBlock(p: import('../storefront/model').Prize) {
   return `<div class="ccLead">${p.value}%</div>${p.used ? s('Used today', 'අද භාවිත කළා', 'பயன்படுத்தப்பட்டது') : p.claimed ? b(s('Applied · Shop now', 'යෙදුවා · මිලදී ගන්න', 'சேர்த்தது · வாங்க'), 'shop()', 'primary') : action(s('Apply reward', 'වට්ටම ලබාගන්න', 'பரிசைப் பயன்படுத்து'), 'claim()', 'primary')}`
 }
-async function spin(wheel: HTMLElement) {
+async function spin(wheel: boolean) {
   if (Member.block('play', () => play())) return
   const target = $('ccWin')
   if (!target || prize() || spinning) return

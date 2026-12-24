@@ -65,7 +65,7 @@ const Account = (() => {
     draw(
       'profile',
       `<div class="aSummary"><b>${esc(u.ref)}</b><span>${u.email ? esc(u.email) + ' · Demo' : s('Private site account', 'පෞද්ගලික අඩවියේ ගිණුම', 'தனிப்பட்ட தளக் கணக்கு')}</span></div>
-   <form class="aForm" onsubmit="event.preventDefault();Account.send(this,'profile')">
+   <form class="aForm" data-shop-submit="account:profile">
    ${field(s('Full name', 'සම්පූර්ණ නම', 'முழுப் பெயர்'), 'name', u.name, 'required maxlength="80" autocomplete="name"')}
    ${field(s('Phone · optional', 'දුරකථනය · අත්‍යවශ්‍ය නැත', 'தொலைபேசி · விருப்பம்'), 'phone', u.phone, 'type="tel" maxlength="23" autocomplete="tel"')}
    <button class="primary">${s('Save profile', 'විස්තර සුරකින්න', 'சேமிக்கவும்')}</button></form>
@@ -167,7 +167,7 @@ const Account = (() => {
        : ''
    }
    <p>${s('This demo applies to this browser only.', 'මෙය අදාළ වන්නේ මෙම බ්‍රවුසරයට පමණයි.', 'இந்த மாதிரி இந்த உலாவிக்கு மட்டும் பொருந்தும்.')}</p>
-   <form class="aForm" onsubmit="event.preventDefault();Account.send(this,'${key}')">
+   <form class="aForm" data-shop-submit="account:${key}">
    ${field(enable ? s('Six-digit code', 'ඉලක්ක හයේ කේතය', 'ஆறு இலக்கக் குறியீடு') : securityCode(), 'code', '', 'required maxlength="28" autocomplete="one-time-code" ' + (enable ? 'inputmode="numeric" pattern="[0-9]{6}"' : ''))}
    <button class="primary">${names()[key]}</button></form>${cancel()}`,
     )

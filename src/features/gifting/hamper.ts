@@ -238,15 +238,15 @@ function gProductList(term = '') {
     ids
       .map(
         (i) =>
-          `<div draggable="${!!site.club.designer}" ondragstart="event.dataTransfer.setData(\x27text/plain\x27,\x27${i}\x27)" class="gitem ${gOrder.items[i] ? 'chosen' : ''}"><img alt="" src="${P[+i].img}" loading="lazy"><div class="gitemname">${tr(P[+i].name)}<small>${esc(P[+i].size)} &nbsp; · &nbsp; ${Flash.price(i)}</small></div><div class="gcounter" id="gQ${i}">${gCounter(i)}</div></div>`,
+          `<div draggable="${!!site.club.designer}" data-gift-item="${i}" class="gitem ${gOrder.items[i] ? 'chosen' : ''}"><img alt="" src="${P[+i].img}" loading="lazy"><div class="gitemname">${tr(P[+i].name)}<small>${esc(P[+i].size)} &nbsp; · &nbsp; ${Flash.price(i)}</small></div><div class="gcounter" id="gQ${i}">${gCounter(i)}</div></div>`,
       )
       .join('') || t('No matching products', 'ගැළපෙන නිෂ්පාදන නැහැ', 'பொருத்தமான பொருட்கள் இல்லை')
   )
 }
 function gBuild() {
   return `<div class="grow"><h3>${t('Choose the packaging', 'ඇසුරුම තෝරන්න', 'பொதியைத் தேர்ந்தெடுக்கவும்')}</h3></div>
- <div class="gwraps">${giftKinds.map((key) => `<button id="g${key}" aria-pressed="${gOrder.kind === key}" onclick="gPick('${key}')"><img src="${wrapArt(key)}" alt=""><span>${giftKind(key)}<small>${money(giftRates[key])}</small></span><i>${icon('check')}</i></button>`).join('')}</div>
- ${Club.designer()}${site.club.designer ? '<div id="ccMini">' + Club.giftArtLive() + '</div>' : ''}<div class="grow gadd"><h3>${t('Fill your gift', 'නිෂ්පාදන තෝරන්න', 'பரிசில் சேர்க்கவும்')}</h3><label>${icon('search')}<input id="gLookup" type="search" aria-label="${N()[5]}" placeholder="${N()[5]}" oninput="$('gProducts').innerHTML=gProductList(this.value)"></label></div>
+ <div class="gwraps">${giftKinds.map((key) => `<button id="g${key}" aria-pressed="${gOrder.kind === key}" data-shop-click="gPick('${key}')"><img src="${wrapArt(key)}" alt=""><span>${giftKind(key)}<small>${money(giftRates[key])}</small></span><i>${icon('check')}</i></button>`).join('')}</div>
+ ${Club.designer()}${site.club.designer ? '<div id="ccMini">' + Club.giftArtLive() + '</div>' : ''}<div class="grow gadd"><h3>${t('Fill your gift', 'නිෂ්පාදන තෝරන්න', 'பரிசில் சேர்க்கவும்')}</h3><label>${icon('search')}<input id="gLookup" type="search" aria-label="${N()[5]}" placeholder="${N()[5]}" data-shop-input="giftSearch"></label></div>
  <div id="gProducts">${gProductList()}</div>`
 }
 function gSummary(step: number) {
@@ -328,13 +328,13 @@ function gDelivery() {
   const field = (key: string) => {
     const [label, len] = fields[key],
       opt = ['note', 'message', 'postcode'].includes(key)
-    const attr = `id="g-${key}" name="${key}" autocomplete="off" maxlength="${len}" ${opt ? '' : 'required'} oninput="this.setCustomValidity('');gOrder.recipient[this.name]=this.value"`
+    const attr = `id="g-${key}" name="${key}" autocomplete="off" maxlength="${len}" ${opt ? '' : 'required'} data-shop-input="recipient"`
     const value = esc(r[key] || '')
     return `<label class="gf-${key}">${label} ${opt ? '<small>(' + t('optional', 'අවශ්‍ය නම්', 'விருப்பம்') + ')</small>' : ''}
   ${['note', 'message'].includes(key) ? `<textarea rows="2" ${attr}>${value}</textarea>` : `<input ${attr} type="${key === 'date' ? 'date' : key === 'phone' ? 'tel' : 'text'}" ${key === 'date' ? 'min="' + tomorrowLK() + '"' : key === 'postcode' ? 'inputmode="numeric"' : key === 'phone' ? 'placeholder="07X XXX XXXX"' : ''} value="${value}">`}</label>`
   }
-  return `<form id="gAddress" onsubmit="event.preventDefault();gProceed()" novalidate>
- <div class="grow"><h3>${t('Delivery in Sri Lanka', 'ශ්‍රී ලංකාව තුළ බෙදාහැරීම', 'இலங்கையில் விநியோகம்')}</h3><button class="gtext" type="button" onclick="gExample()">${t('Use sample details', 'ආදර්ශ දත්ත යොදන්න', 'மாதிரி விவரங்கள்')}</button></div>
+  return `<form id="gAddress" data-shop-submit="gift" novalidate>
+ <div class="grow"><h3>${t('Delivery in Sri Lanka', 'ශ්‍රී ලංකාව තුළ බෙදාහැරීම', 'இலங்கையில் விநியோகம்')}</h3><button class="gtext" type="button" data-shop-click="gExample()">${t('Use sample details', 'ආදර්ශ දත්ත යොදන්න', 'மாதிரி விவரங்கள்')}</button></div>
  <p class="ginfo">${gSample()}</p><div class="gfields">${['name', 'phone', 'address', 'city', 'postcode', 'date', 'from', 'message', 'note'].map(field).join('')}</div>
  ${Club.giftExtra()}<p class="ginfo">${gNoPrices()}</p></form>`
 }
@@ -423,7 +423,7 @@ function gReview() {
   return `<div class="grow"><h3>${t('Deliver to', 'ලබන්නා', 'பெறுநர்')}</h3>${b(t('Edit', 'වෙනස් කරන්න', 'மாற்றுக'), 'giftStep(1)', 'gtext')}</div>
  ${gRecipient(gOrder.recipient)}${Club.addresses(gOrder.others)}${Club.giftReview()}
  <label class="gpayment">${t('Payment method', 'ගෙවීමේ ක්‍රමය', 'கட்டண முறை')}
- <select id="gPay" onchange="gOrder.pay=this.selectedIndex;$('gBank').hidden=!gOrder.pay"><option>${t('Online payment', 'මාර්ගගත ගෙවීම', 'இணையக் கட்டணம்')}</option><option ${gOrder.pay ? 'selected' : ''}>${t('Bank transfer', 'බැංකු හුවමාරුව', 'வங்கிப் பரிமாற்றம்')}</option></select></label>
+ <select id="gPay" data-shop-change="gift-pay"><option>${t('Online payment', 'මාර්ගගත ගෙවීම', 'இணையக் கட்டணம்')}</option><option ${gOrder.pay ? 'selected' : ''}>${t('Bank transfer', 'බැංකු හුවමාරුව', 'வங்கிப் பரிமாற்றம்')}</option></select></label>
  <p id="gBank" ${gOrder.pay ? '' : 'hidden'}>${t('Sample bank slip attached', 'ආදර්ශ බැංකු රිසිට්පත අමුණා ඇත', 'மாதிரி வங்கி ரசீது இணைக்கப்பட்டது')} · BK-081</p>
  <p class="ginfo">${gSample()}</p>
  `
@@ -446,7 +446,7 @@ function giftStep(step: number) {
   const tabs = steps
     .map(
       (s, i) =>
-        `<button ${i >= step ? 'disabled' : ''} class="${i === step ? 'now' : ''}" onclick="giftStep(${i})"><i>${i < step ? icon('check') : i + 1}</i>${s}</button>`,
+        `<button ${i >= step ? 'disabled' : ''} class="${i === step ? 'now' : ''}" data-shop-click="giftStep(${i})"><i>${i < step ? icon('check') : i + 1}</i>${s}</button>`,
     )
     .join('')
   const view = [gBuild, gDelivery, gReview][step]()
@@ -457,8 +457,8 @@ function giftStep(step: number) {
  <div class="gcols"><section class="gmain">${view}</section>
  <aside id="gSummary">${gSummary(step)}</aside></div>
  <div class="gbottom">${step ? b(icon('prev') + gBackLabel(), 'giftStep(' + (step - 1) + ')', 'gback') : ''}
- <button type="button" class="gsummaryJump" onclick="gJumpSummary()"><span id="gLive" aria-live="polite">${gTotalLabel()} · ${money(prices.total)}</span>${icon('down')}</button>
- <button id="gNext" class="primary" onclick="${actions[step]}" ${!prices.qty ? 'disabled' : ''}>${labels[step]}${arrowArt}</button></div>`,
+ <button type="button" class="gsummaryJump" data-shop-click="gJumpSummary()"><span id="gLive" aria-live="polite">${gTotalLabel()} · ${money(prices.total)}</span>${icon('down')}</button>
+ <button id="gNext" class="primary" data-shop-click="${actions[step]}" ${!prices.qty ? 'disabled' : ''}>${labels[step]}${arrowArt}</button></div>`,
     'gstudio gstep' + step,
   )
   if (step === 1 && gOrder.design?.surprise) {
@@ -532,8 +532,8 @@ async function gPlace() {
   }
   Club.metric('gift')
   usedDeal(o.promo)
-  giftingGiftingState.clearGift()
   set('giftDraft', null)
+  giftingGiftingState.clearGift()
   gBusy = false
   show(
     t('Gift order saved', 'තෑගි ඇණවුම සුරැකුණා', 'பரிசு ஆர்டர் சேமிக்கப்பட்டது'),

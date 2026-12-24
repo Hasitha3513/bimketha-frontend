@@ -2,19 +2,9 @@
 <html lang="en"><meta charset="utf-8"><title>Responsive preview · BIM KETHA</title>
 <style>
 body{font:15px system-ui;background:#eef3f1;color:#14372c;margin:10px}
-header{display:flex;gap:12px;align-items:center;margin-block:8px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-block:8px}
 button{background:white;padding:8px 16px;border:1px solid #bcd1c7;border-radius:8px;color:inherit}
 iframe{background:white;border:0;outline:1px solid #bcd1c7;display:block}
 </style>
-<header><strong>BIM KETHA</strong><button data-width="360">Phone</button><button data-width="768">Tablet</button><button data-width="1280">Desktop</button><button data-page="/">Storefront</button><button data-page="/admin.html">Admin</button><button data-page="/admin.html?studio=recipes">Editor</button><button id="measure">Check width</button><output></output></header>
-<iframe title="Responsive preview" width="360" height="740" src="/"></iframe>
-<script>
-const view=document.querySelector('iframe')
-const measure=()=>{const page=view.contentDocument.documentElement;document.querySelector('output').value='Content '+page.scrollWidth+' px / viewport '+page.clientWidth+' px'}
-view.onload=measure
-document.addEventListener('click',e=>{
- if(e.target.dataset.width)view.width=e.target.dataset.width
- if(e.target.dataset.page)view.src=e.target.dataset.page
- requestAnimationFrame(measure)
-})
-</script></html>
+<div id="preview"></div>
+<script type="module" src="./viewports.tsx"></script></html>

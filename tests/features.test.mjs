@@ -11,7 +11,10 @@ test('all shipped feature modules are TypeScript modules without script includes
   const typed = files.filter((f) => /\.tsx?$/.test(f))
   assert.ok(typed.length >= 70)
   for (const f of typed)
-    assert.doesNotMatch(readFileSync('src/features/' + f, 'utf8'), /\/\/ @feature |@ts-nocheck/)
+    assert.doesNotMatch(
+      readFileSync('src/features/' + f, 'utf8'),
+      /\/\/ @feature |@ts-nocheck|\son(?:click|change|submit|input|pointermove|dragstart|drop)=/,
+    )
   assert.throws(() => feature('../account/profiles.ts'), /Invalid feature/)
 })
 

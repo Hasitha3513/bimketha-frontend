@@ -78,7 +78,7 @@ function assistant() {
     `<div class="ccBot"><div class="ccLead">${copyOr(c.intro, s('What can I help you find?', 'ඔබට හොයලා දෙන්න ඕනේ මොනවාද?', 'நீங்கள் எதைத் தேடுகிறீர்கள்?'))}</div><p>${s('On-device AI for products, budgets, recipes and orders.', 'භාණ්ඩ, මිල, වට්ටෝරු සහ ඇණවුම් සඳහා උපාංගයේ ක්‍රියා කරන AI සහායක.', 'பொருட்கள், விலை, சமையல் மற்றும் ஆர்டருக்கான சாதன AI.')}</p></div>
   <div class="ccRow">${prompts.map((p, i) => ([site.gifts, true, F('kitchen'), F('delivery')][i] ? action(p, 'ask(this.textContent)') : '')).join('')}</div>
   <div id="ccReply" aria-live="polite"></div>
-  <form class="ccInput" onsubmit="event.preventDefault();Club.ask(this.elements.query.value)"><input name="query" id="ccQuery" autocomplete="off" placeholder="${s('Try “gift under 5000”', 'රු. 5000ට තෑග්ගක්', 'ரூ. 5000க்குள் பரிசு')}" maxlength="260" required>${c.voice && (window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button type="button" class="ccBtn" aria-label="${s('Speak', 'කතා කරන්න', 'பேசுங்கள்')}" onclick="Club.speak()">${art('mic')}</button>` : ''}<button class="primary">${s('Ask', 'අහන්න', 'கேள்')}</button></form>`,
+  <form class="ccInput" data-shop-submit="ask"><input name="query" id="ccQuery" autocomplete="off" placeholder="${s('Try “gift under 5000”', 'රු. 5000ට තෑග්ගක්', 'ரூ. 5000க்குள் பரிசு')}" maxlength="260" required>${c.voice && (window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button type="button" class="ccBtn" aria-label="${s('Speak', 'කතා කරන්න', 'பேசுங்கள்')}" data-shop-click="Club.speak()">${art('mic')}</button>` : ''}<button class="primary">${s('Ask', 'අහන්න', 'கேள்')}</button></form>`,
   )
 }
 function speak() {

@@ -44,7 +44,21 @@ worker.addEventListener('fetch', (e) => {
     e.respondWith(caches.match('/offline-bag').then((r) => r || Response.json({})))
     return
   }
-  if (e.request.mode === 'navigate' && ['/', '/index.html', '/offline.html'].includes(url.pathname)) {
+  if (url.pathname === '/offline.html' || worker.terminal?.catalog.includes(url.pathname)) {
+    e.respondWith(
+      caches
+        .match(url.pathname, { cacheName: shelf })
+        .then(
+          async (found) =>
+            found ||
+            (worker.terminal &&
+              (await caches.match(url.pathname, { cacheName: worker.terminal.version }))) ||
+            fetch(e.request),
+        ),
+    )
+    return
+  }
+  if (e.request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
     e.respondWith(
       fetch(e.request).catch(
         async () => (await caches.match('/offline.html')) || new Response('Offline', { status: 503 }),
@@ -91,15 +105,12 @@ worker.addEventListener('fetch', (event) => {
     u.origin !== location.origin ||
     !build.paths.includes(u.pathname) ||
     event.request.destination === 'image' ||
-    u.pathname === '/offline.html'
+    build.catalog.includes(u.pathname)
   )
     return
   event.respondWith(
     fetch(event.request).catch(
-      async () =>
-        (await caches.match(u.pathname, { cacheName: build.version })) ||
-        (build.catalog.includes(u.pathname) && (await caches.match(u.pathname, { cacheName: shelf }))) ||
-        Response.error(),
+      async () => (await caches.match(u.pathname, { cacheName: build.version })) || Response.error(),
     ),
   )
 })

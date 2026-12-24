@@ -1,3 +1,4 @@
+import { CatalogRoute } from '../mobile/Offline'
 import { RefillItems, type RefillProps } from '../subscriptions/RefillItems'
 import { Shelf, Recipe, type ShelfProps, type RecipeProps } from '../recipes/Kitchen'
 import {
@@ -8,7 +9,8 @@ import {
   type DetailView,
   type SearchView,
 } from '../catalog/Shopping'
-import { useEffect, type ReactNode } from 'react'
+import { fragment } from '../../shared/markup'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
@@ -60,17 +62,22 @@ function dialog(target: HTMLDialogElement, title: string, body: string, label: s
     dialogRoot!.render(
       <>
         <div className="row dhead">
-          <h3 dangerouslySetInnerHTML={{ __html: title }} />
+          <h3>{fragment(title)}</h3>
           <button type="button" className="round" aria-label={label} onClick={close}>
             <X />
           </button>
         </div>
-        <div className="dbody" dangerouslySetInnerHTML={{ __html: body }} />
+        <div className="dbody">{fragment(body)}</div>
       </>,
     ),
   )
 }
+let revision = 0
 const views = {
+  section(target: HTMLElement, node: ReactNode) {
+    // A fresh subtree resets transient controls and animation styles on a language change.
+    mount(target, <Fragment key={++revision}>{node}</Fragment>)
+  },
   refill(props: RefillProps) {
     mount(document.getElementById('ccPlanItems')!, <RefillItems {...props} />)
   },
@@ -137,10 +144,20 @@ declare global {
 export default function Storefront() {
   useEffect(() => {
     window.BimViews = views
-    void import('./start').catch((e) => {
-      console.error(e)
-      document.getElementById('header')!.textContent = e.message
-    })
+    let live = true
+    let release: (() => void) | undefined
+    void import('./start')
+      .then((shop) => {
+        if (live) release = shop.bindActions()
+      })
+      .catch((e) => {
+        console.error(e)
+        document.getElementById('header')!.textContent = e.message
+      })
+    return () => {
+      live = false
+      release?.()
+    }
   }, [])
   return (
     <>
@@ -153,6 +170,7 @@ export default function Storefront() {
         <div id="store" />
       </main>
       <footer id="foot" />
+      <CatalogRoute />
       <dialog id="panel" />
       <dialog id="memberGate" aria-labelledby="mHeading" aria-describedby="mWhy" />
       <div id="toast" role="status" aria-live="polite" />

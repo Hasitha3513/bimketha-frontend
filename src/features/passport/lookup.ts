@@ -41,8 +41,8 @@ function passport(i?: number) {
   metric('passport.' + i)
   openBox(
     L('passport'),
-    `<select aria-label="${N()[1]}" onchange="Club.passport(+this.value)">${list(i)}</select>
-  <div class="ccRow"><input id="lotCode" placeholder="${s('Enter batch code', 'කාණ්ඩ අංකය', 'தொகுதி எண்')}" maxlength="250">${action(N()[5], "look(document.getElementById('lotCode').value)")}${c.scan && window.BarcodeDetector ? action(art('passport') + s('Scan', 'ස්කෑන්', 'ஸ்கேன்'), 'scan()') : ''}</div>
+    `<select aria-label="${N()[1]}" data-shop-change="passport">${list(i)}</select>
+  <div class="ccRow"><input id="lotCode" placeholder="${s('Enter batch code', 'කාණ්ඩ අංකය', 'தொகுதி எண்')}" maxlength="250">${action(N()[5], 'look()')}${c.scan && window.BarcodeDetector ? action(art('passport') + s('Scan', 'ස්කෑන්', 'ஸ்கேன்'), 'scan()') : ''}</div>
   <div id="lotNote" role="status"></div><div class="ccTwo ccPassport"><img src="${p.img}" alt=""><div><strong>${esc(lot.code)}</strong>${qr(url)}<small>${s('Scan with your phone camera', 'දුරකථනයෙන් ස්කෑන් කරන්න', 'கைபேசி மூலம் ஸ்கேன் செய்க')}</small></div></div>
   <b>${tag}</b>${line(s('Origin', 'මූලාශ්‍රය', 'தோற்றம்'), tr(lot.origin))}${line(s('Packed', 'ඇසුරුම් කළ දිනය', 'பொதியிட்டது'), esc(lot.packed || '—'))}${line(s('Best before', 'භාවිතයට සුදුසු කාලය', 'பயன்பாட்டு தேதி'), esc(lot.expiry || '—'))}
   ${[s('Ingredients', 'අඩංගු දෑ', 'பொருட்கள்'), s('Storage', 'ගබඩා කිරීම', 'சேமிப்பு'), s('Quality', 'ගුණත්වය', 'தரம்')].map((l, j) => line(l, tr([lot.ingredients, lot.storage, lot.note][j]) || '—')).join('')}

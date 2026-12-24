@@ -39,8 +39,8 @@ async function community(i = items()[0], kind = 'review') {
    <h3>${s('Share your experience', 'ඔබේ අත්දැකීම ලියන්න', 'உங்கள் அனுபவத்தைப் பகிருங்கள்')}</h3>
    <p>${s('Sign in to ask a question, post a review or share a recipe.', 'ප්‍රශ්නයක් අහන්න, අදහස් පළ කරන්න හෝ වට්ටෝරුවක් බෙදාගන්න පිවිසෙන්න.', 'கேள்வி கேட்க, மதிப்பிட அல்லது சமையல் குறிப்பைப் பகிர உள்நுழையவும்.')}</p>
    ${action(icon('user') + Member.sign(), 'join(' + i + ')', 'primary')}</div>`
-       : `<form class="ccStack" onsubmit="event.preventDefault();Club.post(this)"><select aria-label="${N()[1]}" name="item" onchange="Club.community(+this.value,this.form.elements.kind.value)">${list(i)}</select>
-    <select aria-label="${L('community')}" name="kind" onchange="this.form.elements.score.hidden=this.value!=='review'">${opts(Object.entries(kinds), kind)}</select>
+       : `<form class="ccStack" data-shop-submit="post"><select aria-label="${N()[1]}" name="item" data-shop-change="post-product">${list(i)}</select>
+    <select aria-label="${L('community')}" name="kind" data-shop-change="post-kind">${opts(Object.entries(kinds), kind)}</select>
     <select aria-label="${kinds.review}" name="score" ${kind !== 'review' ? 'hidden' : ''}>${opts(
       [5, 4, 3, 2, 1].map((n) => [n, '★'.repeat(n)]),
       5,
@@ -80,7 +80,7 @@ async function community(i = items()[0], kind = 'review') {
 function join(i: number) {
   if (!Member.block('post', () => community(i))) community(i)
 }
-async function vote(choice: string, i: number) {
+async function vote(choice: number, i: number) {
   if (Member.block('post', () => vote(choice, i))) return
   try {
     await api('vote', { choice })

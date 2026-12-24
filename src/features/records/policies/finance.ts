@@ -10,7 +10,6 @@ import {
   limit,
   margin,
   pick,
-  positive,
   rate,
   result,
   rule,
@@ -18,6 +17,17 @@ import {
   text,
   units,
 } from './checks.ts'
+// The register amount and the requested posting must agree before review.
+const allocation = (balance: string, applied: string, label: string) =>
+  formula([field(balance), count(applied), count('Amount')], (available, requested, amount) =>
+    result(
+      label,
+      available - requested,
+      'LKR',
+      amount === requested && requested <= available,
+      amount !== requested ? 'Match Amount to ' + applied : applied + ' exceeds ' + balance,
+    ),
+  )
 export const finance: Record<string, Policy> = {
   // Finance overview
   'UX-13-001': formula([signed('Cash balance'), field('Receivables'), field('Payables')], (c, r, p) =>
@@ -37,35 +47,50 @@ export const finance: Record<string, Policy> = {
   'UX-13-003': difference('Debits', 'Credits', 'Net ledger movement'),
   // Journal entries
   'UX-13-004': rule(
-    [text('Debit account'), text('Credit account'), positive('Debit amount'), positive('Credit amount')],
-    ([dr, cr, a, b]) =>
+    [
+      text('Debit account'),
+      text('Credit account'),
+      count('Debit amount'),
+      count('Credit amount'),
+      count('Amount'),
+    ],
+    ([dr, cr, a, b, amount]) =>
       result(
         'Unbalanced journal',
         +a - Number(b),
         'LKR',
-        dr.toLowerCase() !== cr.toLowerCase() && +a === +b,
+        dr.toLowerCase() !== cr.toLowerCase() && +a === +b && +a === +amount,
         'Use distinct accounts and matching amounts',
       ),
   ),
   // Accounts receivable
-  'UX-13-005': limit('Invoice total', 'Receipts applied', 'Open receivable'),
+  'UX-13-005': allocation('Invoice total', 'Receipts applied', 'Open receivable'),
   // Accounts payable
-  'UX-13-006': limit('Supplier bill', 'Payments applied', 'Open payable'),
+  'UX-13-006': allocation('Supplier bill', 'Payments applied', 'Open payable'),
   // Bank reconciliation
   'UX-13-007': equal('Statement amount', 'Book amount', 'Unmatched bank value'),
   // Payment allocation
-  'UX-13-008': limit('Unallocated payment', 'Allocation', 'Payment remaining'),
+  'UX-13-008': allocation('Unallocated payment', 'Allocation', 'Payment remaining'),
   // Expenses & petty cash
   'UX-13-009': limit('Petty cash float', 'Amount', 'Cash after expense'),
   // Fixed assets & depreciation
   'UX-13-010': formula(
-    [positive('Cost'), field('Residual value'), count('Useful life months')],
-    (c, r, m) => result('Monthly depreciation', (c - r) / m, 'LKR', c >= r, 'Residual exceeds cost'),
+    [count('Cost'), units('Residual value'), count('Useful life months'), count('Amount')],
+    (c, r, m, amount) =>
+      result(
+        'Monthly depreciation',
+        (c - r) / m,
+        'LKR',
+        c === amount && c - r >= m,
+        c !== amount ? 'Match Amount to Cost' : 'Use a depreciable balance of at least one rupee per month',
+      ),
   ),
   // Tax management
   'UX-13-011': rate('Taxable base', 'Tax rate', 'Tax due'),
   // Budget vs actual
-  'UX-13-012': difference('Budget', 'Actual', 'Remaining budget'),
+  'UX-13-012': formula([count('Budget'), field('Actual')], (budget, actual) =>
+    result('Remaining budget', budget - actual, 'LKR'),
+  ),
   // Trial balance
   'UX-13-013': equal('Debit total', 'Credit total', 'Trial imbalance'),
   // Profit & loss

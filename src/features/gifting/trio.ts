@@ -8,7 +8,7 @@ function builder() {
   show(
     trioName(),
     `<p>${t('Select three different products. Tap again to remove one.', 'වෙනස් නිෂ්පාදන තුනක් තෝරන්න. ඉවත් කිරීමට නැවත ඔබන්න.', 'வேறு வேறு மூன்று பொருட்களைத் தேர்ந்தெடுக்கவும். நீக்க மீண்டும் அழுத்தவும்.')}</p><div id="builder">
- ${P.map((p, i) => (p.hidden ? '' : `<button data-item="${i}" aria-pressed="false" onclick="chooseForTrio(${i})"><img src="${p.img}" alt=""><span>${tr(p.name)}<small>${esc(p.size)} · ${money(Flash.unit(i))}</small></span><i>${icon('check')}</i></button>`)).join('')}</div><div class="row tray"><strong id="bundleSum"></strong><button class="primary" id="sendTrio" onclick="buyTrio()">${icon('bag')}${addText()}</button></div>`,
+ ${P.map((p, i) => (p.hidden ? '' : `<button data-item="${i}" aria-pressed="false" data-shop-click="chooseForTrio(${i})"><img src="${p.img}" alt=""><span>${tr(p.name)}<small>${esc(p.size)} · ${money(Flash.unit(i))}</small></span><i>${icon('check')}</i></button>`)).join('')}</div><div class="row tray"><strong id="bundleSum"></strong><button class="primary" id="sendTrio" data-shop-click="buyTrio()">${icon('bag')}${addText()}</button></div>`,
     'big pickBox',
   )
   renderTrio()

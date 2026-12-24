@@ -159,7 +159,9 @@ test('offline register reload, keyboard scan, cash sale and local reconciliation
 test('catalog search, product quantity, bag changes, line removal', async ({ page }) => {
   await store(page)
   await page
-    .locator('#header button[onclick="searchBox()"]:visible, .rfind button[onclick="searchBox()"]:visible')
+    .locator(
+      '#header button[data-shop-click="searchBox()"]:visible, .rfind button[data-shop-click="searchBox()"]:visible',
+    )
     .first()
     .click()
   const search = page.locator('#q')
@@ -178,6 +180,7 @@ test('catalog search, product quantity, bag changes, line removal', async ({ pag
   await expect(page.locator('#bagView')).toContainText('Nothing here yet')
 })
 
+import { policies } from '../src/features/records/policies/index'
 import modules from '../src/features/records/modules.json' with { type: 'json' }
 test('each of the 310 workspace screens opens its own check, form, action link and layout', async ({
   page,
@@ -202,6 +205,17 @@ test('each of the 310 workspace screens opens its own check, form, action link a
       await section.getByRole('button', { name: 'Add entry', exact: true }).click()
       await expect(section.getByRole('heading', { name: 'New entry' })).toBeVisible()
       await expect(section.getByRole('combobox', { name: 'Assign to', exact: true })).toBeVisible()
+      const code =
+        'UX-' +
+        String(groups.findIndex(([name]) => name === group) + 5).padStart(2, '0') +
+        '-' +
+        String(index + 1).padStart(3, '0')
+      const controls = await section.locator('form label').allTextContents()
+      for (const control of policies[code].inputs)
+        expect(
+          controls.some((t) => t.startsWith(control.label)),
+          code + ' ' + control.label,
+        ).toBeTruthy()
       await width(page)
       count++
     }
@@ -366,28 +380,146 @@ test('create a refill, adjust quantities and reopen the saved subscription', asy
     .click()
   await expect(items.locator('output').first()).toHaveText('2')
   await page.locator('#ccDays').selectOption('14')
-  await page.locator('#panel button[onclick*="planSave"]').click()
+  await page.locator('#panel button[data-shop-click*="planSave"]').click()
   await expect(page.locator('#ccPlans')).toContainText('× 2')
   await page.reload()
   await expect(page.locator('#ccPlans')).toContainText('14 days')
   await width(page)
 })
 
-test('the customer can search a saved catalog without a connection', async ({ page, context }) => {
-  await store(page)
+test('the customer can search a saved catalog without a connection', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await page.goto('/?discover=mobile')
   await expect
-    .poll(() => page.evaluate(async () => !!(await caches.match('/offline-bag'))), { timeout: 30000 })
+    .poll(
+      () =>
+        page.evaluate(
+          async () => !!navigator.serviceWorker.controller && !!(await caches.match('/offline-bag')),
+        ),
+      { timeout: 30000 },
+    )
     .toBe(true)
   await context.setOffline(true)
   try {
-    await page.goto('/offline.html')
+    await page.getByRole('link', { name: 'Open offline catalog' }).click()
+    await expect(page).toHaveURL(/offline\.html$/)
     await expect(page.getByRole('article').first()).toBeVisible()
     await page.getByRole('searchbox').fill('zz-no-product')
-    await expect(page.getByRole('status')).toHaveText('No matching products')
+    await expect(page.locator('.savedCatalog').getByRole('status')).toHaveText('No matching products')
     await page.getByRole('searchbox').fill('pepper')
-    await expect(page.locator('main')).toContainText(/pepper/i)
+    await expect(page.locator('#savedItems')).toContainText(/pepper/i)
+    if (browserName !== 'webkit') {
+      await page.reload()
+      await expect(page.locator('#offline #savedItems article').first()).toBeVisible()
+    }
     await width(page)
   } finally {
     await context.setOffline(false)
   }
+})
+
+test('workspace close, supplier registration and follow-up survive navigation', async ({ page }) => {
+  await page.goto('/admin.html#records?module=UX-09-002')
+  await button(page, 'Add entry').click()
+  const form = page.locator('.records form')
+  for (const [field, value] of Object.entries({
+    Supplier: 'Lanka demo',
+    Category: 'Tea',
+    'Quality score': '95',
+    'Required score': '80',
+  })) {
+    await form.getByLabel(field).fill(value)
+  }
+  await button(page, 'Save').click()
+  const table = page.getByRole('table')
+  await table.getByRole('button', { name: /Move to/ }).click()
+  await table.locator('input').first().fill('Quality review complete')
+  await table.getByRole('button', { name: modules['Warehouse & procurement'][1].task, exact: true }).click()
+  await table.locator('summary').filter({ hasText: 'Register supplier' }).click()
+  await table.getByLabel('Contact alias').fill('Supply desk')
+  await button(page, 'Register supplier').click()
+  await expect(table).toContainText('SUP-')
+  await button(page, 'Assign follow-up').click()
+  await page.getByRole('link', { name: 'Assigned work', exact: true }).click()
+  await page.getByRole('link', { name: /Supplier qualification margin/ }).click()
+  await expect(page.getByRole('table')).toContainText('Lanka demo')
+  await expect(button(page, 'Register supplier')).toHaveCount(0)
+  await width(page)
+})
+
+test('save a delivery address and submit a gift to the sample recipient', async ({ page }) => {
+  await page.goto('/?discover=addresses')
+  await button(page, 'Use demo account').click()
+  const panel = page.locator('#panel')
+  await panel.locator('[data-shop-click="Customer.editAddress(-1)"]').click()
+  await panel.locator('[name=street]').fill('44 Test Road, Colombo')
+  await panel.locator('form .primary').click()
+  await expect(panel).toContainText('44 Test Road')
+  await page.goto('/?discover=designer')
+  await panel.locator('#ghamper').click()
+  await panel.locator('#gProducts .gplus').first().click()
+  await panel.locator('#gNext').click()
+  await panel.locator('[data-shop-click="gExample()"]').click()
+  await panel.locator('#gNext').click()
+  await expect(panel.locator('#gPay')).toBeVisible()
+  await panel.locator('#gPay').selectOption({ index: 1 })
+  await expect(panel.locator('#gBank')).toBeVisible()
+  await panel.locator('#gNext').click()
+  await expect(panel).toContainText('Gift order saved')
+  await expect(panel).toContainText('A. Sample')
+  await button(page, 'View my orders').click()
+  await expect(page.locator('#cuOrders')).toContainText('Payment under review')
+  await width(page)
+})
+
+test('signed-in account actions and shopping assistant run without inline scripts', async ({ page }) => {
+  await page.goto('/?discover=account')
+  await button(page, 'Use demo account').click()
+  const panel = page.locator('#panel')
+  await expect(panel).toBeVisible()
+  await panel.locator('[data-shop-click*="preferences"]').first().click()
+  const theme = panel.locator('[data-shop-click*="theme"]').first()
+  const before = await page.locator('html').getAttribute('data-shop')
+  await theme.click()
+  await expect(page.locator('html')).not.toHaveAttribute('data-shop', before!)
+  await page.goto('/?discover=assistant')
+  await page.locator('#ccQuery').fill('Tea under 2000')
+  await page.locator('#ccQuery').press('Enter')
+  await expect(panel.locator('.ccEntry').first()).toBeVisible()
+  await panel.locator('.ccEntry .ccAdd').first().click()
+  await expect(page.locator('#count')).toHaveText('1')
+  await expect(page.locator('[onclick],[onsubmit],[onchange],[oninput]')).toHaveCount(0)
+  await width(page)
+})
+
+test('a finance hold survives reload, blocks review and can be corrected in place', async ({ page }) => {
+  await page.goto('/admin.html#records?module=UX-13-005')
+  await button(page, 'Add entry').click()
+  const form = page.locator('.records form')
+  for (const [name, value] of Object.entries({
+    Reference: 'INV100',
+    Amount: '50',
+    'Invoice total': '100',
+    'Receipts applied': '60',
+  })) {
+    await form.getByLabel(name, { exact: true }).fill(value)
+  }
+  await expect(form.locator('output')).toContainText('On hold')
+  await button(page, 'Save').click()
+  await page.reload()
+  const table = page.getByRole('table')
+  const next = table.getByRole('button', { name: 'Move to In review' })
+  await expect(table).toContainText('On hold')
+  await expect(next).toBeDisabled()
+  await table.getByRole('button', { name: 'Edit', exact: true }).click()
+  await form.getByLabel('Amount', { exact: true }).fill('60')
+  await expect(form.locator('output')).toContainText('Ready · Open receivable · 40 LKR')
+  await button(page, 'Save').click()
+  await next.click()
+  await expect(table).toContainText('In review')
+  await expect(table.locator('tbody tr')).toHaveCount(1)
+  await width(page)
 })

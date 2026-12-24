@@ -66,7 +66,7 @@ function seasons() {
     `<div id="seasonNow" class="seasonView">
    <b>${tr(D.themes[key])}</b><span>${range}</span>${visible ? SeasonArt.markup(key, c.motion) : ''}</div>
    <p>${s('The theme changes automatically at midnight in Sri Lanka.', 'ශ්‍රී ලංකාවේ දිනය වෙනස් වන විට තේමාව ස්වයංක්‍රීයව මාරු වේ.', 'இலங்கை நேரப்படி நள்ளிரவில் தோற்றம் தானாக மாறும்.')}</p>
-   ${!isPreview && c.previewMotion && site.motion ? `<button class="seasonToggle" role="switch" aria-checked="${on}" onclick="Club.effectsToggle(this)">${s('Seasonal animations', 'උත්සව සජීවීකරණ', 'பருவ அசைவூட்டங்கள்')}<span class="cuSwitch"></span></button>` : ''}
+   ${!isPreview && c.previewMotion && site.motion ? `<button class="seasonToggle" role="switch" aria-checked="${on}" data-shop-click="Club.effectsToggle(this)">${s('Seasonal animations', 'උත්සව සජීවීකරණ', 'பருவ அசைவூட்டங்கள்')}<span class="cuSwitch"></span></button>` : ''}
    ${on && c.previewMotion && site.motion && !motionOK() ? '<small>' + s('Motion is paused by your display preferences.', 'ඔබේ තිර මනාප අනුව චලන නවතා ඇත.', 'உங்கள் திரை விருப்பங்களின்படி அசைவுகள் இடைநிறுத்தப்பட்டுள்ளன.') + '</small>' : ''}
    ${action(s('View homepage', 'මුල් පිටුව බලන්න', 'முகப்பைப் பார்'), 'seasonHome()', 'primary')}`,
   )

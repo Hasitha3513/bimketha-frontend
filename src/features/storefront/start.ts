@@ -1,4 +1,4 @@
-import { bindActions } from './actions'
+export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
@@ -64,7 +64,7 @@ const paths: Record<string, string> = {
 }
 const icon = (k: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`,
   b = (s: string, a: string, c = '', label = '') =>
-    `<button class="${c}" onclick="${a}" ${label ? 'aria-label="' + label + '"' : ''}>${s}</button>`
+    `<button class="${c}" data-shop-click="${a}" ${label ? 'aria-label="' + label + '"' : ''}>${s}</button>`
 const logo = `<a class="logo" href="/"><img src="media/0.jpeg" alt="">BIM KETHA</a>`,
   N = () => [
     t('Home', 'මුල් පිටුව', 'முகப்பு'),
@@ -89,7 +89,7 @@ const all = () => t('All products', 'සියලු නිෂ්පාදන', 
 const sum = () => Object.entries(bag).reduce((a, [i, n]) => a + P[+i].price * n, 0),
   count = () => Object.values(bag).reduce((a, n) => a + n, 0)
 function pop(title: string, id: string, list: string, css = '') {
-  return `<div class="pop"><button class="${css}" aria-label="${id === 'language' ? names[lang] : N()[1]}" aria-haspopup="true" aria-expanded="false" onclick="toggle('${id}')">${title}${icon('down')}</button><div hidden class="drop" id="${id}">${list}</div></div>`
+  return `<div class="pop"><button class="${css}" aria-label="${id === 'language' ? names[lang] : N()[1]}" aria-haspopup="true" aria-expanded="false" data-shop-click="toggle('${id}')">${title}${icon('down')}</button><div hidden class="drop" id="${id}">${list}</div></div>`
 }
 function dismiss() {
   document.querySelectorAll<HTMLElement>('.drop').forEach((x) => {
@@ -153,7 +153,10 @@ dlg.onclose = () => {
   if (!dlg.open) {
     clearInterval(filmTimer)
     Customer.clear()
-    if (dlg.matches('.aAccount,.cuHome,.cuPage')) dlg.replaceChildren()
+    if (dlg.matches('.aAccount,.cuHome,.cuPage')) {
+      window.BimViews.closeDialog()
+      dlg.replaceChildren()
+    }
   }
 }
 dlg.onclick = (e) => {
@@ -234,7 +237,6 @@ const storefrontAppState = {
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
-bindActions()
 draw()
 if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
 Club.init()

@@ -1,3 +1,4 @@
+import { recheck } from './links.ts'
 import { assess, type Outcome, type Input, validate, field } from './policies/checks.ts'
 import { policies } from './policies/index.ts'
 import modules from './modules.json' with { type: 'json' }
@@ -13,6 +14,7 @@ export interface Module {
 export type Row = {
   assessment?: Outcome
   policyVersion?: number
+  posting?: { ref: string; label: string; at: number; by: string }
   reference?: string
   id: string
   values: string[]
@@ -102,17 +104,21 @@ export function inputs(s: Screen): Input[] {
 export const labels = (s: Screen) => inputs(s).map((f) => f.label)
 export const required = (s: Screen, input: Input, i: number) =>
   i < 2 || policies[s.id].inputs.includes(input)
-export function checkRecord(s: Screen, values: string[]) {
+export function checkRecord(s: Screen, values: string[], reference?: string) {
   const spec = inputs(s)
   ensure(values.length === spec.length, 'Review the current fields before continuing.')
   spec.forEach((input, i) => {
     if (required(s, input, i) || values[i]) validate(input, values[i])
   })
-  return assess(
-    policies[s.id],
-    spec.map((f) => f.label),
-    values,
-  )
+  const names = spec.map((f) => f.label)
+  const v = (name: string) => values[names.indexOf(name)]?.trim()
+  const outcome = assess(policies[s.id], names, values)
+  if (!outcome.allowed) return outcome
+  if (s.id === 'UX-15-002' && !v('Response'))
+    return { allowed: false, summary: 'Enter your response before resolving the ticket.' }
+  if (reference && s.id === 'UX-09-007' && Number(v('Ordered kg')) !== Number(v('Received kg')))
+    return { allowed: false, summary: 'This purchase requires a full receipt.' }
+  return outcome
 }
 export const rows = (s: Screen) => read<Row[]>('register.' + s.key, [])
 const chains: Record<string, string[]> = {
@@ -140,7 +146,14 @@ export function flow(s: Module) {
   if (/agreement|verification|withdrawal|purchase order|approval/i.test(s.title)) return chains.approval
   return chains[s.type] || ['Open', 'In progress', 'Complete']
 }
-export function upsert(s: Screen, input: string[], prior?: Row, owner = operator(), due = '') {
+export function upsert(
+  s: Screen,
+  input: string[],
+  prior?: Row,
+  owner = operator(),
+  due = '',
+  reference?: string,
+) {
   const values = input.map((x) => x.trim()),
     list = rows(s),
     existing = prior && list.find((x) => x.id === prior.id)
@@ -148,7 +161,8 @@ export function upsert(s: Screen, input: string[], prior?: Row, owner = operator
     values[0] && values.every((x) => x.length <= 240) && values.length === labels(s).length,
     'Check all fields.',
   )
-  const assessment = checkRecord(s, values)
+  recheck(s, reference, labels(s), values)
+  const assessment = checkRecord(s, values, reference)
   if (due) validate(field('Due date', 'date'), due)
   if (prior)
     ensure(
@@ -162,6 +176,7 @@ export function upsert(s: Screen, input: string[], prior?: Row, owner = operator
     'Check owner and due date.',
   )
   const row: Row = {
+    reference,
     policyVersion: 1,
     assessment,
     owner,
@@ -185,7 +200,7 @@ export function upsert(s: Screen, input: string[], prior?: Row, owner = operator
 export function transition(
   s: Screen,
   row: Row,
-  action: 'next' | 'reject' | 'archive' | 'restore',
+  action: 'next' | 'reject' | 'archive' | 'restore' | 'revise',
   reason = '',
 ) {
   const list = rows(s),
@@ -194,7 +209,16 @@ export function transition(
   ensure(r && r.version === row.version, 'Refresh the record.')
   const i = steps.indexOf(r.status),
     review = r.status === 'In review'
-  if (action === 'archive') {
+  if (action === 'revise') {
+    ensure(
+      !r.posting && i > 0 && i < steps.length - 1 && operator() === r.by,
+      'Only the maker can withdraw an unfinished review.',
+    )
+    r.status = steps[0]
+    delete r.reviewer
+    delete r.proof
+    reason = 'Returned for correction'
+  } else if (action === 'archive') {
     ensure(
       !review && r.status !== 'Archived' && !['Posted', 'Settled'].includes(r.status),
       'This record cannot be archived.',
@@ -216,7 +240,8 @@ export function transition(
         i !== steps.length - 1 && r.status !== 'Archived' && r.status !== 'Rejected',
         'This workflow is already closed.',
       )
-      const result = checkRecord(s, r.values)
+      recheck(s, r.reference, labels(s), r.values)
+      const result = checkRecord(s, r.values, r.reference)
       ensure(result.allowed, result.summary)
       r.policyVersion = 1
       r.assessment = result

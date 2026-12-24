@@ -47,9 +47,7 @@ export function Analytics() {
               rx="2"
               fill={i >= 21 ? '#bb8a32' : 'var(--accent)'}
             >
-              <title>
-                {27 - i} days ago · {n} units
-              </title>
+              <title>{27 - i + ' days ago · ' + n + ' units'}</title>
             </rect>
           ))}
         </svg>

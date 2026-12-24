@@ -22,6 +22,7 @@
   "include": [
     "src",
     "e2e",
+    "scripts/viewports.tsx",
     "playwright.config.ts"
   ],
   "exclude": [

@@ -106,7 +106,7 @@ for (let lang = 0; lang < 3; lang++) {
   const customer = runInNewContext(markup + '\n' + source + '\nCustomer', ctx)
   const check = (s) => {
     assert(!s.includes('undefined'))
-    for (const [, code] of s.matchAll(/on(?:click|submit)="([^"]*)"/g))
+    for (const [, code] of s.matchAll(/data-shop-click="([^"]*)"/g))
       new Script('(function(){' + code + '})')
   }
   for (const v of ['home', 'wishlist', 'collection', 'rewards', 'preferences', 'addresses', 'orders']) {
