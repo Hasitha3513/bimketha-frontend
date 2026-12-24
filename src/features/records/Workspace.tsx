@@ -1,3 +1,6 @@
+import { sources } from './links'
+import { actionFor, assignTask, jobKey, post } from './actions'
+import { jobs } from '../automation/rules'
 import { policies } from './policies/index'
 import { inputs, required, checkRecord } from './directory'
 import { useState } from 'react'
@@ -121,6 +124,7 @@ export function Workspace() {
 }
 type Row = ReturnType<typeof rows>[number]
 function Register({ s }: { s: Screen }) {
+  const [source, link] = useState('')
   const [draft, edit] = useState<Row | null | undefined>(undefined),
     [text, query] = useState(''),
     [filter, status] = useState('Active'),
@@ -130,8 +134,15 @@ function Register({ s }: { s: Screen }) {
     names = labels(s),
     steps = flow(s),
     records = rows(s)
+  const taskIds = new Set(jobs().map((t) => t.key))
+  const linked = draft === undefined ? [] : sources(s)
+  const snapshot = linked.find((item) => item.id === source)
+  const [focus, locate] = useState(
+    () => new URLSearchParams(location.hash.split('?')[1]).get('entry') || '',
+  )
   const shown = records.filter(
     (r) =>
+      (!focus || r.id === focus) &&
       (!mine || r.owner === operator()) &&
       (filter === 'Active' ? r.status !== 'Archived' : r.status === filter) &&
       r.values.join(' ').toLowerCase().includes(text.toLowerCase()),
@@ -149,7 +160,7 @@ function Register({ s }: { s: Screen }) {
       String(i),
       kind === 'percent' ? name + ' (%)' : name,
       options ? choices(...options) : kind,
-      draft?.values[i],
+      snapshot?.values[label] ?? draft?.values[i],
       !required(s, input, i),
     ]
   })
@@ -194,6 +205,8 @@ function Register({ s }: { s: Screen }) {
           className="primary"
           onClick={() => {
             inspect('')
+            locate('')
+            link('')
             edit(null)
           }}
         >
@@ -204,7 +217,7 @@ function Register({ s }: { s: Screen }) {
           rows={[
             [...names, 'Check result', 'Eligible', 'State', 'Maker', 'Reviewer', 'Owner', 'Due', s.proof],
             ...shown.map((r) => [
-              ...r.values,
+              ...names.map((_, i) => r.values[i] || ''),
               r.assessment?.summary,
               r.assessment?.allowed ? 'Yes' : 'No',
               r.status,
@@ -217,9 +230,37 @@ function Register({ s }: { s: Screen }) {
           ]}
         />
       </div>
+      {focus && <button onClick={() => locate('')}>Show all entries</button>}
+      {draft !== undefined && (linked.length > 0 || source) && (
+        <div className="tools">
+          <label>
+            Use local data{' '}
+            <select
+              value={source}
+              onChange={(e) => {
+                link(e.target.value)
+                inspect('')
+              }}
+            >
+              <option value="">Manual scenario</option>
+              {source && !snapshot && (
+                <option disabled value={source}>
+                  Unavailable · select another
+                </option>
+              )}
+              {linked.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label} · {r.id}
+                </option>
+              ))}
+            </select>
+          </label>
+          {source && <small>Linked values must still match the source when reviewed.</small>}
+        </div>
+      )}
       {draft !== undefined && (
         <EditorForm
-          key={draft?.id || 'new'}
+          key={(draft?.id || 'new') + '/' + source}
           title={draft ? 'Edit entry' : 'New entry'}
           fields={fields}
           onValues={evaluate}
@@ -230,6 +271,7 @@ function Register({ s }: { s: Screen }) {
               draft ?? undefined,
               v.owner,
               v.due,
+              source || undefined,
             )
             edit(undefined)
             query('')
@@ -253,6 +295,7 @@ function Register({ s }: { s: Screen }) {
       ) : (
         <Grid head={[...names, 'Decision', 'State', 'Actions']}>
           {shown.map((r) => {
+            const action = actionFor(s, r)
             const next = steps[steps.indexOf(r.status) + 1],
               last = next === steps.at(-1)
             return (
@@ -276,6 +319,14 @@ function Register({ s }: { s: Screen }) {
                     {r.owner} {r.due}{' '}
                     {r.due && r.due < today() && next && r.status !== 'Archived' && ' · Overdue'}
                   </small>
+                  <small>
+                    {r.id} {r.reference && ' · Source ' + r.reference}
+                  </small>
+                  {r.posting && (
+                    <small>
+                      {r.posting.label} · {r.posting.ref}
+                    </small>
+                  )}
                   {r.proof && (
                     <small>
                       {s.proof} · {r.proof}
@@ -294,7 +345,32 @@ function Register({ s }: { s: Screen }) {
                   </small>
                 </td>
                 <td>
+                  {action && (
+                    <details>
+                      <summary>{action.label}</summary>
+                      <EditorForm
+                        fields={action.fields}
+                        label={action.label}
+                        submit={(data) => {
+                          post(s, r, data)
+                        }}
+                      />
+                    </details>
+                  )}
                   <div className="actions">
+                    {r.status !== 'Archived' &&
+                      (taskIds.has(jobKey(s, r)) ? (
+                        <a href="#automation">Assigned work</a>
+                      ) : (
+                        <button onClick={() => run(() => assignTask(s, r), 'Added to assigned work')}>
+                          Assign follow-up
+                        </button>
+                      ))}
+                    {steps.indexOf(r.status) > 0 && next && r.by === operator() && (
+                      <button onClick={() => run(() => transition(s, r, 'revise'))}>
+                        Return for correction
+                      </button>
+                    )}
                     {r.status === 'Archived' ? (
                       <button onClick={() => run(() => transition(s, r, 'restore'))}>Restore</button>
                     ) : (
@@ -303,6 +379,7 @@ function Register({ s }: { s: Screen }) {
                           <button
                             onClick={() => {
                               inspect(r.assessment?.summary || '')
+                              link(r.reference || '')
                               edit(r)
                             }}
                           >

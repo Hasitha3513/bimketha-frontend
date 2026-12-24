@@ -1,3 +1,4 @@
+import { flow } from '../src/features/records/directory.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { scenario } from './workspace-fixtures.mjs'
@@ -134,4 +135,119 @@ test('in-progress entries revalidate current saved data rather than trusting the
   row.values[labels(s).indexOf('Source expiry')] = '2001-01-01'
   save('register.' + s.key, [row])
   assert.throws(() => transition(s, row, 'next'), /QC/)
+})
+
+import { post, assignTask, actionFor } from '../src/features/records/actions.ts'
+import { jobs, resolve } from '../src/features/automation/rules.ts'
+import { sources } from '../src/features/records/links.ts'
+import { purchases, materials, runs, suppliers } from '../src/features/warehouse/supply.ts'
+import { shifts, drawer, cashMovement } from '../src/features/pos/register.ts'
+import { journals, decide } from '../src/features/finance/books.ts'
+import { courses } from '../src/features/engagement/service.ts'
+import { quotes } from '../src/features/trade/trade.ts'
+
+function reset() {
+  state.clear()
+  window.BimContent = { products: [{ name: ['Tea'], price: 1000 }], club: { lots: [] } }
+}
+function reviewed(id, overrides = {}, link = false) {
+  const s = screen(id)
+  save('operator', 'Manager')
+  const source = link ? sources(s)[0] : null
+  if (link) assert.ok(source, id)
+  const values = scenario(s, { ...source?.values, ...overrides }).map(String)
+  const key = upsert(s, values, undefined, 'Manager', '', source?.id)
+  const get = () => rows(s).find((r) => r.id === key)
+  assert.throws(() => post(s, get(), {}))
+  for (const step of flow(s).slice(1)) {
+    const r = get()
+    if (r.status === 'In review') save('operator', 'Reviewer')
+    transition(s, r, 'next', 'Approved evidence')
+    assert.equal(get().status, step)
+  }
+  return [s, get()]
+}
+test('workflow posts supplier, purchase, GRN, inspection and bulk reservation once with rollback', () => {
+  reset()
+  const [vendor, approved] = reviewed('09-002', { Supplier: 'Hill' })
+  const ref = post(vendor, approved, { contact: 'Agent' })
+  assert.equal(suppliers()[0].id, ref)
+  assert.throws(() => post(vendor, approved, { contact: 'Test' }))
+  const [po, row] = reviewed('09-006', {
+    Supplier: 'Hill',
+    Product: 'Tea',
+    Quantity: '10',
+    'Unit cost': '1000',
+  })
+  post(po, row, { sku: '0', vendor: ref, grams: '1000' })
+  assert.equal(purchases()[0].grams, 10000)
+  const grn = reviewed(
+    '09-007',
+    { 'Supplier batch': 'S001', 'Received kg': '10', Expiry: '2099-12-31' },
+    true,
+  )
+  post(...grn, { bin: 'A-1' })
+  assert.equal(purchases()[0].status, 'Inspection')
+  post(...reviewed('09-008', {}, true), {})
+  materials(10)
+  const batch = reviewed('08-013', { Product: 'Tea', 'Grams per pack': '100', 'Planned packs': '10' }, true)
+  assert.throws(() => post(...batch, { child: 'S001', waste: '0', rejects: '0' }))
+  assert.equal(runs().length, 0)
+  assert.equal(rows(batch[0])[0].posting, undefined)
+  post(...batch, { child: 'FIN1', waste: '0', rejects: '0' })
+  assert.equal(purchases()[0].left, 9000)
+  assert.equal(runs().length, 1)
+})
+test('cash actions refresh the drawer, reject stale totals and block duplicate application', () => {
+  reset()
+  const id = post(
+    ...reviewed('07-003', { Terminal: 'Desk', 'Opening cash': '100', 'Float counted': '100' }),
+    { cashier: 'Test' },
+  )
+  const movement = reviewed('07-021', { Type: 'Cash in', Amount: '25' }, true)
+  post(...movement, {})
+  assert.equal(drawer(shifts()[0]), 125)
+  const close = reviewed('07-022', { 'Counted cash': '125' }, true)
+  cashMovement(id, 5, 'Change')
+  assert.throws(() => post(...close, {}), /changed/)
+  assert.ok(!shifts()[0].end)
+  post(...reviewed('07-022', { 'Counted cash': '130' }, true), {})
+  assert.ok(shifts()[0].end)
+})
+test('journal goes to a separate reviewer and cannot post twice', () => {
+  reset()
+  const [s, r] = reviewed('13-004', { 'Debit account': 'Cash', 'Credit account': 'Bank' })
+  const entry = post(s, r, {})
+  assert.equal(journals()[0].id, entry)
+  assert.throws(() => decide(entry, true))
+  save('operator', 'Accounts')
+  decide(entry, true)
+  assert.equal(journals()[0].status, 'Approved')
+  assert.equal(actionFor(s, rows(s)[0]), undefined)
+  assert.throws(() => post(s, rows(s)[0], {}))
+})
+test('quoted amount, buyer consent, draft course and assigned work are connected', () => {
+  reset()
+  const quote = reviewed('05-031', {
+    Product: 'Tea',
+    Company: 'Demo',
+    'Quote amount': '10000',
+    Quantity: '10',
+  })
+  const data = { valid: '2099-01-01', sku: '0', discount: '0', fee: '0', consent: 'Pending' }
+  assert.throws(() => post(...quote, data))
+  post(...quote, { ...data, consent: 'Confirmed' })
+  assert.equal(quotes()[0].amount, 10000)
+  const [s, r] = reviewed('14-014')
+  post(s, r, { title: 'Tasting', content: 'Tea types' })
+  assert.equal(courses()[0].published, false)
+  const row = rows(s)[0]
+  assignTask(s, row)
+  assert.throws(() => assignTask(s, row))
+  const j = jobs()[0]
+  assert.ok(j.link.endsWith(row.id))
+  save('operator', row.owner)
+  resolve(j.key, 'Checked')
+  resolve(j.key, 'Completed')
+  assert.equal(jobs()[0].status, 'Resolved')
 })

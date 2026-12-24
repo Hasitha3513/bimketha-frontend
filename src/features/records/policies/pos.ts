@@ -24,7 +24,7 @@ import {
 } from './checks.ts'
 export const pos: Record<string, Policy> = {
   // POS login
-  'UX-07-001': verify('Cashier session', 'Active', 'Locked', 'Cashier authenticated in demo'),
+  'UX-07-001': verify('Cashier session', 'Active', 'Locked', 'Cashier session marked active'),
   // Outlet & terminal selection
   'UX-07-002': match('Terminal', 'Paired terminal', 'Register belongs to outlet'),
   // Open shift
