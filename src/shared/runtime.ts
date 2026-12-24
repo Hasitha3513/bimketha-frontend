@@ -1,0 +1,42 @@
+import { access,activeUser,latest,publish,releases,shop } from './storage.ts'
+import { community } from './community.ts'
+import { media,prepareFiles,upload } from './media.ts'
+import type {Content} from './storage.ts'
+
+async function editor(path:string,body?:{content:Content,revision:number}|File){
+  if(path==='upload'&&body instanceof File)return upload(body)
+  if(path==='publish'&&body&&!(body instanceof File))return publish(body.content,body.revision)
+  if(path==='history')return releases().map(({revision,saved})=>({revision,saved}))
+  if(path.startsWith('release/')){
+    const record=releases().find(r=>r.revision===Number(path.slice(8)))
+    if(record)return record.content
+  }
+  throw Error('Version unavailable')
+}
+const client={shop,community,media,upload,editor}
+declare global {
+  interface Window {
+    BimLocal:typeof client
+    BimContent:Content
+  }
+}
+export async function load(names:string[]){
+  for(const name of names)await new Promise<void>((ok,fail)=>{
+    const script=document.createElement('script')
+    script.src='/features/'+name+'.js'
+    script.onload=()=>ok()
+    script.onerror=()=>fail(Error('Could not load '+name))
+    document.body.append(script)
+  })
+}
+export async function bootstrap(){
+  await prepareFiles().catch(()=>console.warn('Device media storage unavailable'))
+  window.BimLocal=client
+  const preview=window.top!==window&&new URLSearchParams(location.search).has('preview')
+  const metadata=document.createElement('script')
+  metadata.type='application/json'
+  metadata.id='published'
+  metadata.textContent=JSON.stringify({...latest(),member:access(),data:activeUser()?.data||{},preview,providers:{factor:true}})
+  document.head.append(metadata)
+  await load(['catalog','season-calendar','recipe-book','club-data','sales','site-model'])
+}
