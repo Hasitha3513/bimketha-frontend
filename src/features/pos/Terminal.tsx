@@ -1,3 +1,4 @@
+import { lotStock, pickText } from '../inventory/lots'
 import { useState } from 'react'
 import { save } from '../../shared/storage'
 import { customers } from '../account/profiles'
@@ -19,12 +20,15 @@ import {
   held,
   basket,
   receipts,
+  pendingSales,
+  reconcileSale,
 } from './register'
 
 export function Terminal() {
   const [location, locate] = useState('HQ'),
     [device, pick] = useState('T1')
   const options = outlets().filter((o) => o.active)
+  const { run, notice } = useNotice()
   const branch = options.find((x) => x.id === location)
   const shift = activeShift(location, device)
   return (
@@ -45,6 +49,19 @@ export function Terminal() {
         </select>
         <span className="tag">{shift ? shift.cashier + ' · ' + shift.id : 'Shift closed'}</span>
       </div>
+      {notice}
+      {pendingSales()
+        .filter((s) => s.outlet === location)
+        .map((s) => (
+          <section className="panel line" key={s.id}>
+            <span>
+              Offline cash · {s.id} · {money(s.sale || 0)} · {pickText(s.allocations)}
+            </span>
+            <button onClick={() => run(() => reconcileSale(s.id), 'Reviewed locally')}>
+              Reconcile receipt
+            </button>
+          </section>
+        ))}
       {shift ? (
         <Tabs
           key={shift.id}
@@ -133,6 +150,7 @@ export function Terminal() {
 function Billing({ id, outlet }: { id: string; outlet: string }) {
   const c = window.BimContent,
     items = c.products,
+    lots = lotStock(c, outlet),
     stock = availableUnits(c, outlet),
     cart = basket(id),
     rows = Object.entries(cart),
@@ -171,7 +189,18 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
         <div className="tiles">
           {items.map((p, i) =>
             p.hidden ||
-            !matches(p.name.join(' ') + ' SKU ' + (i + 1) + ' ' + (c.club.lots[i]?.code || '')) ? null : (
+            !matches(
+              p.name.join(' ') +
+                ' SKU ' +
+                (i + 1) +
+                ' ' +
+                (c.club.lots[i]?.code || '') +
+                ' ' +
+                lots
+                  .filter((l) => l.sku === i)
+                  .map((l) => l.code)
+                  .join(' '),
+            ) ? null : (
               <button key={i} disabled={!stock[i]} onClick={() => change(i, (cart[i] || 0) + 1)}>
                 <img src={photo(p.img)} alt="" />
                 {p.name[0]}
@@ -296,6 +325,8 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   {items[+i]?.name[0] || 'SKU ' + (+i + 1)} × {-n} · {money(-n * (last.prices?.[i] || 0))}
                 </p>
               ))}
+              <p>Lots · {pickText(last.allocations) || 'Legacy receipt'}</p>
+              {last.offline && <p>Offline cash</p>}
               <b>{money(last.sale!)}</b>
               <p>
                 {last.method} · Change {money(last.paid! - last.sale!)}

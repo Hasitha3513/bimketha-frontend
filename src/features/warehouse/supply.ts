@@ -175,6 +175,7 @@ export function finish(id: string, to: Run['status'], reason = '') {
         units: { [item.sku]: item.count },
         batch: {
           source: source.lot,
+          expiry: source.expiry,
           output: item.label,
           weight: item.grams,
           loss: item.waste + item.rejects * item.size,

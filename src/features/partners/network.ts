@@ -1,9 +1,11 @@
+import { allocate, type Allocation } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { customers, activeUser } from '../account/profiles.ts'
 import { applications, approved } from '../orders/fulfillment.ts'
 import { record, availableUnits } from '../inventory/stock.ts'
 export type Outlet = { id: string; owner: string; name: string; active: boolean; staff: string[] }
 export type Transfer = {
+  allocations?: Allocation[]
   id: string
   owner: string
   to: string
@@ -105,11 +107,17 @@ export function routeStock(id: string, next: Transfer['state'], amount = 0) {
       const c = window.BimContent
       if (next === 'Sent') {
         ensure(availableUnits(c)[item.sku] >= item.units, 'Insufficient released stock.')
-        record(c.products.length, { note: 'Dispatch ' + id, units: { [item.sku]: -item.units } })
+        item.allocations = allocate(c, { [item.sku]: item.units })
+        record(c.products.length, {
+          allocations: item.allocations,
+          note: 'Dispatch ' + id,
+          units: { [item.sku]: -item.units },
+        })
       }
       if (next === 'Received' && item.to !== 'Trade')
         record(c.products.length, {
           note: 'Receipt ' + id,
+          allocations: item.allocations,
           units: { [item.sku]: item.units },
           outlet: item.to,
         })

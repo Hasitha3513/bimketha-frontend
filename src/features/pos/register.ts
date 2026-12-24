@@ -1,3 +1,4 @@
+import { allocate } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { availableUnits, record, journal } from '../inventory/stock.ts'
 import { balance } from '../orders/fulfillment.ts'
@@ -128,7 +129,15 @@ export function charge(id: string, t: Tender) {
     'Sale · ' + t.method,
     id,
     () => {
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+      if (offline)
+        ensure(
+          t.method === 'Cash' && !t.points && !t.discount && due <= 25000 && pendingSales().length < 10,
+          'Offline mode accepts only cash up to Rs. 25,000, without points or discounts. Reconcile every 10 sales.',
+        )
       const sale = record(c.products.length, {
+        offline,
+        allocations: allocate(c, items, shift.outlet),
         note: 'POS sale',
         outlet: shift.outlet,
         shift: id,
@@ -166,6 +175,7 @@ export function refund(id: string, receipt: string, reason: string) {
       units,
       note: reason,
       reversed: receipt,
+      allocations: sale.allocations,
       sale: -sale.sale!,
       electronic: -(sale.electronic || 0),
       prices: sale.prices,
@@ -173,4 +183,22 @@ export function refund(id: string, receipt: string, reason: string) {
     })
     pointsUsed(sale.customer || '', -(sale.points || 0))
   })
+}
+
+export function pendingSales() {
+  const done = read<string[]>('offlineReviewed', [])
+  return journal().filter((m) => m.offline && !done.includes(m.id))
+}
+export function reconcileSale(id: string) {
+  ensure(
+    typeof navigator === 'undefined' || navigator.onLine !== false,
+    'Reconnect to review offline receipts.',
+  )
+  ensure(
+    pendingSales().some((x) => x.id === id),
+    'Receipt already reconciled.',
+  )
+  perform('Offline receipt reviewed', id, () =>
+    save('offlineReviewed', [...read<string[]>('offlineReviewed', []), id]),
+  )
 }

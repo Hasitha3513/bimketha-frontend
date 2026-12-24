@@ -1,3 +1,4 @@
+import { canDispatch, type Allocation } from '../inventory/lots.ts'
 import { activeUser, customers, changeAccount, type Account } from '../account/profiles.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 
@@ -19,6 +20,7 @@ export type Benefits = {
   commission: number
 }
 export interface Order {
+  allocations?: Allocation[]
   id: string
   amount: number
   stage: number
@@ -207,6 +209,11 @@ export function advance(ref: string, id: string, from: number, reject = false, p
           !o.issue,
         'Order already updated or requires attention.',
       )
+      if (!reject && from < 2 && o.allocations)
+        ensure(
+          canDispatch(o.allocations, window.BimContent),
+          'Batch expired, hidden or on hold. Review the affected order.',
+        )
       if (from === 2) o.proof = proof.trim() || 'Demo handover'
       o.stage = reject ? 4 : from + 1
     },

@@ -435,3 +435,72 @@ test('local device revocation, identity review and customer tools are scoped by 
   assert.equal(alerts().length, 1)
   assert.equal(connections().length, 1)
 })
+import { allocate, lotStock } from '../src/features/inventory/lots.ts'
+import { pendingSales, reconcileSale } from '../src/features/pos/register.ts'
+test('expiry-first lots are inherited by orders and receipts, restored on refunds and blocked on recall', () => {
+  supplier('Demo', '')
+  materials(5)
+  for (const [label, expiry, n] of [
+    ['B', '2099-08-10', 2],
+    ['A', '2099-08-01', 3],
+  ]) {
+    const id = buy(suppliers()[0].id, 0, 500, 100)
+    receive(id, 'SRC' + label, 'HQ', expiry)
+    inspect(id, 'Available')
+    const run = reserve(id, label, 100, n, 0, 0)
+    finish(run, 'Quality review')
+    finish(run, 'Released')
+  }
+  const c = window.BimContent
+  assert.deepEqual(
+    allocate(c, { 0: 4 }).map((x) => [x.code, x.quantity]),
+    [
+      ['A', 3],
+      ['B', 1],
+    ],
+  )
+  login('sample')
+  place('FEFO', 1)
+  assert.equal(orders(activeUser())[0].allocations[0].code, 'A')
+  const shift = open('HQ', 'Mobile', 'Tester', 0)
+  save('basket.' + shift, { 0: 3 })
+  const receipt = charge(shift, {
+    customer: '',
+    points: 0,
+    discount: 0,
+    method: 'Cash',
+    cash: 1500,
+    electronic: 0,
+  })
+  assert.deepEqual(
+    receipt.allocations.map((x) => [x.code, x.quantity]),
+    [
+      ['A', 1],
+      ['B', 2],
+    ],
+  )
+  assert.equal(availableUnits(c)[0], 40)
+  refund(shift, receipt.id, 'Sample')
+  assert.equal(lotStock(c)[0].quantity, 1)
+  finish(runs().find((r) => r.label === 'A').id, 'Recalled', 'Review')
+  assert.throws(() => advance(activeUser().ref, 'FEFO', 1), /hold/)
+  assert.throws(() => allocate(c, { 0: 1 }))
+})
+test('offline sales reject electronic tender and reconcile locally only once', () => {
+  const shift = open('HQ', 'Mobile', 'Tester', 0)
+  save('basket.' + shift, { 0: 1 })
+  const t = { customer: '', points: 0, discount: 0, method: 'Cash', cash: 500, electronic: 0 }
+  Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
+  try {
+    assert.throws(() => charge(shift, { ...t, method: 'Card', cash: 0, electronic: 500 }), /Offline/)
+    const sale = charge(shift, t)
+    assert.equal(pendingSales()[0].id, sale.id)
+    assert.throws(() => reconcileSale(sale.id), /Reconnect/)
+  } finally {
+    delete navigator.onLine
+  }
+  const id = pendingSales()[0].id
+  reconcileSale(id)
+  assert.throws(() => reconcileSale(id))
+  assert.equal(availableUnits(window.BimContent)[0], 39)
+})

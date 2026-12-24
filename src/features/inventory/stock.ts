@@ -1,3 +1,4 @@
+import { lotStock, canDispatch, type Allocation } from './lots.ts'
 import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
 import { read, save } from '../../shared/storage.ts'
@@ -19,7 +20,9 @@ export interface Movement {
   sale?: number
   paid?: number
   prices?: Record<string, number>
-  batch?: { source: string; output: string; weight: number; loss: number; size: number }
+  allocations?: Allocation[]
+  offline?: boolean
+  batch?: { expiry?: string; source: string; output: string; weight: number; loss: number; size: number }
 }
 export const journal = () => read<Movement[]>('journal', [])
 export function balances(length: number, outlet = 'HQ') {
@@ -97,7 +100,10 @@ export function saleable(content: Content, index: number) {
   )
 }
 export function availableUnits(content: Content, outlet = 'HQ') {
-  return balances(content.products.length, outlet).map((qty, i) => (saleable(content, i) ? qty : 0))
+  const qty = Array<number>(content.products.length).fill(0)
+  for (const line of lotStock(content, outlet))
+    if (canDispatch([line], content)) qty[line.sku] += line.quantity
+  return qty
 }
 export function sell(content: Content, items: Record<string, number>, paid: number) {
   const prices: Record<string, number> = {},

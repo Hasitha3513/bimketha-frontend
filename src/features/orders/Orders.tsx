@@ -1,3 +1,4 @@
+import { pickText } from '../inventory/lots'
 import { useState } from 'react'
 import { advance, orders, logistics, resolveClaim } from '../orders/fulfillment.ts'
 import { customers } from '../account/profiles.ts'
@@ -16,7 +17,8 @@ export function Orders() {
   const { run, notice } = useNotice()
   const rows = webOrders().filter(
     ({ user, order }) =>
-      (stage === -1 || stage === order.stage) && matches([user.name, user.email, order.id].join(' ')),
+      (stage === -1 || stage === order.stage) &&
+      matches([user.name, user.email, order.id, pickText(order.allocations)].join(' ')),
   )
   function change(ref: string, id: string, from: number, reject = false) {
     if (reject && !confirm('Reject payment for ' + id + ' and release reserved stock?')) return
@@ -68,6 +70,7 @@ export function Orders() {
               )
               .join(' · ')}
           </p>
+          {o.allocations && <p>Reserved lots · {pickText(o.allocations)}</p>}
           {o.gift ? (
             <p>
               Gift for {o.gift.recipient.name} · {o.gift.recipient.address} {o.gift.recipient.city}

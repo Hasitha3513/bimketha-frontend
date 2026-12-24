@@ -1,3 +1,4 @@
+import { allocate } from '../inventory/lots.ts'
 import { activeUser, shop } from '../account/profiles.ts'
 import type { Content } from '../catalog/types.ts'
 import { availableUnits } from '../inventory/stock.ts'
@@ -68,6 +69,7 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
           after[after.indexOf(order)] = old
         } else {
           const extra = order as Order & { redeem?: number; referral?: string; credit?: number }
+          order.allocations = allocate(window.BimContent, order.items)
           capture(user, order, extra.redeem, extra.referral, extra.credit)
           delete extra.credit
           delete extra.redeem
