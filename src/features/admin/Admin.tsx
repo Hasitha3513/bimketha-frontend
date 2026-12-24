@@ -1,3 +1,4 @@
+import { People } from '../people/People'
 import { useEffect, useReducer, useState } from 'react'
 import {
   Boxes,
@@ -28,7 +29,6 @@ import { Workspace } from '../records/Workspace'
 import { subscribe, read, save, prefix } from '../../shared/storage'
 import { customers } from '../account/profiles.ts'
 import { Metrics, Grid, Empty, money } from './ui'
-import './admin.css'
 
 import { Warehouse } from '../warehouse/Warehouse'
 import { Rewards } from '../rewards/Rewards'
@@ -45,6 +45,7 @@ const pages = [
   ['warehouse', 'Procurement', Truck, Warehouse],
   ['packaging', 'Packaging', Package, Packaging],
   ['applications', 'Partners', Truck, Network],
+  ['people', 'People & payroll', Users, People],
   ['finance', 'Finance', Receipt, Finance],
   ['reports', 'Reports', Receipt, Reports],
   ['engagement', 'Customer services', MessagesSquare, Engagement],

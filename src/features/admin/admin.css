@@ -74,3 +74,5 @@
 .admin .timeline li{padding:0 0 14px}
 .admin .timeline li:before{content:"";display:inline-block;background:var(--accent);width:10px;height:10px;border-radius:100%;margin:0 13px 0 -23px}
 @media(max-width:580px){.admin .form>button{width:100%}.admin .metrics>div{padding:14px}.admin .metrics strong{font-size:21px}.admin .metrics{gap:9px}.admin .tools input,.admin .tools select{max-width:100%}.admin nav{scrollbar-width:thin}}
+
+@media print{body:has(.payslip) *{visibility:hidden}body:has(.payslip) .payslip,body:has(.payslip) .payslip *{visibility:visible}.admin .payslip{position:absolute;top:0;left:0;width:100%}}
