@@ -36,7 +36,7 @@ export function SignIn({title,reason,lang,complete,cancel}:LoginProps){
       if(mode==='factor')return void connect(method)
       if(mode==='password'){step('email');return}
       if(mode==='check'||mode==='reset-code'){
-        if(code!==demoCode)return show('Check the demo code.')
+        if(code!==demoCode)return show(t('Check the demo code.','ආදර්ශ කේතය පරීක්ෂා කරන්න.','மாதிரிக் குறியீட்டைச் சரிபார்க்கவும்.'))
         if(mode==='reset-code')return step('password')
         return void connect('OTP')
       }

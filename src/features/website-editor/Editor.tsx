@@ -11,7 +11,7 @@ export default function Editor(){
       <a className="cmsLogo" href="/admin.html"><img src="media/0.jpeg" alt=""/>BIM KETHA</a>
       <strong>Website editor</strong><span id="cStatus" role="status"/>
       <a className="shopOpen" target="_blank" rel="noopener" href="/">Open shop</a>
-      <button type="button" data-act="publish" className="cPublish" disabled>Publish changes</button>
+      <button type="button" data-act="publish" className="cPublish" disabled title="Saves only in this browser">Publish changes</button>
     </header>
     <div id="cNotice" role="status" hidden/>
     <div className="cmsBody">

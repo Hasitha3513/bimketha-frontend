@@ -224,7 +224,7 @@ if(SiteModel.studio) (function(){
    if(before===JSON.stringify(draft)){draft=structuredClone(source);changed=false;BK.set('editorDraft',null)}
    else record(false)
    BK.set('liveRevision',revision)
-   notice(tab==='recipes'?'Recipe book published. Only enabled recipes are visible when the book is on.':'Published version '+revision+'. Open the shop to see the changes.')
+   notice(tab==='recipes'?'Recipe book updated in this browser. Only enabled recipes are visible when the book is on.':'Saved version '+revision+' in this browser. Open the shop to see the changes.')
    if(tab==='versions')historyList()
   }catch(err){notice(err.message||'Could not publish. Your draft is preserved.',true)}
   finally{busy=false;status()}

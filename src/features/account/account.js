@@ -44,7 +44,7 @@ const Account=(()=>{
    ${BK.legacyKeys().length?b(s('Import earlier demo records from this browser','පැරණි ආදර්ශ දත්ත ගිණුමට ගන්න','பழைய மாதிரி தரவை இறக்குமதி செய்'),'Account.migrate(this)','ccBtn'):''}`)
  }
  function devices(u){
-  draw('devices',`<p>Local browser session</p>`+
+  draw('devices',`<p>${s('Local browser session','මෙම බ්‍රවුසරයේ සැසිය','இந்த உலாவியின் அமர்வு')}</p>`+
    u.devices.map(d=>`<div class="aSummary"><b>${esc(d.label||'Web')}</b>
     <span>${d.current?s('This device','මෙම උපාංගය','இந்தச் சாதனம்')+' · ':''}${d.method==='facebook'?'Facebook':d.method==='neon'?'Google / Email':d.method||'Local'}</span>
     <small>${s('Last active','අවසන් භාවිතය','கடைசிச் செயல்பாடு')} · ${fmt(d.seen)}</small>

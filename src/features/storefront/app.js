@@ -66,6 +66,7 @@ function reveal(){
 window.addEventListener('storage',e=>{
  if(isPreview)return
  if(['bimketha.browser.categories','bimketha.browser.items'].includes(e.key)){location.reload();return}
+ if(!isPreview&&['bimketha.web.1.journal','bimketha.web.1.accounts'].includes(e.key))renderShop()
  if(e.key==='bimketha.browser.records'&&Member.active())syncCustomer()
  if(e.key==='bimketha.browser.liveRevision'&&!dlg.open&&!$('memberGate').open)location.reload()
  if(e.key==='bimketha.browser.theme'){shopNight=get('theme','light')==='dark';refreshTheme()}

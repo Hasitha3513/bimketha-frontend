@@ -40,7 +40,10 @@ export function community(path:string,body?:Record<string,unknown>){
       const row=mine().find(p=>p.id===body.id)
       if(body.action==='save'){
         const days=Number(body.days),due=String(body.due)
-        if(!Number.isInteger(days)||days<1||days>366||!/^\d{4}-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due)))throw Error('Check schedule')
+        if(!Number.isInteger(days)||days<1||days>366||!/^\d{4}-\d\d-\d\d$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due)throw Error('Check schedule')
+        if(body.id&&!row)throw Error('Unknown subscription')
+        if(!body.items||typeof body.items!=='object'||!Object.keys(body.items).length||
+          Object.values(body.items).some(n=>!Number.isSafeInteger(n)||n<1))throw Error('Check items')
         const value={id:row?.id||crypto.randomUUID(),owner,contents:JSON.stringify(body.items),days,due,status:'active',ready:false}
         if(row)Object.assign(row,value);else all.unshift(value)
       }else if(!row)throw Error('Unknown subscription')

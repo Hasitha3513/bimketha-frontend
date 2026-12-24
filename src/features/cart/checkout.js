@@ -1,4 +1,9 @@
-function add(i,n=1){if(n>0)Club.metric('bag');bag[i]=(bag[i]||0)+n;if(bag[i]<=0)delete bag[i];set('bag',bag);$('count').textContent=count();if(!dlg.open&&n>0)toast(t('Added to bag','මල්ලට එක් කළා','பையில் சேர்க்கப்பட்டது')+' · '+count())}
+function add(i,n=1){
+ if(!isPreview&&n>0&&(bag[i]||0)+n>(window.BimLocal.stock()[i]||0)){
+  toast(t('Not enough stock','තොග ප්‍රමාණවත් නැහැ','போதிய இருப்பு இல்லை'))
+  return
+ }
+ if(n>0)Club.metric('bag');bag[i]=(bag[i]||0)+n;if(bag[i]<=0)delete bag[i];set('bag',bag);$('count').textContent=count();if(!dlg.open&&n>0)toast(t('Added to bag','මල්ලට එක් කළා','பையில் சேர்க்கப்பட்டது')+' · '+count())}
 const bagDiscount=()=>{const d=discountFor(sum());return (d?.discount?itemSubtotal(sum()):'')+dealLine(d)}
 const total=()=>bagDiscount()+`<div class="row total"><b>${t('Total','මුළු මුදල','மொத்தம்')}</b><b>${money(sum()-(discountFor(sum())?.discount||0))}</b></div>`,check=()=>t('Checkout','ඇණවුම සකසන්න','கட்டணம் செலுத்த');
 function cart(){const pricing=discountFor(sum());show(N()[7],'<div class="fsCart"></div>'+(count()?Object.entries(bag).map(([i,n])=>`<div class="cartrow">${mini(i,pricing?.better)}<div class="row">${qty(n,'add('+i+',-1);cart()','add('+i+');cart()')}<b>${money((pricing?.key==='flash'?Flash.unit(i):P[i].price)*n)}</b>${b(icon('close'),'add('+i+',-'+n+');cart()','',t('Remove','ඉවත් කරන්න','நீக்கு'))}</div></div>`).join('')+total()+Club.progress(sum())+b(check(),'checkout()','primary wide'):empty())+giftCartEntry()+'<div class="ccRow">'+Club.link('play')+Club.link('plans')+'</div>'+b(t('Continue shopping','තවත් මිලදී ගන්න','தொடர்ந்து வாங்குங்கள்'),'shop()','filter wide'))}
@@ -14,4 +19,4 @@ async function place(){
  const valid=await Member.verify(true)
  btn.disabled=false
  if(!valid||!btn.isConnected||!dlg.open||!count())return
- const address=Club.address();if(!address)return;if(reviewedTotal!==sum()-(discountFor(sum())?.discount||0)){pricesUpdated();return checkout()}const orders=get('orders',[]),o={id:'BK-'+(1101+orders.length),items:bag,names:orderCaptions(bag),promo:saveDeal(discountFor(sum())),amount:sum()-(discountFor(sum())?.discount||0)+Club.fee(),delivery:address,shipping:$('shipping').selectedIndex,stage:$('pay').selectedIndex?0:1};orders.unshift(o);btn.disabled=true;if(!await BK.write('orders',orders)){btn.disabled=false;return}Club.metric('checkout');usedDeal(o.promo);bag={};set('bag',bag);$('count').textContent=count();Customer.open('orders')}
+ const address=Club.address();if(!address)return;if(reviewedTotal!==sum()-(discountFor(sum())?.discount||0)){pricesUpdated();return checkout()}const orders=get('orders',[]),o={id:'BK-'+crypto.randomUUID().slice(0,8).toUpperCase(),items:bag,names:orderCaptions(bag),promo:saveDeal(discountFor(sum())),amount:sum()-(discountFor(sum())?.discount||0)+Club.fee(),delivery:address,shipping:$('shipping').selectedIndex,stage:$('pay').selectedIndex?0:1};orders.unshift(o);btn.disabled=true;if(!await BK.write('orders',orders)){btn.disabled=false;return}Club.metric('checkout');usedDeal(o.promo);bag={};set('bag',bag);$('count').textContent=count();Customer.open('orders')}

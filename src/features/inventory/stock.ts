@@ -19,23 +19,32 @@ export function record(length:number,value:Omit<Movement,'id'|'at'>){
   const balance=balances(length)
   if(!value.note.trim()||!Object.keys(value.units).length)throw Error('A reason and a product are required.')
   for(const [id,delta] of Object.entries(value.units)){
-    if(!Number.isSafeInteger(delta)||!delta||balance[+id]===undefined||balance[+id]+delta<0)throw Error('Check the quantities and available stock.')
+    if(String(+id)!==id||!Number.isSafeInteger(delta)||!delta||balance[+id]===undefined||balance[+id]+delta<0)throw Error('Check the quantities and available stock.')
   }
   const item={...value,id:crypto.randomUUID().slice(0,8),at:Date.now()}
   save('journal',[item,...journal()])
   return item
 }
 export function pack(length:number,sku:number,source:string,output:string,weight:number,size:number,count:number,loss:number){
+  source=source.trim();output=output.trim()
   if(!source.trim()||!output.trim()||source===output||journal().some(m=>m.batch?.output===output))throw Error('Enter a source and a unique output batch.')
   if(![weight,size,count,loss].every(Number.isSafeInteger)||Math.min(weight,size,count)<=0||loss<0||count*size+loss>weight)throw Error('Output and waste exceed input or use invalid values.')
   return record(length,{note:'Packed '+output,units:{[sku]:count},batch:{source,output,weight,loss,size}})
+}
+export function saleable(content:Content, index:number) {
+  const product=content.products[index], lot=content.club.lots[index]
+  const today=new Date(Date.now()+19800000).toISOString().slice(0,10)
+  return !!product && !product.hidden && lot?.status!=='hold' && (!lot?.expiry || lot.expiry>=today)
+}
+export function availableUnits(content:Content) {
+  return balances(content.products.length).map((qty,i)=>saleable(content,i)?qty:0)
 }
 export function sell(content:Content,items:Record<string,number>,paid:number){
   const prices:Record<string,number>={},units:Record<string,number>={}
   let total=0
   for(const [key,n] of Object.entries(items)){
-    const product=content.products[+key],lot=content.club.lots[+key]
-    if(!product||product.hidden||lot?.status==='hold'||(lot?.expiry&&lot.expiry<new Date(Date.now()+19800000).toISOString().slice(0,10))||n<1||!Number.isSafeInteger(n))throw Error('Remove unavailable items.')
+    const product=content.products[+key]
+    if(!saleable(content,+key)||String(+key)!==key||n<1||!Number.isSafeInteger(n))throw Error('Remove unavailable items.')
     prices[key]=product.price;units[key]=-n;total+=product.price*n
   }
   if(!Number.isFinite(paid)||paid<total||!total)throw Error('Check cash received.')

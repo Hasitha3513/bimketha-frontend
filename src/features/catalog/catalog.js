@@ -57,7 +57,8 @@ function write(key,v,importEarlier=false){
    return true
   }catch(e){
    if(e.status===401){Member.reset();return false}
-   saveError()
+   if(e.reason==='stock')alert(t('Not enough stock. Please check the items and quantities.','තොග ප්‍රමාණවත් නැහැ. භාණ්ඩ සහ ප්‍රමාණ නැවත බලන්න.','போதிய இருப்பு இல்லை. பொருட்களையும் அளவுகளையும் சரிபார்க்கவும்.'))
+   else saveError()
    try{remote[key]=(await api('data'))[key]}catch{delete remote[key]}
    return false
   }finally{pending--}

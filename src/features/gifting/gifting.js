@@ -232,7 +232,7 @@ async function gPlace(){
  gBusy=true
  const prices=gPrices(),orders=get('orders',[])
  const {kind,recipient,pay,source,items}=gOrder
- const o={id:'BK-'+(1101+orders.length),items:Object.fromEntries(Object.entries(items).map(([i,n])=>[i,n*prices.copies])),names:orderCaptions(items),amount:prices.total,promo:saveDeal(prices.deal),shipping:0,stage:pay?0:1,
+ const o={id:'BK-'+crypto.randomUUID().slice(0,8).toUpperCase(),items:Object.fromEntries(Object.entries(items).map(([i,n])=>[i,n*prices.copies])),names:orderCaptions(items),amount:prices.total,promo:saveDeal(prices.deal),shipping:0,stage:pay?0:1,
   gift:{kind,others:gOrder.others,slot:gOrder.slot,design:gOrder.design,attachment:gOrder.attachment,recipient:{...recipient},payment:pay,packaging:prices.wrapping,delivery:prices.delivery}}
  orders.unshift(o)
  if(!await BK.write('orders',orders)){

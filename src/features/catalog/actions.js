@@ -3,7 +3,7 @@ function renderShop(){
  const newest=P.slice(12).map((p,i)=>12+i).reverse()
  const order=[...chosen,...newest.filter(i=>!chosen.includes(i))].filter(i=>P[i])
  window.BimViews.catalog({products:P,categories:C,lang,order,category,likes,all:all(),wish:wish(),addLabel:addText(),
-   empty:empty(),choose:shop,like,open:detail,add,money,unit:Flash.unit,deals:Flash.offers()})
+   stock:isPreview?undefined:window.BimLocal.stock(),empty:empty(),choose:shop,like,open:detail,add,money,unit:Flash.unit,deals:Flash.offers()})
  reveal()
 }
 function shop(c=-1){shut();category=c;renderShop();$('catalog').scrollIntoView()}

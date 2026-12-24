@@ -1,4 +1,6 @@
-import { access, activeUser, shop } from '../features/account/profiles.ts'
+import { storefrontRequest as shop } from '../features/cart/submit.ts'
+import { availableUnits } from '../features/inventory/stock.ts'
+import { access, activeUser } from '../features/account/profiles.ts'
 import { latest, publish, releases } from '../features/website-editor/releases.ts'
 import { community } from '../features/community/community.ts'
 import { media,prepareFiles,upload } from './media.ts'
@@ -14,7 +16,7 @@ async function editor(path:string,body?:{content:Content,revision:number}|File){
   }
   throw Error('Version unavailable')
 }
-const client={shop,community,media,upload,editor}
+const client={shop,community,media,upload,editor,stock:()=>availableUnits(window.BimContent)}
 declare global {
   interface Window {
     BimLocal:typeof client
@@ -37,7 +39,7 @@ export async function bootstrap(){
   const metadata=document.createElement('script')
   metadata.type='application/json'
   metadata.id='published'
-  metadata.textContent=JSON.stringify({...latest(),member:access(),data:activeUser()?.data||{},preview,providers:{factor:true}})
+  metadata.textContent=JSON.stringify({...latest(),serverTime:Date.now(),member:preview?{known:true,until:0}:access(),data:preview?{}:activeUser()?.data||{},preview,providers:{factor:true}})
   document.head.append(metadata)
   await load(['shared'])
 }
