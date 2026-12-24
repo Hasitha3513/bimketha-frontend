@@ -5,7 +5,7 @@ function partners(){show(N()[4],`<div class="stack">${roles().map((role,i)=>`<de
 function partnerWorkspace(){
  if(Member.block('partner',partnerWorkspace)||isPreview)return
  show(N()[4],'<div id="partnerView"></div>')
- window.BimViews.partner(applyFor,Club.qr)
+ window.BimViews.partner(applyFor,Club.qr,lang)
 }
 function applyFor(i){if(Member.block('partner',()=>applyFor(i)))return;if(get('applications',[]).some(x=>x.role===i))return partnerWorkspace();show(roles()[i],`<div class="stack"><label>${t('Business name or alias','ව්‍යාපාර නාමය','வணிகப் பெயர்')}<input id="partnerName" maxlength="90" required></label><select id="city">${places().map(x=>'<option>'+x+'</option>').join('')}</select>${b(t('Submit sample','ආදර්ශය යවන්න','மாதிரியை அனுப்புக'),'submitPartner('+i+')','primary')}</div>`)}
 async function submitPartner(i){

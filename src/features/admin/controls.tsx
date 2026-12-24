@@ -1,3 +1,4 @@
+import { customerLabel } from '../account/labels'
 import { useState, type ReactNode } from 'react'
 import { CheckCircle, AlertCircle } from 'lucide-react'
 export type Choice = [string | number, string]
@@ -13,15 +14,18 @@ export function EditorForm({
   title,
   fields,
   submit,
+  lang = 0,
   label = 'Save',
   children,
 }: {
+  lang?: number
   title?: string
   fields: Field[]
   submit: (values: Values) => unknown
   label?: string
   children?: ReactNode
 }) {
+  const t = customerLabel(lang)
   const [error, show] = useState(''),
     [done, count] = useState(0)
   return (
@@ -38,16 +42,16 @@ export function EditorForm({
           const message = submit(values)
           if (message instanceof Promise) throw Error('A synchronous action is required.')
           count(done + 1)
-          show('✓ ' + (typeof message === 'string' ? message : 'Saved'))
+          show('✓ ' + (typeof message === 'string' ? message : t('Saved')))
         } catch (e) {
-          show((e as Error).message)
+          show(t((e as Error).message))
         }
       }}
     >
-      {title && <h2>{title}</h2>}
+      {title && <h2>{t(title)}</h2>}
       {fields.map(([key, name, type = 'text', value, optional]) => (
         <label key={key + done}>
-          {name}
+          {t(name)}
           {Array.isArray(type) ? (
             <select name={key} required={!optional} defaultValue={value ?? type[0]?.[0] ?? ''}>
               {!type.length && <option value="">No eligible entries</option>}
@@ -76,7 +80,7 @@ export function EditorForm({
         className="primary"
         disabled={fields.some(([, , type]) => Array.isArray(type) && !type.length)}
       >
-        {label}
+        {t(label)}
       </button>
       {error && (
         <p className="notice" role={error.startsWith('✓') ? 'status' : 'alert'}>

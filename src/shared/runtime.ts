@@ -3,7 +3,7 @@ import { storefrontRequest as shop } from '../features/cart/submit.ts'
 import { availableUnits } from '../features/inventory/stock.ts'
 import { access, activeUser, addDevice } from '../features/account/profiles.ts'
 import { latest, publish, releases } from '../features/website-editor/releases.ts'
-import { community } from '../features/community/community.ts'
+import { community, readyCount } from '../features/community/community.ts'
 import { media, prepareFiles, upload } from './media.ts'
 import type { Content } from '../features/catalog/types.ts'
 
@@ -28,11 +28,17 @@ const client = {
   customerAction,
   shop,
   community,
+  readyCount,
   media,
   upload,
   editor,
   stock: () => availableUnits(window.BimContent),
 }
+export type FrontendServices = typeof client
+export const createServices = (overrides: Partial<FrontendServices> = {}): FrontendServices => ({
+  ...client,
+  ...overrides,
+})
 declare global {
   interface Window {
     BimLocal: typeof client
@@ -49,10 +55,17 @@ export async function load(names: string[]) {
       document.body.append(script)
     })
 }
-export async function bootstrap() {
+export async function bootstrap(overrides: Partial<FrontendServices> = {}) {
   await prepareFiles().catch(() => console.warn('Device media storage unavailable'))
-  window.BimLocal = client
+  window.BimLocal = createServices(overrides)
   const preview = window.top !== window && new URLSearchParams(location.search).has('preview')
+  if (!preview && document.body.classList.contains('storefront')) {
+    const check = () => {
+      if (!document.hidden && activeUser()) window.BimLocal.readyCount()
+    }
+    check()
+    document.addEventListener('visibilitychange', check)
+  }
   const metadata = document.createElement('script')
   metadata.type = 'application/json'
   metadata.id = 'published'

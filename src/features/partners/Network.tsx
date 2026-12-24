@@ -1,3 +1,4 @@
+import { customerLabel } from '../account/labels'
 import { useState } from 'react'
 import { customers, activeUser } from '../account/profiles'
 import {
@@ -25,27 +26,29 @@ import {
 import { EditorForm, skuOptions, choices, useNotice } from '../admin/controls'
 import { money, Empty, Grid, Metrics } from '../admin/ui'
 const names = ['Marketing agent', 'Franchise', 'Wholesale']
-function Requests({ owner }: { owner?: string }) {
+function Requests({ owner, lang = 0 }: { owner?: string; lang?: number }) {
+  const t = customerLabel(lang)
   const rows = transfers().filter((x) => !owner || x.owner === owner),
     { run, notice } = useNotice()
   return (
     <>
-      <h2>Stock and wholesale requests</h2>
+      <h2>{t('Stock and wholesale requests')}</h2>
       {notice}
       {!rows.length ? (
-        <Empty text="No requests yet." />
+        <Empty text={t('No requests yet.')} />
       ) : (
         rows.map((x) => (
           <section key={x.id} className="panel">
             <div className="line">
               <strong>
-                {x.id} · {outlets().find((o) => o.id === x.to)?.name || x.to}
+                {x.id} · {outlets().find((o) => o.id === x.to)?.name || t(x.to)}
               </strong>
-              <span className="tag">{x.state}</span>
+              <span className="tag">{t(x.state)}</span>
             </div>
             <p>
-              {x.owner} · {window.BimContent.products[x.sku]?.name[0]} × {x.units} ·{' '}
-              {x.total ? money(x.total) : 'Awaiting quote'}
+              {x.owner} ·{' '}
+              {window.BimContent.products[x.sku]?.name[lang] || window.BimContent.products[x.sku]?.name[0]}{' '}
+              × {x.units} · {x.total ? money(x.total) : t('Awaiting quote')}
             </p>
             <div className="actions">
               {!owner && x.state === 'Requested' && (
@@ -62,10 +65,12 @@ function Requests({ owner }: { owner?: string }) {
                 <button onClick={() => run(() => routeStock(x.id, 'Declined'))}>Decline</button>
               )}
               {owner && x.state === 'Quoted' && (
-                <button onClick={() => run(() => routeStock(x.id, 'Accepted'))}>Accept quote</button>
+                <button onClick={() => run(() => routeStock(x.id, 'Accepted'))}>{t('Accept quote')}</button>
               )}
               {owner && x.state === 'Sent' && (
-                <button onClick={() => run(() => routeStock(x.id, 'Received'))}>Receive goods</button>
+                <button onClick={() => run(() => routeStock(x.id, 'Received'))}>
+                  {t('Receive goods')}
+                </button>
               )}
             </div>
           </section>
@@ -131,7 +136,16 @@ export function Network() {
     </>
   )
 }
-export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: string) => string }) {
+export function Partner({
+  apply,
+  qr,
+  lang = 0,
+}: {
+  lang?: number
+  apply: (n: number) => void
+  qr: (url: string) => string
+}) {
+  const t = customerLabel(lang)
   const u = activeUser(),
     [amount, set] = useState(1000)
   if (!u) return null
@@ -148,40 +162,41 @@ export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: s
         const ix = list.findIndex((a) => a.role === i)
         return (
           <div key={n} className="line">
-            <strong>{n}</strong>
+            <strong>{t(n)}</strong>
             {ix < 0 ? (
-              <button onClick={() => apply(i)}>Apply</button>
+              <button onClick={() => apply(i)}>{t('Apply')}</button>
             ) : (
-              <span className="tag">{status()[u.ref + ix] || 'Pending'}</span>
+              <span className="tag">{t(status()[u.ref + ix] || 'Pending')}</span>
             )}
           </div>
         )
       })}
       {approved(u, 0) && (
         <>
-          <h2>Agent workspace</h2>
+          <h2>{t('Agent workspace')}</h2>
           <Metrics
             values={[
-              ['Available', money(b.withdrawable)],
-              ['Pending', money(b.pending)],
+              [t('Available'), money(b.withdrawable)],
+              [t('Pending'), money(b.pending)],
             ]}
           />
           <details className="panel">
-            <summary>My storefront and QR</summary>
+            <summary>{t('My storefront and QR')}</summary>
             <p>
               <a href={link}>{link}</a>
             </p>
             <div style={{ maxWidth: 165 }} dangerouslySetInnerHTML={{ __html: qr(link) }} />
             <label>
-              Eligible sale LKR
+              {t('Eligible sale LKR')}
               <input type="number" min={0} value={amount} onChange={(e) => set(+e.target.value)} />
             </label>
             <p>
-              Estimated commission ·{' '}
+              {t('Estimated commission')} ·{' '}
               {money(Math.floor((Math.max(amount, 0) * settings().commission) / 100))}
             </p>
           </details>
           <EditorForm
+            lang={lang}
             title="Request commission payout"
             fields={[['amount', 'Amount LKR', 'count']]}
             label="Request payout"
@@ -191,25 +206,28 @@ export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: s
             .filter((w) => w.owner === u.ref)
             .map((w) => (
               <p key={w.id}>
-                {w.id} · {money(w.amount)} · {w.status}
+                {w.id} · {money(w.amount)} · {t(w.status)}
               </p>
             ))}
           <details className="panel">
-            <summary>Attributed orders</summary>
+            <summary>{t('Attributed orders')}</summary>
             {allOrders()
               .filter((x) => x.order.benefits?.agent === u.ref)
               .map(({ order: o }) => (
                 <p key={o.id}>
                   {o.id} · {money(o.benefits!.commission)} ·{' '}
-                  {o.stage === 4 || o.claim?.state === 'Refunded'
-                    ? 'Reversed'
-                    : o.stage === 3
-                      ? 'Earned'
-                      : 'Pending'}
+                  {t(
+                    o.stage === 4 || o.claim?.state === 'Refunded'
+                      ? 'Reversed'
+                      : o.stage === 3
+                        ? 'Earned'
+                        : 'Pending',
+                  )}
                 </p>
               ))}
           </details>
           <EditorForm
+            lang={lang}
             title="New lead"
             fields={[
               ['name', 'Contact alias'],
@@ -221,11 +239,19 @@ export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: s
           {leads(u.ref).map((l) => (
             <details className="panel" key={l.id}>
               <summary>
-                {l.name} · {l.phase} · {l.due}
+                {l.name} · {t(l.phase)} · {l.due}
               </summary>
               <EditorForm
+                lang={lang}
                 fields={[
-                  ['phase', 'Stage', choices('New', 'Contacted', 'Won', 'Lost'), l.phase],
+                  [
+                    'phase',
+                    'Stage',
+                    choices('New', 'Contacted', 'Won', 'Lost').map(
+                      ([v, k]) => [v, t(k)] as [string | number, string],
+                    ),
+                    l.phase,
+                  ],
                   ['due', 'Follow up', 'date', l.due],
                   ['note', 'Notes', 'text', l.note],
                 ]}
@@ -237,16 +263,19 @@ export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: s
       )}
       {stores.map((x) => (
         <details className="panel" key={x.id}>
-          <summary>{x.name} · Inventory and staff</summary>
+          <summary>
+            {x.name} · {t('Inventory and staff')}
+          </summary>
           <p>{x.staff.join(', ')}</p>
           <EditorForm
+            lang={lang}
             fields={[['name', 'Cashier alias']]}
             label="Add cashier"
             submit={(v) => newStaff(x.id, v.name)}
           />
           {availableUnits(window.BimContent, x.id).map((qty, i) => (
             <p key={i}>
-              {window.BimContent.products[i].name[0]} · {qty}
+              {window.BimContent.products[i].name[lang] || window.BimContent.products[i].name[0]} · {qty}
             </p>
           ))}
         </details>
@@ -254,6 +283,7 @@ export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: s
       {(stores.length > 0 || approved(u, 2)) && (
         <>
           <EditorForm
+            lang={lang}
             title="Stock request"
             fields={[
               [
@@ -261,16 +291,23 @@ export function Partner({ apply, qr }: { apply: (n: number) => void; qr: (url: s
                 'Destination',
                 [
                   ...stores.map((x) => [x.id, x.name] as [string, string]),
-                  ...(approved(u, 2) ? [['Trade', 'Wholesale · min 10'] as [string, string]] : []),
+                  ...(approved(u, 2) ? [['Trade', t('Wholesale · min 10')] as [string, string]] : []),
                 ],
               ],
-              ['sku', 'Product', skuOptions()],
+              [
+                'sku',
+                'Product',
+                skuOptions().map(
+                  ([i, k]) =>
+                    [i, window.BimContent.products[+i]?.name[lang] || k] as [string | number, string],
+                ),
+              ],
               ['qty', 'Units', 'count'],
             ]}
             label="Request quote"
             submit={(v) => requestStock(v.dest, +v.sku, +v.qty)}
           />
-          <Requests owner={u.ref} />
+          <Requests owner={u.ref} lang={lang} />
         </>
       )}
     </section>

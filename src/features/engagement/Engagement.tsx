@@ -163,6 +163,7 @@ export function Inbox({ lang }: { lang: number }) {
           </p>
         ))}
       <EditorForm
+        lang={lang}
         title={t('Ask for help', 'සහාය ඉල්ලන්න', 'உதவி கேட்கவும்')}
         fields={[
           [
@@ -207,6 +208,7 @@ export function Inbox({ lang }: { lang: number }) {
                 </p>
               ) : (
                 <EditorForm
+                  lang={lang}
                   fields={[['answer', c.question]]}
                   submit={(v) => attempt(c.id, v.answer)}
                   label={t('Check answer', 'පිළිතුර පරීක්ෂා කරන්න', 'பதிலை சரிபார்க்கவும்')}

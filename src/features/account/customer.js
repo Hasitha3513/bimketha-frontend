@@ -72,10 +72,11 @@ const Customer=(()=>{
   const list=orders(),active=list.findIndex(o=>o.stage<3),deals=available().length
   const recipes=c.kitchen?get('cookbook',[]).filter(i=>c.recipes[i]?.on).length:0
   const gifts=hasGift()?[get('giftDraft',null),c.designer&&get('myDesign',null)].filter(dataCount).length:0
+  const readyPlans=c.plans&&!isPreview?globalThis.BimLocal?.readyCount?.()||0:0
   const rows=[
    row('award',L.rewards,go('rewards'),deals?deals+' '+T('live','සක්‍රියයි','நடப்பில்'):''),
    c.kitchen||hasGift()?row('saved',c.kitchen&&hasGift()?L.collection:c.kitchen?L.recipes:L.gifts,go('collection'),howMany(recipes+gifts)):'',
-   c.plans?row('plans',tr(ClubData.labels.plans),"Customer.related(()=>Club.open('plans'))"):'',
+   c.plans?row('plans',tr(ClubData.labels.plans),"Customer.related(()=>Club.open('plans'))",readyPlans?readyPlans+' '+T('ready','සූදානම්','தயார்'):''):'',
    isPreview||site.showPartners===false?'':row('discover',T('Partner workspace','හවුල්කරු පිටුව','கூட்டாளர் பகுதி'),'partnerWorkspace()'),
    isPreview?'':row('award',T('Wallet, invoices & alerts','ගිණුම, ඉන්වොයිසි සහ දැනුම්දීම්','பணப்பை, ரசீதுகள், அறிவிப்புகள்'),'memberTools()'),
    isPreview?'':row('discover',T('Inbox, help & learning','පණිවිඩ, සහාය සහ පාඩම්','செய்திகள், உதவி மற்றும் பாடங்கள்'),'customerInbox()'),
@@ -129,7 +130,7 @@ const Customer=(()=>{
     ${o.tracking?'<p>'+esc(o.courier)+' · '+esc(o.tracking)+'</p>':''}
     ${o.issue?'<p>'+esc(o.issue)+'</p>':''}
     ${o.proof?'<p>'+esc(o.proof)+'</p>':''}
-    ${o.claim?'<small>'+T('Return','ආපසු යැවීම','திரும்பப் பெறுதல்')+' · '+esc(o.claim.state)+'</small>':''}
+    ${o.claim?'<small>'+T('Return','ආපසු යැවීම','திரும்பப் பெறுதல்')+' · '+esc(({Requested:T('Requested','ඉල්ලීම ලැබුණා','கோரப்பட்டது'),Approved:T('Approved','අනුමතයි','அங்கீகரிக்கப்பட்டது'),Declined:T('Declined','ප්‍රතික්ෂේප විය','நிராகரிக்கப்பட்டது'),Refunded:T('Refunded','මුදල් ආපසු දුන්නා','திருப்பித் தரப்பட்டது')})[o.claim.state]||o.claim.state)+'</small>':''}
     ${o.payment?.correction?'<p>'+esc(o.payment.correction)+'</p>'+button(T('Correct payment reference','බැංකු අංකය නිවැරදි කරන්න','வங்கி எண்ணைத் திருத்தவும்'),'Customer.request('+n+',true)','ccBtn'):''}
     ${o.stage===3&&!o.claim?button(T('Request a return','ආපසු යැවීම ඉල්ලන්න','திருப்பிக் கொடுக்கவும்'),'Customer.request('+n+',false)','ccBtn'):''}
     <div class="cuActions">${site.club.delivery?button(art('delivery')+tr(ClubData.labels.delivery),'Customer.orderAction('+n+',false)','ccBtn'):''}

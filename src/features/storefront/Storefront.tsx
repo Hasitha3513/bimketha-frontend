@@ -46,8 +46,8 @@ const views = {
   member(props: MemberProps) {
     renderAccount(() => <MemberTools {...props} />)
   },
-  partner(apply: (n: number) => void, qr: (text: string) => string) {
-    renderAccount(() => <Partner apply={apply} qr={qr} />)
+  partner(apply: (n: number) => void, qr: (text: string) => string, lang: number) {
+    renderAccount(() => <Partner lang={lang} apply={apply} qr={qr} />)
   },
   inbox(lang: number) {
     renderAccount(() => <Inbox lang={lang} />)

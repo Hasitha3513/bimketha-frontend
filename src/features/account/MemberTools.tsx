@@ -1,3 +1,4 @@
+import { customerLabel } from './labels'
 import { useState } from 'react'
 import { activeUser } from './profiles'
 import { balance, orders, paid } from '../orders/fulfillment'
@@ -169,11 +170,12 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
         </p>
         {identity && (
           <span className="tag">
-            {identity.alias} · {identity.status}
+            {identity.alias} · {customerLabel(lang)(identity.status)}
           </span>
         )}
         {(!identity || identity.status === 'Declined') && (
           <EditorForm
+            lang={lang}
             fields={[['alias', t('Sample ID', 'ආදර්ශ අංකය', 'மாதிரி எண்'), 'text', 'DEMO-01']]}
             submit={(v) => submitID(v.alias)}
             label={t('Submit', 'යවන්න', 'அனுப்பு')}

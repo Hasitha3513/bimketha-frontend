@@ -149,3 +149,11 @@ export function community(path: string, body?: Record<string, unknown>) {
   }
   throw Error('Unknown action')
 }
+
+export function readyCount() {
+  const user = activeUser()
+  if (!user) return 0
+  community('plans')
+  const ready = plans().filter((p) => p.owner === user.ref)
+  return ready.filter((p) => p.ready && p.status === 'active').length
+}
