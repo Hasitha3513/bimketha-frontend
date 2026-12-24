@@ -1,3 +1,5 @@
+import { assess, type Outcome, type Input, validate, field } from './policies/checks.ts'
+import { policies } from './policies/index.ts'
 import modules from './modules.json' with { type: 'json' }
 import { ensure, operator, perform, read, save, uid } from '../../shared/storage.ts'
 export interface Module {
@@ -8,7 +10,10 @@ export interface Module {
   task: string
   proof: string
 }
-type Row = {
+export type Row = {
+  assessment?: Outcome
+  policyVersion?: number
+  reference?: string
   id: string
   values: string[]
   status: string
@@ -69,7 +74,46 @@ const defaults: Record<string, string[]> = {
   cms: ['Title', 'Content', 'Publish date'],
   faq: ['Question', 'Answer', 'Category'],
 }
-export const labels = (m: Module) => [...new Set(m.fields.length ? m.fields : defaults[m.type] || [])]
+export const baseLabels = (m: Module) => [...new Set(m.fields.length ? m.fields : defaults[m.type] || [])]
+export function inputs(s: Screen): Input[] {
+  const policy = policies[s.id]
+  ensure(policy, 'No decision rule for ' + s.id)
+  const base = baseLabels(s)
+  const names = [...new Set([...base, ...policy.inputs.map((i) => i.label)])]
+  return names.map(
+    (label) =>
+      policy.inputs.find((i) => i.label === label) ||
+      field(
+        label,
+        /date|birthday|^expiry$|^last purchase$/i.test(label)
+          ? 'date'
+          : /^(units|quantity|points|attempts|transactions|orders|visits|outlets|planned units|stock|members|pack requirement|available stock|active sensors|active sessions|queue depth|certificates|rejected units)$/i.test(
+                label,
+              )
+            ? 'zero'
+            : /^(amount|price|weight|cost|rate|grams per pack|waste|total|sales|revenue|current price|investment|eligible value|available commission|pending commission|unit price|stock value|purchase price|retail price|opening cash|inventory value|order amount|commission|outstanding balance|average basket|budget|incentive)$/i.test(
+                  label,
+                )
+              ? 'money'
+              : 'text',
+      ),
+  )
+}
+export const labels = (s: Screen) => inputs(s).map((f) => f.label)
+export const required = (s: Screen, input: Input, i: number) =>
+  i < 2 || policies[s.id].inputs.includes(input)
+export function checkRecord(s: Screen, values: string[]) {
+  const spec = inputs(s)
+  ensure(values.length === spec.length, 'Review the current fields before continuing.')
+  spec.forEach((input, i) => {
+    if (required(s, input, i) || values[i]) validate(input, values[i])
+  })
+  return assess(
+    policies[s.id],
+    spec.map((f) => f.label),
+    values,
+  )
+}
 export const rows = (s: Screen) => read<Row[]>('register.' + s.key, [])
 const chains: Record<string, string[]> = {
   kanban: ['New', 'Contacted', 'Qualified', 'Won'],
@@ -104,6 +148,8 @@ export function upsert(s: Screen, input: string[], prior?: Row, owner = operator
     values[0] && values.every((x) => x.length <= 240) && values.length === labels(s).length,
     'Check all fields.',
   )
+  const assessment = checkRecord(s, values)
+  if (due) validate(field('Due date', 'date'), due)
   if (prior)
     ensure(
       existing &&
@@ -116,6 +162,8 @@ export function upsert(s: Screen, input: string[], prior?: Row, owner = operator
     'Check owner and due date.',
   )
   const row: Row = {
+    policyVersion: 1,
+    assessment,
     owner,
     due,
     history: [
@@ -168,6 +216,10 @@ export function transition(
         i !== steps.length - 1 && r.status !== 'Archived' && r.status !== 'Rejected',
         'This workflow is already closed.',
       )
+      const result = checkRecord(s, r.values)
+      ensure(result.allowed, result.summary)
+      r.policyVersion = 1
+      r.assessment = result
       if (i === steps.length - 2) {
         ensure(reason.trim() && reason.length <= 180, 'Complete the final check · ' + s.proof)
         r.proof = reason.trim()

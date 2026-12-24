@@ -1,3 +1,5 @@
+import { policies } from './policies/index'
+import { inputs, required, checkRecord } from './directory'
 import { useState } from 'react'
 import { operator, read, save, today } from '../../shared/storage'
 import { Grid, Empty, Export } from '../admin/ui'
@@ -134,17 +136,34 @@ function Register({ s }: { s: Screen }) {
       (filter === 'Active' ? r.status !== 'Archived' : r.status === filter) &&
       r.values.join(' ').toLowerCase().includes(text.toLowerCase()),
   )
-  const fields: Field[] = names.map((n, i) => [
-    String(i),
-    /password|secret|token|card number|bank account|^nic$|^pin$/i.test(n) ? 'Sample reference' : n,
-    /date|birthday/i.test(n)
-      ? 'date'
-      : /^(amount|price|quantity|units|weight|points|cost|rate|grams per pack|waste)$/i.test(n)
-        ? 'zero'
-        : 'text',
-    draft?.values[i],
-    i >= 2,
-  ])
+  const policy = policies[s.id]
+  const [preview, inspect] = useState<string>('')
+  const fields: Field[] = inputs(s).map((input, i) => {
+    const { label, kind, options } = input
+    const name = /password|secret|token|card number|bank account|account number|^nic$|pin$|^otp$/i.test(
+      label,
+    )
+      ? label + ' · sample reference only'
+      : label
+    return [
+      String(i),
+      kind === 'percent' ? name + ' (%)' : name,
+      options ? choices(...options) : kind,
+      draft?.values[i],
+      !required(s, input, i),
+    ]
+  })
+  function evaluate(data: Record<string, string>) {
+    try {
+      const result = checkRecord(
+        s,
+        names.map((_, i) => data[i] || ''),
+      )
+      inspect((result.allowed ? 'Ready · ' : 'On hold · ') + result.summary)
+    } catch (e) {
+      inspect((e as Error).message)
+    }
+  }
   fields.push(
     ['owner', 'Assign to', choices('Manager', 'Reviewer', 'Accounts'), draft?.owner || operator()],
     ['due', 'Due date', 'date', draft?.due, true],
@@ -171,14 +190,30 @@ function Register({ s }: { s: Screen }) {
         <button aria-pressed={mine} onClick={() => own(!mine)}>
           {mine ? 'Show everyone' : 'Assigned to me'}
         </button>
-        <button className="primary" onClick={() => edit(null)}>
+        <button
+          className="primary"
+          onClick={() => {
+            inspect('')
+            edit(null)
+          }}
+        >
           Add entry
         </button>
         <Export
           name={s.title}
           rows={[
-            [...names, 'State', 'Maker', 'Reviewer', 'Owner', 'Due', s.proof],
-            ...shown.map((r) => [...r.values, r.status, r.by, r.reviewer, r.owner, r.due, r.proof]),
+            [...names, 'Check result', 'Eligible', 'State', 'Maker', 'Reviewer', 'Owner', 'Due', s.proof],
+            ...shown.map((r) => [
+              ...r.values,
+              r.assessment?.summary,
+              r.assessment?.allowed ? 'Yes' : 'No',
+              r.status,
+              r.by,
+              r.reviewer,
+              r.owner,
+              r.due,
+              r.proof,
+            ]),
           ]}
         />
       </div>
@@ -187,6 +222,7 @@ function Register({ s }: { s: Screen }) {
           key={draft?.id || 'new'}
           title={draft ? 'Edit entry' : 'New entry'}
           fields={fields}
+          onValues={evaluate}
           submit={(v) => {
             upsert(
               s,
@@ -200,6 +236,12 @@ function Register({ s }: { s: Screen }) {
             status('Active')
           }}
         >
+          <div className="decision">
+            <strong>{s.task}</strong>
+            <p>Required for review · {policy.inputs.map((i) => i.label).join(' · ')}</p>
+            {s.id === 'UX-14-014' && <p>Separate the answer options with |</p>}
+            <output aria-live="polite">{preview || 'Enter values to preview the result.'}</output>
+          </div>
           <button type="button" onClick={() => edit(undefined)}>
             Cancel
           </button>
@@ -209,15 +251,25 @@ function Register({ s }: { s: Screen }) {
       {!shown.length ? (
         <Empty text="No matching entries." />
       ) : (
-        <Grid head={[...names, 'State', 'Actions']}>
+        <Grid head={[...names, 'Decision', 'State', 'Actions']}>
           {shown.map((r) => {
             const next = steps[steps.indexOf(r.status) + 1],
               last = next === steps.at(-1)
             return (
               <tr key={r.id}>
-                {r.values.map((x, i) => (
-                  <td key={i}>{x}</td>
+                {names.map((_, i) => (
+                  <td key={i}>{r.values[i]}</td>
                 ))}
+                <td>
+                  {r.assessment ? (
+                    <>
+                      <b>{r.assessment.allowed ? 'Checked' : 'On hold'}</b>
+                      <small>{r.assessment.summary}</small>
+                    </>
+                  ) : (
+                    <small>Earlier version · review required</small>
+                  )}
+                </td>
                 <td>
                   {r.status}
                   <small>
@@ -248,7 +300,14 @@ function Register({ s }: { s: Screen }) {
                     ) : (
                       <>
                         {[steps[0], 'Open', 'Rejected'].includes(r.status) && (
-                          <button onClick={() => edit(r)}>Edit</button>
+                          <button
+                            onClick={() => {
+                              inspect(r.assessment?.summary || '')
+                              edit(r)
+                            }}
+                          >
+                            Edit
+                          </button>
                         )}
                         {next && r.status !== 'Rejected' && (
                           <>

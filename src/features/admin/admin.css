@@ -86,3 +86,6 @@
 .admin .finder a:hover,.admin .finder a:focus-visible{background:var(--pale)}
 
 @media print{.tradePoster{print-color-adjust:exact}.admin main:has(.tradePoster)>*:not(.tradePoster):not(:has(.tradePoster)){display:none}}
+
+.admin .decision{grid-column:1/-1;padding:15px 18px;border-inline-start:3px solid #c9a447;background:color-mix(in srgb,currentColor 4%,transparent);overflow-wrap:anywhere}
+.admin .decision output{font-weight:650;display:block;font-variant-numeric:tabular-nums}

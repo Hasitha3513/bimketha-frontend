@@ -12,6 +12,7 @@ export type Field = [
 export type Values = Record<string, string>
 export function EditorForm({
   title,
+  onValues,
   fields,
   submit,
   lang = 0,
@@ -20,6 +21,7 @@ export function EditorForm({
 }: {
   lang?: number
   title?: string
+  onValues?: (values: Values) => void
   fields: Field[]
   submit: (values: Values) => unknown
   label?: string
@@ -31,7 +33,14 @@ export function EditorForm({
   return (
     <form
       className="panel form"
-      onChange={() => show('')}
+      onChange={(e) => {
+        show('')
+        if (onValues) {
+          const data: Values = {}
+          for (const [key, value] of new FormData(e.currentTarget)) data[key] = String(value).trim()
+          onValues(data)
+        }
+      }}
       onSubmit={(e) => {
         e.preventDefault()
         const values: Values = {}
@@ -67,9 +76,32 @@ export function EditorForm({
               name={key}
               maxLength={180}
               autoComplete="off"
-              type={['count', 'zero', 'money', 'integer'].includes(type) ? 'number' : type}
-              min={type === 'count' ? 1 : type === 'zero' || type === 'money' ? 0 : undefined}
-              step={type === 'money' ? 0.01 : 1}
+              type={
+                ['count', 'zero', 'money', 'integer', 'signed', 'percent', 'decimal', 'positive'].includes(
+                  type,
+                )
+                  ? 'number'
+                  : type
+              }
+              min={
+                type === 'count'
+                  ? 1
+                  : type === 'positive'
+                    ? 0.01
+                    : ['zero', 'money', 'percent', 'decimal'].includes(String(type))
+                      ? 0
+                      : undefined
+              }
+              max={type === 'percent' ? 100 : undefined}
+              step={
+                ['money', 'percent', 'positive', 'signed'].includes(String(type))
+                  ? 0.01
+                  : type === 'decimal'
+                    ? 0.001
+                    : type === 'time'
+                      ? 60
+                      : 1
+              }
               defaultValue={value}
             />
           )}
