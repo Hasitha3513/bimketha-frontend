@@ -94,3 +94,43 @@ test('depreciation rounds across periods, cannot double post and protects salvag
   assert.equal(trial(book()).expenses, 901)
   assert.throws(() => depreciate(a))
 })
+import {
+  rules,
+  propose,
+  setRule,
+  preview,
+  evaluate,
+  jobs,
+  resolve,
+} from '../src/features/automation/rules.ts'
+test('automation proposal, preview, dual review, scheduling, deduplication, assigned work and retirement', () => {
+  const draft = {
+    name: 'Replenish',
+    source: 'Stock units',
+    comparison: 'At most',
+    value: 40,
+    action: 'Request review',
+    owner: 'Manager',
+    start: today(),
+    end: '2099-01-01',
+  }
+  const r = propose(draft)
+  assert.equal(preview(draft).length, 1)
+  assert.equal(evaluate(), 0)
+  assert.throws(() => setRule(r, 'Active'))
+  save('operator', 'Reviewer')
+  setRule(r, 'Active')
+  assert.equal(evaluate(), 1)
+  const key = jobs()[0].key
+  assert.throws(() => resolve(key, 'Unassigned'))
+  assert.equal(evaluate(), 0)
+  save('operator', 'Manager')
+  resolve(key, 'Contacting supplier')
+  resolve(key, 'Ordered')
+  assert.equal(jobs()[0].status, 'Resolved')
+  const newer = propose({ ...draft, value: 15 }, r)
+  save('operator', 'Reviewer')
+  setRule(newer, 'Active')
+  assert.equal(rules()[1].state, 'Retired')
+  assert.equal(evaluate(), 0)
+})

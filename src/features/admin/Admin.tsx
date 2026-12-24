@@ -1,3 +1,4 @@
+import { Automation, useRules } from '../automation/Automation'
 import { Find } from './Find'
 import { People } from '../people/People'
 import { useEffect, useReducer, useState } from 'react'
@@ -50,6 +51,7 @@ const pages = [
   ['finance', 'Finance', Receipt, Finance],
   ['reports', 'Reports', Receipt, Reports],
   ['engagement', 'Customer services', MessagesSquare, Engagement],
+  ['automation', 'Automation', Zap, Automation],
   ['governance', 'Approvals & audit', Settings2, Governance],
   ['records', 'Workspaces', Layers, Workspace],
 ] as const
@@ -64,6 +66,7 @@ const shop = [
 ] as const
 const route = () => pages.find((p) => p[0] === location.hash.slice(1).split('?')[0]) || pages[0]
 export default function Admin() {
+  const failure = useRules()
   const [pageKey, setPageKey] = useState(location.hash)
   const [page, select] = useState(route),
     [, refresh] = useReducer((n) => n + 1, 0)
@@ -136,6 +139,7 @@ export default function Admin() {
           </div>
         </header>
         <p className="localNote">Local workspace · Use sample data. Changes stay in this browser.</p>
+        {failure && <p role="alert">{failure}</p>}
         <Screen key={pageKey} />
       </main>
     </div>

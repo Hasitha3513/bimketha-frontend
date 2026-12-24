@@ -161,6 +161,7 @@ export function transition(
 }
 export function route(s: Screen) {
   const x = s.title.toLowerCase()
+  if (/automation|risk case|fraud|approval policies/.test(x)) return '#automation'
   if (/payroll|attendance|employment|employee/.test(x)) return '#people'
   if (/website|cms|seo/.test(x)) return '?studio=site'
   if (/offer|promotion|campaign|coupon/.test(x)) return '?studio=offers'
