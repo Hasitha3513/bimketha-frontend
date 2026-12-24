@@ -7,6 +7,14 @@ import { money, Export, useSearch, Empty } from '../admin/ui'
 import { media } from '../../shared/media'
 import { EditorForm, useNotice } from '../admin/controls'
 export const stages = ['Review payment', 'Confirmed', 'Dispatched', 'Delivered', 'Rejected']
+export const displayStatus = (o: ReturnType<typeof orders>[number]) =>
+  o.cancellation?.status === 'Cancelled'
+    ? 'Cancelled'
+    : o.cancellation?.status === 'Pending'
+      ? 'Cancellation requested'
+      : o.claim?.state === 'Refunded'
+        ? 'Refunded'
+        : stages[o.stage]
 export function webOrders() {
   return customers().flatMap((user) => orders(user).map((order) => ({ user, order })))
 }
@@ -15,9 +23,8 @@ export function Orders() {
   const [stage, filter] = useState(-1),
     [message, notify] = useState('')
   const { run, notice } = useNotice()
-  const displayStage = (o: ReturnType<typeof orders>[number]) =>
-    o.cancellation?.status === 'Cancelled' ? 5 : o.cancellation?.status === 'Pending' ? 6 : o.stage
-  const filters = [...stages, 'Cancelled', 'Cancellation requested']
+  const filters = [...stages, 'Cancelled', 'Cancellation requested', 'Refunded']
+  const displayStage = (o: ReturnType<typeof orders>[number]) => filters.indexOf(displayStatus(o))
   const rows = webOrders().filter(
     ({ user, order }) =>
       (stage === -1 || stage === displayStage(order)) &&

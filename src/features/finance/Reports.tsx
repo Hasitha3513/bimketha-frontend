@@ -1,5 +1,5 @@
 import { journal } from '../inventory/stock'
-import { webOrders, stages } from '../orders/Orders'
+import { webOrders, displayStatus } from '../orders/Orders'
 import { money, Export, Grid, Metrics } from '../admin/ui'
 export function Reports() {
   const orders = webOrders(),
@@ -14,12 +14,7 @@ export function Reports() {
   )
   const pos = items.reduce((sum, item) => sum + (item.sale || 0), 0)
   const lines = [
-    ...orders.map(({ user, order: o }) => [
-      o.id,
-      user.ref,
-      o.claim?.state === 'Refunded' ? 'Refunded' : stages[o.stage],
-      o.amount,
-    ]),
+    ...orders.map(({ user, order: o }) => [o.id, user.ref, displayStatus(o), o.amount]),
     ...items
       .filter((i) => i.sale)
       .map((i) => [i.id, i.outlet || 'POS', i.reversed ? 'Refund' : i.method || 'Cash', i.sale]),

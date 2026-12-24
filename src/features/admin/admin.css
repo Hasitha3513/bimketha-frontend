@@ -76,3 +76,10 @@
 @media(max-width:580px){.admin .form>button{width:100%}.admin .metrics>div{padding:14px}.admin .metrics strong{font-size:21px}.admin .metrics{gap:9px}.admin .tools input,.admin .tools select{max-width:100%}.admin nav{scrollbar-width:thin}}
 
 @media print{body:has(.payslip) *{visibility:hidden}body:has(.payslip) .payslip,body:has(.payslip) .payslip *{visibility:visible}.admin .payslip{position:absolute;top:0;left:0;width:100%}}
+
+.admin .finder{background:var(--paper);color:var(--ink);padding:18px;border:1px solid var(--line);margin:auto;border-radius:14px;width:min(570px,94vw);max-height:74dvh;overflow:auto}
+.admin .finder::backdrop{background:#0e352d77}
+.admin .finder .tools{position:sticky;top:-18px;background:var(--paper);padding:10px 0}
+.admin .finder input{flex:1;min-width:125px}
+.admin .finder a{display:block;padding:11px 12px;border-radius:8px;overflow-wrap:anywhere}
+.admin .finder a:hover,.admin .finder a:focus-visible{background:var(--pale)}

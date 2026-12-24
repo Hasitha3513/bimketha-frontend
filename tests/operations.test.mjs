@@ -600,3 +600,12 @@ test('data export omits codes and peer campaigns, account closure is reviewed an
   assert.equal(activeUser().ref, ref)
   assert.equal(orders(activeUser()).length, 1)
 })
+test('global lookup links to exact member, order, SKU and module', async () => {
+  const { results } = await import('../src/features/admin/Find.tsx')
+  login('sample')
+  place('OR-123', 0)
+  assert.equal(results('OR-123', [])[0].href, '#orders?q=OR-123')
+  assert.equal(results(activeUser().ref, [])[0].href, '#customers?q=' + activeUser().ref)
+  assert.equal(results('SKU 2', [])[0].href, '#inventory?q=Coffee')
+  assert.equal(results('UX-05-001', [])[0].href, '#records?module=UX-05-001')
+})

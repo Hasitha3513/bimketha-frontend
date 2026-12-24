@@ -1,3 +1,4 @@
+import { Find } from './Find'
 import { People } from '../people/People'
 import { useEffect, useReducer, useState } from 'react'
 import {
@@ -19,7 +20,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { Inventory } from '../inventory/Inventory'
-import { Orders, stages, webOrders } from '../orders/Orders'
+import { Orders, displayStatus, webOrders } from '../orders/Orders'
 import { Network } from '../partners/Network'
 import { Customers } from '../customers/Customers'
 import { Terminal } from '../pos/Terminal'
@@ -63,11 +64,13 @@ const shop = [
 ] as const
 const route = () => pages.find((p) => p[0] === location.hash.slice(1).split('?')[0]) || pages[0]
 export default function Admin() {
+  const [pageKey, setPageKey] = useState(location.hash)
   const [page, select] = useState(route),
     [, refresh] = useReducer((n) => n + 1, 0)
   const [id, title, , Screen] = page
   useEffect(() => {
     function navigate() {
+      setPageKey(location.hash)
       select(route())
       window.scrollTo(0, 0)
     }
@@ -118,6 +121,12 @@ export default function Admin() {
             <h1>{title}</h1>
           </div>
           <div className="actions">
+            <Find
+              links={[
+                ...pages.map(([id, label]) => ({ label, detail: 'Administration', href: '#' + id })),
+                ...shop.map(([id, label]) => ({ label, detail: 'Store editor', href: '?studio=' + id })),
+              ]}
+            />
             <button aria-label="Toggle contrast" onClick={() => save('contrast', !read('contrast', false))}>
               <SunMoon size={18} />
             </button>
@@ -127,7 +136,7 @@ export default function Admin() {
           </div>
         </header>
         <p className="localNote">Local workspace · Use sample data. Changes stay in this browser.</p>
-        <Screen />
+        <Screen key={pageKey} />
       </main>
     </div>
   )
@@ -165,7 +174,7 @@ function Overview() {
             <tr key={user.ref + o.id}>
               <td>{o.id}</td>
               <td>{user.name}</td>
-              <td>{stages[o.stage]}</td>
+              <td>{displayStatus(o)}</td>
               <td>{money(o.amount)}</td>
             </tr>
           ))}

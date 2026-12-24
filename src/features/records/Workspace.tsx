@@ -13,7 +13,7 @@ export function Workspace() {
   const [q, search] = useState(''),
     [group, choose] = useState(screen.group)
   const favorites = read<string[]>('favorites', []),
-    saved = favorites.includes(screen.id)
+    selected = (x: Screen) => favorites.includes(x.id)
   const list = directory.filter(
     (s) =>
       (q ||
@@ -22,6 +22,8 @@ export function Workspace() {
         (group === 'Pinned' && favorites.includes(s.id))) &&
       (s.title + ' ' + s.id + ' ' + s.group).toLowerCase().includes(q.trim().toLowerCase()),
   )
+  const visible = list.includes(screen) ? screen : list[0] || screen
+  const saved = selected(visible)
   function visit(s: Screen) {
     select(s)
     history.replaceState(null, '', '#records?module=' + s.id)
@@ -72,36 +74,36 @@ export function Workspace() {
       <div className="records">
         <div className="moduleList">
           {list.map((s) => (
-            <button key={s.id} className={s.id === screen.id ? 'current' : ''} onClick={() => visit(s)}>
+            <button key={s.id} className={s.id === visible.id ? 'current' : ''} onClick={() => visit(s)}>
               {s.title}
             </button>
           ))}
         </div>
         {list.length ? (
-          <section key={screen.id}>
+          <section key={visible.id}>
             <small>
-              {screen.group} · {screen.id}
+              {visible.group} · {visible.id}
             </small>
             <div className="line">
-              <h2>{screen.title}</h2>
+              <h2>{visible.title}</h2>
               <div className="actions">
                 <button
                   onClick={() =>
                     save(
                       'favorites',
-                      saved ? favorites.filter((id) => id !== screen.id) : [...favorites, screen.id],
+                      saved ? favorites.filter((id) => id !== visible.id) : [...favorites, visible.id],
                     )
                   }
                 >
                   {saved ? 'Unpin' : 'Pin'}
                 </button>
-                <a className="primary" href={route(screen)}>
+                <a className="primary" href={route(visible)}>
                   Open related tools
                 </a>
               </div>
             </div>
-            <Insight screen={screen} />
-            <Register s={screen} />
+            <Insight screen={visible} />
+            <Register s={visible} />
           </section>
         ) : (
           <Empty text="No matching modules." />
@@ -133,7 +135,7 @@ function Register({ s }: { s: Screen }) {
         ? 'zero'
         : 'text',
     draft?.values[i],
-    i > 0 && i >= 2,
+    i >= 2,
   ])
   return (
     <>
