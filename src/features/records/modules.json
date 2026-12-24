@@ -1,0 +1,2341 @@
+{
+  "Marketing agent": [
+    {
+      "title": "Agent overview",
+      "type": "dashboard",
+      "fields": [
+        "Attributed sales",
+        "Available commission",
+        "Pending commission",
+        "Conversion rate"
+      ]
+    },
+    {
+      "title": "Agent profile",
+      "type": "form",
+      "fields": [
+        "Name",
+        "Agent code",
+        "Photo",
+        "Introduction"
+      ]
+    },
+    {
+      "title": "Digital agent ID",
+      "type": "rewards",
+      "fields": []
+    },
+    {
+      "title": "Agreement",
+      "type": "form",
+      "fields": [
+        "Agreement version",
+        "Acceptance",
+        "Renewal date"
+      ]
+    },
+    {
+      "title": "Digital storefront",
+      "type": "shop",
+      "fields": []
+    },
+    {
+      "title": "Store customization",
+      "type": "form",
+      "fields": [
+        "Store name",
+        "Banner",
+        "Introduction",
+        "Featured products"
+      ]
+    },
+    {
+      "title": "Product catalog",
+      "type": "shop",
+      "fields": []
+    },
+    {
+      "title": "Commission rates",
+      "type": "table",
+      "fields": [
+        "Product",
+        "Category",
+        "Rate",
+        "Effective date",
+        "Status"
+      ]
+    },
+    {
+      "title": "Commission calculator",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "My sales",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Customer",
+        "Channel",
+        "Eligible value",
+        "Status"
+      ]
+    },
+    {
+      "title": "Assisted orders",
+      "type": "cart",
+      "fields": []
+    },
+    {
+      "title": "Customers",
+      "type": "table",
+      "fields": [
+        "Customer",
+        "Consent",
+        "Last order",
+        "Sales",
+        "Status"
+      ]
+    },
+    {
+      "title": "Leads & pipeline",
+      "type": "kanban",
+      "fields": []
+    },
+    {
+      "title": "Follow-ups",
+      "type": "table",
+      "fields": [
+        "Lead",
+        "Task",
+        "Due date",
+        "Priority",
+        "Status"
+      ]
+    },
+    {
+      "title": "Sales calendar",
+      "type": "calendar",
+      "fields": []
+    },
+    {
+      "title": "Earnings",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Commission ledger",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Pending commissions",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Withdrawal request",
+      "type": "form",
+      "fields": [
+        "Amount",
+        "Bank account",
+        "Reference"
+      ]
+    },
+    {
+      "title": "Bank accounts",
+      "type": "form",
+      "fields": [
+        "Account holder",
+        "Bank",
+        "Account number",
+        "Branch"
+      ]
+    },
+    {
+      "title": "Payout history",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Statements",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Sales targets",
+      "type": "dashboard",
+      "fields": [
+        "Monthly target",
+        "Achieved",
+        "Remaining",
+        "Conversion"
+      ]
+    },
+    {
+      "title": "Rank & leaderboard",
+      "type": "table",
+      "fields": [
+        "Rank",
+        "Agent",
+        "Sales",
+        "Achievement",
+        "Status"
+      ]
+    },
+    {
+      "title": "Bonuses",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Marketing center",
+      "type": "media",
+      "fields": []
+    },
+    {
+      "title": "QR codes & tracking links",
+      "type": "rewards",
+      "fields": []
+    },
+    {
+      "title": "Poster generator",
+      "type": "media",
+      "fields": []
+    },
+    {
+      "title": "Campaigns",
+      "type": "table",
+      "fields": [
+        "Campaign",
+        "Product",
+        "Start",
+        "End",
+        "Status"
+      ]
+    },
+    {
+      "title": "Sample requests",
+      "type": "form",
+      "fields": [
+        "Product",
+        "Quantity",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Corporate sales & quotations",
+      "type": "form",
+      "fields": [
+        "Company",
+        "Product",
+        "Quantity",
+        "Quote amount"
+      ]
+    },
+    {
+      "title": "Territory",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Outlet opportunities",
+      "type": "form",
+      "fields": [
+        "Contact",
+        "Location",
+        "Opportunity details"
+      ]
+    },
+    {
+      "title": "Academy",
+      "type": "academy",
+      "fields": []
+    },
+    {
+      "title": "Certificates",
+      "type": "academy",
+      "fields": []
+    },
+    {
+      "title": "Agent support",
+      "type": "form",
+      "fields": [
+        "Subject",
+        "Category",
+        "Message"
+      ]
+    },
+    {
+      "title": "Sales analytics",
+      "type": "dashboard",
+      "fields": [
+        "Sales",
+        "Orders",
+        "Conversion",
+        "Commission"
+      ]
+    },
+    {
+      "title": "Expense tracker",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "AI sales assistant",
+      "type": "ai",
+      "fields": []
+    }
+  ],
+  "Franchise member": [
+    {
+      "title": "Franchise overview",
+      "type": "dashboard",
+      "fields": [
+        "Outlet revenue",
+        "Gross profit",
+        "Inventory value",
+        "Outstanding balance"
+      ]
+    },
+    {
+      "title": "Business profile",
+      "type": "form",
+      "fields": [
+        "Business name",
+        "Registration number",
+        "Address"
+      ]
+    },
+    {
+      "title": "Business verification",
+      "type": "form",
+      "fields": [
+        "NIC",
+        "Business registration",
+        "Supporting documents"
+      ]
+    },
+    {
+      "title": "Agreement & renewal",
+      "type": "form",
+      "fields": [
+        "Agreement",
+        "Effective date",
+        "Expiry date",
+        "Acceptance"
+      ]
+    },
+    {
+      "title": "My outlets",
+      "type": "table",
+      "fields": [
+        "Outlet",
+        "District",
+        "Manager",
+        "Sales",
+        "Status"
+      ]
+    },
+    {
+      "title": "New outlet application",
+      "type": "form",
+      "fields": [
+        "Outlet name",
+        "Location",
+        "Shop photos",
+        "Investment"
+      ]
+    },
+    {
+      "title": "Territory & location",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Opening hours",
+      "type": "form",
+      "fields": [
+        "Outlet",
+        "Opening time",
+        "Closing time",
+        "Closed days"
+      ]
+    },
+    {
+      "title": "Staff & roles",
+      "type": "table",
+      "fields": [
+        "Employee",
+        "Outlet",
+        "Role",
+        "Shift",
+        "Status"
+      ]
+    },
+    {
+      "title": "Attendance",
+      "type": "table",
+      "fields": [
+        "Employee",
+        "Date",
+        "Clock in",
+        "Clock out",
+        "Status"
+      ]
+    },
+    {
+      "title": "Product catalog",
+      "type": "shop",
+      "fields": []
+    },
+    {
+      "title": "Wholesale price list",
+      "type": "table",
+      "fields": [
+        "SKU",
+        "Product",
+        "Purchase price",
+        "Retail price",
+        "Status"
+      ]
+    },
+    {
+      "title": "Retail pricing",
+      "type": "form",
+      "fields": [
+        "Product",
+        "Proposed price",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Margin calculator",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "Stock order",
+      "type": "cart",
+      "fields": []
+    },
+    {
+      "title": "Purchase orders",
+      "type": "table",
+      "fields": [
+        "PO",
+        "Supplier",
+        "Date",
+        "Total",
+        "Status"
+      ]
+    },
+    {
+      "title": "Goods received",
+      "type": "form",
+      "fields": [
+        "PO",
+        "Batch",
+        "Received quantity",
+        "Condition"
+      ]
+    },
+    {
+      "title": "Outlet inventory",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Batch & expiry",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Stock adjustments",
+      "type": "form",
+      "fields": [
+        "SKU",
+        "Batch",
+        "Quantity",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Stock transfers",
+      "type": "form",
+      "fields": [
+        "Source",
+        "Destination",
+        "SKU",
+        "Quantity"
+      ]
+    },
+    {
+      "title": "Damage & returns",
+      "type": "form",
+      "fields": [
+        "Batch",
+        "Quantity",
+        "Reason"
+      ]
+    },
+    {
+      "title": "POS launch",
+      "type": "pos",
+      "fields": []
+    },
+    {
+      "title": "Cashiers & shifts",
+      "type": "table",
+      "fields": [
+        "Cashier",
+        "Terminal",
+        "Opening cash",
+        "Expected cash",
+        "Status"
+      ]
+    },
+    {
+      "title": "Daily closing",
+      "type": "form",
+      "fields": [
+        "Shift",
+        "Expected cash",
+        "Actual cash",
+        "Variance reason"
+      ]
+    },
+    {
+      "title": "Retail orders",
+      "type": "table",
+      "fields": [
+        "Receipt",
+        "Customer",
+        "Total",
+        "Payment",
+        "Status"
+      ]
+    },
+    {
+      "title": "Click & collect",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Pickup time",
+        "Customer",
+        "Total",
+        "Status"
+      ]
+    },
+    {
+      "title": "Local fulfillment",
+      "type": "timeline",
+      "fields": []
+    },
+    {
+      "title": "Outlet customers",
+      "type": "table",
+      "fields": [
+        "Customer",
+        "Membership",
+        "Visits",
+        "Last purchase",
+        "Status"
+      ]
+    },
+    {
+      "title": "Loyalty & promotions",
+      "type": "rewards",
+      "fields": []
+    },
+    {
+      "title": "Sales reports",
+      "type": "dashboard",
+      "fields": [
+        "Revenue",
+        "Transactions",
+        "Average basket",
+        "Returns"
+      ]
+    },
+    {
+      "title": "Expenses",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Profit & loss",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Invoices & payments",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Fees & royalties",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Settlements",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Credit limits & outstanding",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Marketing materials",
+      "type": "media",
+      "fields": []
+    },
+    {
+      "title": "Brand guidelines",
+      "type": "story",
+      "fields": []
+    },
+    {
+      "title": "Inspections & compliance",
+      "type": "table",
+      "fields": [
+        "Inspection",
+        "Outlet",
+        "Score",
+        "Date",
+        "Status"
+      ]
+    },
+    {
+      "title": "Sales targets & incentives",
+      "type": "dashboard",
+      "fields": [
+        "Target",
+        "Actual",
+        "Incentive",
+        "Progress"
+      ]
+    },
+    {
+      "title": "Training & certificates",
+      "type": "academy",
+      "fields": []
+    },
+    {
+      "title": "Support",
+      "type": "form",
+      "fields": [
+        "Subject",
+        "Category",
+        "Message"
+      ]
+    },
+    {
+      "title": "Document center",
+      "type": "table",
+      "fields": [
+        "Document",
+        "Type",
+        "Version",
+        "Expiry",
+        "Status"
+      ]
+    },
+    {
+      "title": "Multi-outlet analytics",
+      "type": "dashboard",
+      "fields": [
+        "Outlets",
+        "Revenue",
+        "Profit",
+        "Stock"
+      ]
+    },
+    {
+      "title": "Business planner",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "AI business assistant",
+      "type": "ai",
+      "fields": []
+    }
+  ],
+  "Outlet POS": [
+    {
+      "title": "POS login",
+      "type": "login",
+      "fields": []
+    },
+    {
+      "title": "Outlet & terminal selection",
+      "type": "form",
+      "fields": [
+        "Outlet",
+        "Terminal",
+        "Cashier"
+      ]
+    },
+    {
+      "title": "Open shift",
+      "type": "form",
+      "fields": [
+        "Terminal",
+        "Opening cash",
+        "Notes"
+      ]
+    },
+    {
+      "title": "Billing terminal",
+      "type": "pos",
+      "fields": []
+    },
+    {
+      "title": "Barcode & product lookup",
+      "type": "pos",
+      "fields": []
+    },
+    {
+      "title": "Customer identification",
+      "type": "form",
+      "fields": [
+        "Mobile number",
+        "Membership ID",
+        "QR code"
+      ]
+    },
+    {
+      "title": "Customer registration",
+      "type": "register",
+      "fields": []
+    },
+    {
+      "title": "Loyalty redemption",
+      "type": "rewards",
+      "fields": []
+    },
+    {
+      "title": "Agent attribution",
+      "type": "form",
+      "fields": [
+        "Agent code",
+        "Order reference"
+      ]
+    },
+    {
+      "title": "Discount approval",
+      "type": "form",
+      "fields": [
+        "Discount amount",
+        "Reason",
+        "Manager PIN"
+      ]
+    },
+    {
+      "title": "Payment selection",
+      "type": "checkout",
+      "fields": []
+    },
+    {
+      "title": "Cash payment",
+      "type": "payment",
+      "fields": []
+    },
+    {
+      "title": "Card & QR payment",
+      "type": "payment",
+      "fields": []
+    },
+    {
+      "title": "Split payment",
+      "type": "payment",
+      "fields": []
+    },
+    {
+      "title": "Hold & resume bills",
+      "type": "table",
+      "fields": [
+        "Bill",
+        "Cashier",
+        "Items",
+        "Total",
+        "Status"
+      ]
+    },
+    {
+      "title": "Receipt preview",
+      "type": "receipt",
+      "fields": []
+    },
+    {
+      "title": "Payment success",
+      "type": "success",
+      "fields": []
+    },
+    {
+      "title": "Payment failure",
+      "type": "failure",
+      "fields": []
+    },
+    {
+      "title": "Returns & exchanges",
+      "type": "form",
+      "fields": [
+        "Receipt",
+        "Product",
+        "Quantity",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Manager approval",
+      "type": "form",
+      "fields": [
+        "Request",
+        "Amount",
+        "Reason",
+        "Approval"
+      ]
+    },
+    {
+      "title": "Cash in & out",
+      "type": "form",
+      "fields": [
+        "Shift",
+        "Type",
+        "Amount",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Close shift",
+      "type": "form",
+      "fields": [
+        "Opening cash",
+        "Expected cash",
+        "Counted cash",
+        "Variance"
+      ]
+    },
+    {
+      "title": "Shift report",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Stock availability",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Offline mode & sync",
+      "type": "table",
+      "fields": [
+        "Transaction",
+        "Terminal",
+        "Created",
+        "Attempts",
+        "Status"
+      ]
+    },
+    {
+      "title": "Customer display",
+      "type": "receipt",
+      "fields": []
+    },
+    {
+      "title": "Sales history",
+      "type": "table",
+      "fields": [
+        "Receipt",
+        "Cashier",
+        "Date",
+        "Total",
+        "Status"
+      ]
+    },
+    {
+      "title": "Click & collect",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Customer",
+        "Pickup",
+        "Total",
+        "Status"
+      ]
+    },
+    {
+      "title": "Hardware settings",
+      "type": "form",
+      "fields": [
+        "Printer",
+        "Scanner",
+        "Cash drawer",
+        "Customer display"
+      ]
+    },
+    {
+      "title": "Mobile POS",
+      "type": "pos",
+      "fields": []
+    },
+    {
+      "title": "Self checkout",
+      "type": "pos",
+      "fields": []
+    },
+    {
+      "title": "POS analytics",
+      "type": "dashboard",
+      "fields": [
+        "Daily sales",
+        "Transactions",
+        "Average basket",
+        "Cash variance"
+      ]
+    },
+    {
+      "title": "Training mode",
+      "type": "pos",
+      "fields": []
+    }
+  ],
+  "Bulk & packaging": [
+    {
+      "title": "Packaging overview",
+      "type": "dashboard",
+      "fields": [
+        "Bulk stock",
+        "Packed today",
+        "Yield",
+        "Pending QC"
+      ]
+    },
+    {
+      "title": "Bulk product master",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Supplier batches",
+      "type": "batch",
+      "fields": []
+    },
+    {
+      "title": "Internal batch creation",
+      "type": "form",
+      "fields": [
+        "Supplier batch",
+        "Product",
+        "Received kg",
+        "Expiry"
+      ]
+    },
+    {
+      "title": "Batch genealogy",
+      "type": "batch",
+      "fields": []
+    },
+    {
+      "title": "Bulk stock",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Units of measure",
+      "type": "table",
+      "fields": [
+        "Unit",
+        "Symbol",
+        "Conversion",
+        "Precision",
+        "Status"
+      ]
+    },
+    {
+      "title": "Packaging materials",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Packaging specifications & BOM",
+      "type": "bom",
+      "fields": []
+    },
+    {
+      "title": "Packaging order creation",
+      "type": "form",
+      "fields": [
+        "Source batch",
+        "Pack SKU",
+        "Planned units",
+        "Assigned team"
+      ]
+    },
+    {
+      "title": "Packaging orders",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Source batch",
+        "Pack size",
+        "Planned units",
+        "Status"
+      ]
+    },
+    {
+      "title": "Planning & scheduling",
+      "type": "calendar",
+      "fields": []
+    },
+    {
+      "title": "Bulk & material reservation",
+      "type": "bom",
+      "fields": []
+    },
+    {
+      "title": "Staff assignments",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Staff",
+        "Start",
+        "Planned output",
+        "Status"
+      ]
+    },
+    {
+      "title": "Packaging workbench",
+      "type": "pack",
+      "fields": []
+    },
+    {
+      "title": "Actual output & consumption",
+      "type": "pack",
+      "fields": []
+    },
+    {
+      "title": "Finished stock conversion",
+      "type": "batch",
+      "fields": []
+    },
+    {
+      "title": "Packaging costing",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "Labour allocation",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Wastage & yield",
+      "type": "pack",
+      "fields": []
+    },
+    {
+      "title": "Variance management",
+      "type": "form",
+      "fields": [
+        "Order",
+        "Expected kg",
+        "Actual kg",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Quality inspection",
+      "type": "quality",
+      "fields": []
+    },
+    {
+      "title": "Batch release",
+      "type": "quality",
+      "fields": []
+    },
+    {
+      "title": "Quarantine",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Shelf life",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Product recall",
+      "type": "recall",
+      "fields": []
+    },
+    {
+      "title": "Barcode & QR labels",
+      "type": "label",
+      "fields": []
+    },
+    {
+      "title": "Label designer",
+      "type": "label",
+      "fields": []
+    },
+    {
+      "title": "Label print history",
+      "type": "table",
+      "fields": [
+        "Batch",
+        "Template",
+        "Quantity",
+        "Printed by",
+        "Status"
+      ]
+    },
+    {
+      "title": "Capacity calculator",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "Material requirements",
+      "type": "bom",
+      "fields": []
+    },
+    {
+      "title": "Demand forecast",
+      "type": "dashboard",
+      "fields": [
+        "Forecast units",
+        "Available stock",
+        "Pack requirement",
+        "Material gap"
+      ]
+    },
+    {
+      "title": "Packaging analytics",
+      "type": "dashboard",
+      "fields": [
+        "Yield",
+        "Cost per unit",
+        "Reject rate",
+        "Output"
+      ]
+    },
+    {
+      "title": "Packaging audit",
+      "type": "table",
+      "fields": [
+        "Event",
+        "Order",
+        "Operator",
+        "Date",
+        "Status"
+      ]
+    }
+  ],
+  "Warehouse & procurement": [
+    {
+      "title": "Warehouse overview",
+      "type": "dashboard",
+      "fields": [
+        "Stock value",
+        "Available units",
+        "Pending receipts",
+        "Expiry alerts"
+      ]
+    },
+    {
+      "title": "Suppliers",
+      "type": "table",
+      "fields": [
+        "Supplier",
+        "Category",
+        "Lead time",
+        "Quality score",
+        "Status"
+      ]
+    },
+    {
+      "title": "Supplier agreements",
+      "type": "form",
+      "fields": [
+        "Supplier",
+        "Contract",
+        "Start date",
+        "Expiry date"
+      ]
+    },
+    {
+      "title": "Purchase requisition",
+      "type": "form",
+      "fields": [
+        "Product",
+        "Quantity",
+        "Required date",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Quotation comparison",
+      "type": "table",
+      "fields": [
+        "Supplier",
+        "Unit price",
+        "Quantity",
+        "Lead time",
+        "Status"
+      ]
+    },
+    {
+      "title": "Purchase order",
+      "type": "form",
+      "fields": [
+        "Supplier",
+        "Product",
+        "Quantity",
+        "Unit cost"
+      ]
+    },
+    {
+      "title": "GRN receiving",
+      "type": "form",
+      "fields": [
+        "Purchase order",
+        "Supplier batch",
+        "Received kg",
+        "Expiry"
+      ]
+    },
+    {
+      "title": "Quality receiving",
+      "type": "quality",
+      "fields": []
+    },
+    {
+      "title": "Bulk zones & bins",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Finished goods",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Stock reservation",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Stock transfer",
+      "type": "form",
+      "fields": [
+        "Source",
+        "Destination",
+        "SKU",
+        "Batch",
+        "Quantity"
+      ]
+    },
+    {
+      "title": "Pick pack dispatch",
+      "type": "timeline",
+      "fields": []
+    },
+    {
+      "title": "Cycle count",
+      "type": "form",
+      "fields": [
+        "Location",
+        "SKU",
+        "System qty",
+        "Counted qty"
+      ]
+    },
+    {
+      "title": "Stock adjustment",
+      "type": "form",
+      "fields": [
+        "Batch",
+        "Quantity",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Inventory valuation",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Expiry & FEFO",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Supplier returns",
+      "type": "form",
+      "fields": [
+        "Supplier",
+        "Batch",
+        "Quantity",
+        "Reason"
+      ]
+    },
+    {
+      "title": "Supplier scorecards",
+      "type": "dashboard",
+      "fields": [
+        "On-time delivery",
+        "Quality pass",
+        "Cost variance",
+        "Lead time"
+      ]
+    },
+    {
+      "title": "Reorder suggestions",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Warehouse sensors",
+      "type": "dashboard",
+      "fields": [
+        "Temperature",
+        "Humidity",
+        "Active sensors",
+        "Alerts"
+      ]
+    },
+    {
+      "title": "Equipment & calibration",
+      "type": "table",
+      "fields": [
+        "Equipment",
+        "Location",
+        "Next service",
+        "Calibration",
+        "Status"
+      ]
+    }
+  ],
+  "Wholesale & distribution": [
+    {
+      "title": "Business overview",
+      "type": "dashboard",
+      "fields": [
+        "Wholesale sales",
+        "Outstanding credit",
+        "Orders",
+        "Margin"
+      ]
+    },
+    {
+      "title": "Business onboarding",
+      "type": "form",
+      "fields": [
+        "Business name",
+        "Registration",
+        "Contact",
+        "Documents"
+      ]
+    },
+    {
+      "title": "Wholesale catalog",
+      "type": "shop",
+      "fields": []
+    },
+    {
+      "title": "Bulk ordering",
+      "type": "cart",
+      "fields": []
+    },
+    {
+      "title": "Quotation requests",
+      "type": "form",
+      "fields": [
+        "Company",
+        "Product",
+        "Quantity",
+        "Required date"
+      ]
+    },
+    {
+      "title": "Credit accounts",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Distributor territories",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Distributor orders",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Distributor",
+        "Destination",
+        "Total",
+        "Status"
+      ]
+    },
+    {
+      "title": "Reseller management",
+      "type": "table",
+      "fields": [
+        "Partner",
+        "Region",
+        "Price list",
+        "Sales",
+        "Status"
+      ]
+    },
+    {
+      "title": "Corporate gifts",
+      "type": "shop",
+      "fields": []
+    },
+    {
+      "title": "Route planning",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Distribution settlements",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Performance analytics",
+      "type": "dashboard",
+      "fields": [
+        "Sales",
+        "Delivery rate",
+        "Margin",
+        "Stock turnover"
+      ]
+    }
+  ],
+  "Delivery & fulfillment": [
+    {
+      "title": "Dispatch overview",
+      "type": "dashboard",
+      "fields": [
+        "Pending dispatch",
+        "In transit",
+        "Delivered",
+        "Failed delivery"
+      ]
+    },
+    {
+      "title": "Order routing",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Stock location",
+        "Destination",
+        "Cost",
+        "Status"
+      ]
+    },
+    {
+      "title": "Delivery zones",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Courier management",
+      "type": "table",
+      "fields": [
+        "Courier",
+        "Zone",
+        "Rate",
+        "Lead time",
+        "Status"
+      ]
+    },
+    {
+      "title": "Driver assignments",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Driver",
+        "Route",
+        "Time",
+        "Status"
+      ]
+    },
+    {
+      "title": "Live tracking",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Proof of delivery",
+      "type": "form",
+      "fields": [
+        "Order",
+        "Recipient",
+        "OTP",
+        "Photo"
+      ]
+    },
+    {
+      "title": "Failed delivery",
+      "type": "form",
+      "fields": [
+        "Order",
+        "Reason",
+        "Reschedule date"
+      ]
+    },
+    {
+      "title": "COD reconciliation",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Return to origin",
+      "type": "timeline",
+      "fields": []
+    }
+  ],
+  "Head office ERP": [
+    {
+      "title": "Executive overview",
+      "type": "dashboard",
+      "fields": [
+        "Revenue",
+        "Gross profit",
+        "Active outlets",
+        "Active agents"
+      ]
+    },
+    {
+      "title": "Universal approval center",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Business targets",
+      "type": "dashboard",
+      "fields": [
+        "Target",
+        "Actual",
+        "Variance",
+        "Progress"
+      ]
+    },
+    {
+      "title": "Customer 360",
+      "type": "customer",
+      "fields": []
+    },
+    {
+      "title": "Users & roles",
+      "type": "table",
+      "fields": [
+        "User",
+        "Role",
+        "Scope",
+        "Last active",
+        "Status"
+      ]
+    },
+    {
+      "title": "Identity reviews",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Products & variants",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Pricing & price lists",
+      "type": "table",
+      "fields": [
+        "Product",
+        "Channel",
+        "Current price",
+        "Effective date",
+        "Status"
+      ]
+    },
+    {
+      "title": "Product profitability",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "Orders command center",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Channel",
+        "Payment",
+        "Fulfillment",
+        "Status"
+      ]
+    },
+    {
+      "title": "Manual payment review",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Online payment transactions",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Returns & refund approvals",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Subscriptions",
+      "type": "table",
+      "fields": [
+        "Customer",
+        "Plan",
+        "Next delivery",
+        "Amount",
+        "Status"
+      ]
+    },
+    {
+      "title": "Loyalty rule builder",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Membership tiers",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Referral rule builder",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Wallet & gift cards",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Agent applications",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Agent network",
+      "type": "table",
+      "fields": [
+        "Agent",
+        "Territory",
+        "Sales",
+        "Commission",
+        "Status"
+      ]
+    },
+    {
+      "title": "Agent agreement",
+      "type": "form",
+      "fields": [
+        "Agent",
+        "Version",
+        "Expiry",
+        "Terms"
+      ]
+    },
+    {
+      "title": "Agent storefront moderation",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Sales attribution",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Source",
+        "Agent",
+        "Rule version",
+        "Status"
+      ]
+    },
+    {
+      "title": "Commission rule builder",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Commission simulator",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "Withdrawals & payouts",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Agent performance",
+      "type": "dashboard",
+      "fields": [
+        "Sales",
+        "Commission",
+        "Conversion",
+        "Active agents"
+      ]
+    },
+    {
+      "title": "Affiliate management",
+      "type": "table",
+      "fields": [
+        "Partner",
+        "Campaign",
+        "Sales",
+        "Commission",
+        "Status"
+      ]
+    },
+    {
+      "title": "Franchise applications",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Franchise network",
+      "type": "table",
+      "fields": [
+        "Member",
+        "Outlets",
+        "Territory",
+        "Agreement",
+        "Status"
+      ]
+    },
+    {
+      "title": "Outlet control",
+      "type": "table",
+      "fields": [
+        "Outlet",
+        "Manager",
+        "Stock",
+        "Revenue",
+        "Status"
+      ]
+    },
+    {
+      "title": "Franchise settlement",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Fees & royalties",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Compliance inspection",
+      "type": "quality",
+      "fields": []
+    },
+    {
+      "title": "POS command center",
+      "type": "dashboard",
+      "fields": [
+        "Terminals",
+        "Daily sales",
+        "Active shifts",
+        "Sync errors"
+      ]
+    },
+    {
+      "title": "POS terminal devices",
+      "type": "table",
+      "fields": [
+        "Terminal",
+        "Outlet",
+        "Last sync",
+        "Version",
+        "Status"
+      ]
+    },
+    {
+      "title": "POS cash variance",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "POS refund review",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Inventory control",
+      "type": "inventory",
+      "fields": []
+    },
+    {
+      "title": "Supplier procurement",
+      "type": "table",
+      "fields": [
+        "PO",
+        "Supplier",
+        "Amount",
+        "Delivery",
+        "Status"
+      ]
+    },
+    {
+      "title": "Delivery control",
+      "type": "table",
+      "fields": [
+        "Order",
+        "Location",
+        "Courier",
+        "ETA",
+        "Status"
+      ]
+    },
+    {
+      "title": "Business expansion map",
+      "type": "map",
+      "fields": []
+    },
+    {
+      "title": "Marketing campaigns",
+      "type": "table",
+      "fields": [
+        "Campaign",
+        "Audience",
+        "Budget",
+        "Revenue",
+        "Status"
+      ]
+    },
+    {
+      "title": "Visual CMS builder",
+      "type": "cms",
+      "fields": []
+    },
+    {
+      "title": "Marketing asset library",
+      "type": "media",
+      "fields": []
+    },
+    {
+      "title": "Academy administration",
+      "type": "academy",
+      "fields": []
+    },
+    {
+      "title": "HR & payroll",
+      "type": "table",
+      "fields": [
+        "Employee",
+        "Department",
+        "Pay period",
+        "Amount",
+        "Status"
+      ]
+    },
+    {
+      "title": "Document vault",
+      "type": "table",
+      "fields": [
+        "Document",
+        "Owner",
+        "Version",
+        "Expiry",
+        "Status"
+      ]
+    },
+    {
+      "title": "Workflow automation",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Fraud & risk cases",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Audit log",
+      "type": "table",
+      "fields": [
+        "Event",
+        "Actor",
+        "Resource",
+        "Timestamp",
+        "Status"
+      ]
+    },
+    {
+      "title": "Integration health",
+      "type": "dashboard",
+      "fields": [
+        "API health",
+        "Webhooks",
+        "Failed jobs",
+        "Availability"
+      ]
+    },
+    {
+      "title": "System settings",
+      "type": "form",
+      "fields": [
+        "Organization",
+        "Currency",
+        "Timezone",
+        "Default locale"
+      ]
+    },
+    {
+      "title": "Security & backup",
+      "type": "dashboard",
+      "fields": [
+        "Active sessions",
+        "Security alerts",
+        "Last backup",
+        "Restore test"
+      ]
+    },
+    {
+      "title": "Custom reports",
+      "type": "dashboard",
+      "fields": [
+        "Revenue",
+        "Margin",
+        "Orders",
+        "Retention"
+      ]
+    },
+    {
+      "title": "Data quality center",
+      "type": "table",
+      "fields": [
+        "Record",
+        "Issue",
+        "Source",
+        "Owner",
+        "Status"
+      ]
+    },
+    {
+      "title": "AI executive assistant",
+      "type": "ai",
+      "fields": []
+    },
+    {
+      "title": "Business simulator",
+      "type": "calc",
+      "fields": []
+    },
+    {
+      "title": "Digital twin",
+      "type": "map",
+      "fields": []
+    }
+  ],
+  "Finance & settlement": [
+    {
+      "title": "Finance overview",
+      "type": "dashboard",
+      "fields": [
+        "Cash balance",
+        "Receivables",
+        "Payables",
+        "Net profit"
+      ]
+    },
+    {
+      "title": "Chart of accounts",
+      "type": "table",
+      "fields": [
+        "Account",
+        "Code",
+        "Type",
+        "Balance",
+        "Status"
+      ]
+    },
+    {
+      "title": "General ledger",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Journal entries",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Accounts receivable",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Accounts payable",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Bank reconciliation",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Payment allocation",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Expenses & petty cash",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Fixed assets & depreciation",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Tax management",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Budget vs actual",
+      "type": "dashboard",
+      "fields": [
+        "Budget",
+        "Actual",
+        "Variance",
+        "Forecast"
+      ]
+    },
+    {
+      "title": "Trial balance",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Profit & loss",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Balance sheet",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Cash flow",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Period closing",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Agent commission payout",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Franchise settlement",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Loyalty & referral liability",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Gift card & credit liability",
+      "type": "ledger",
+      "fields": []
+    },
+    {
+      "title": "Settlement disputes",
+      "type": "table",
+      "fields": [
+        "Case",
+        "Partner",
+        "Amount",
+        "Reason",
+        "Status"
+      ]
+    },
+    {
+      "title": "Cost center analytics",
+      "type": "dashboard",
+      "fields": [
+        "Revenue",
+        "Costs",
+        "Margin",
+        "Variance"
+      ]
+    }
+  ],
+  "Marketing & academy": [
+    {
+      "title": "Marketing overview",
+      "type": "dashboard",
+      "fields": [
+        "Campaign revenue",
+        "Spend",
+        "Conversions",
+        "ROI"
+      ]
+    },
+    {
+      "title": "Campaign builder",
+      "type": "form",
+      "fields": [
+        "Campaign name",
+        "Audience",
+        "Budget",
+        "Dates"
+      ]
+    },
+    {
+      "title": "Promotions & coupons",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Campaign calendar",
+      "type": "calendar",
+      "fields": []
+    },
+    {
+      "title": "Customer segmentation",
+      "type": "table",
+      "fields": [
+        "Segment",
+        "Members",
+        "Revenue",
+        "Last updated",
+        "Status"
+      ]
+    },
+    {
+      "title": "Email SMS push messaging",
+      "type": "form",
+      "fields": [
+        "Audience",
+        "Channel",
+        "Subject",
+        "Message"
+      ]
+    },
+    {
+      "title": "Asset library",
+      "type": "media",
+      "fields": []
+    },
+    {
+      "title": "Personalized poster generator",
+      "type": "media",
+      "fields": []
+    },
+    {
+      "title": "SEO & analytics",
+      "type": "dashboard",
+      "fields": [
+        "Visits",
+        "Search clicks",
+        "Conversion",
+        "Bounce rate"
+      ]
+    },
+    {
+      "title": "CMS homepage",
+      "type": "cms",
+      "fields": []
+    },
+    {
+      "title": "Content preview & publish",
+      "type": "cms",
+      "fields": []
+    },
+    {
+      "title": "Course builder",
+      "type": "form",
+      "fields": [
+        "Course",
+        "Audience",
+        "Lesson",
+        "Passing score"
+      ]
+    },
+    {
+      "title": "Training library",
+      "type": "academy",
+      "fields": []
+    },
+    {
+      "title": "Quiz builder",
+      "type": "form",
+      "fields": [
+        "Question",
+        "Answer options",
+        "Correct answer"
+      ]
+    },
+    {
+      "title": "Certificate management",
+      "type": "table",
+      "fields": [
+        "Certificate",
+        "Member",
+        "Course",
+        "Expiry",
+        "Status"
+      ]
+    },
+    {
+      "title": "Training analytics",
+      "type": "dashboard",
+      "fields": [
+        "Enrolled",
+        "Completed",
+        "Pass rate",
+        "Certificates"
+      ]
+    }
+  ],
+  "Support & governance": [
+    {
+      "title": "Support inbox",
+      "type": "table",
+      "fields": [
+        "Ticket",
+        "Customer",
+        "Priority",
+        "Assigned to",
+        "Status"
+      ]
+    },
+    {
+      "title": "Ticket details",
+      "type": "form",
+      "fields": [
+        "Subject",
+        "Priority",
+        "Assigned staff",
+        "Response"
+      ]
+    },
+    {
+      "title": "Knowledge base",
+      "type": "faq",
+      "fields": []
+    },
+    {
+      "title": "Privacy requests",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Risk case review",
+      "type": "approval",
+      "fields": []
+    },
+    {
+      "title": "Role & permissions",
+      "type": "table",
+      "fields": [
+        "Role",
+        "Resource",
+        "Action",
+        "Scope",
+        "Status"
+      ]
+    },
+    {
+      "title": "Approval policies",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Feature flags",
+      "type": "rules",
+      "fields": []
+    },
+    {
+      "title": "Configuration versions",
+      "type": "table",
+      "fields": [
+        "Version",
+        "Area",
+        "Author",
+        "Effective date",
+        "Status"
+      ]
+    },
+    {
+      "title": "Notification templates",
+      "type": "form",
+      "fields": [
+        "Event",
+        "Channel",
+        "Subject",
+        "Message"
+      ]
+    },
+    {
+      "title": "Device management",
+      "type": "table",
+      "fields": [
+        "Device",
+        "Owner",
+        "Last seen",
+        "Scope",
+        "Status"
+      ]
+    },
+    {
+      "title": "System health",
+      "type": "dashboard",
+      "fields": [
+        "Availability",
+        "Error rate",
+        "Queue depth",
+        "Latency"
+      ]
+    },
+    {
+      "title": "Backup & recovery",
+      "type": "table",
+      "fields": [
+        "Backup",
+        "Date",
+        "Size",
+        "Restore test",
+        "Status"
+      ]
+    },
+    {
+      "title": "Business continuity",
+      "type": "timeline",
+      "fields": []
+    }
+  ]
+}

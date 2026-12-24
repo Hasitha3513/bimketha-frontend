@@ -1,0 +1,41 @@
+import {customers,orders,read,save} from '../../shared/storage.ts'
+import type {Content} from '../../shared/storage.ts'
+
+export interface Movement {id:string;at:number;note:string;units:Record<string,number>;sale?:number;paid?:number;prices?:Record<string,number>;batch?:{source:string,output:string,weight:number,loss:number,size:number}}
+export const journal=()=>read<Movement[]>('journal',[])
+export function balances(length:number){
+  // Opening quantity is a fixture. A rejected web order releases its reservation.
+  const qty=Array<number>(length).fill(40)
+  function apply(items:Record<string,number>,factor:number){
+    for(const [id,n] of Object.entries(items))if(+id<length)qty[+id]+=n*factor
+  }
+  for(const item of journal())apply(item.units,1)
+  for(const user of customers())for(const order of orders(user))if(order.stage!==4)apply(order.items,-1)
+  return qty
+}
+export function record(length:number,value:Omit<Movement,'id'|'at'>){
+  const balance=balances(length)
+  if(!value.note.trim()||!Object.keys(value.units).length)throw Error('A reason and a product are required.')
+  for(const [id,delta] of Object.entries(value.units)){
+    if(!Number.isSafeInteger(delta)||!delta||balance[+id]===undefined||balance[+id]+delta<0)throw Error('Check the quantities and available stock.')
+  }
+  const item={...value,id:crypto.randomUUID().slice(0,8),at:Date.now()}
+  save('journal',[item,...journal()])
+  return item
+}
+export function pack(length:number,sku:number,source:string,output:string,weight:number,size:number,count:number,loss:number){
+  if(!source.trim()||!output.trim()||source===output||journal().some(m=>m.batch?.output===output))throw Error('Enter a source and a unique output batch.')
+  if(![weight,size,count,loss].every(Number.isSafeInteger)||Math.min(weight,size,count)<=0||loss<0||count*size+loss>weight)throw Error('Output and waste exceed input or use invalid values.')
+  return record(length,{note:'Packed '+output,units:{[sku]:count},batch:{source,output,weight,loss,size}})
+}
+export function sell(content:Content,items:Record<string,number>,paid:number){
+  const prices:Record<string,number>={},units:Record<string,number>={}
+  let total=0
+  for(const [key,n] of Object.entries(items)){
+    const product=content.products[+key],lot=content.club.lots[+key]
+    if(!product||product.hidden||lot?.status==='hold'||(lot?.expiry&&lot.expiry<new Date(Date.now()+19800000).toISOString().slice(0,10))||n<1||!Number.isSafeInteger(n))throw Error('Remove unavailable items.')
+    prices[key]=product.price;units[key]=-n;total+=product.price*n
+  }
+  if(!Number.isFinite(paid)||paid<total||!total)throw Error('Check cash received.')
+  return record(content.products.length,{note:'POS sale',prices,units,sale:total,paid})
+}

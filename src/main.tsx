@@ -17,7 +17,11 @@ async function start(){
     root.render(<Editor/>)
     return
   }
-  if(admin){root.render(<a href="/admin.html?studio=site">Website editor</a>);return}
+  if(admin){
+    const {default:Admin}=await import('./features/admin/Admin')
+    root.render(<Admin/>)
+    return
+  }
   const {default:Storefront}=await import('./store/Storefront')
   root.render(<Storefront/>)
 }
