@@ -1,0 +1,118 @@
+/* The timed collection uses the same label, photography and typography as the shop. */
+#flashSales{background:radial-gradient(ellipse at right top,#24594a,transparent 63%),#08382e;color:#fff9ea;position:relative;scroll-margin-top:65px;font-family:DM,SI,TA,sans-serif;isolation:isolate}
+[data-shop=night] #flashSales{background:radial-gradient(ellipse at right top,#103a39,transparent 70%),#071a1b}
+.fsInner{max-width:1480px;margin:auto;padding:clamp(32px,4vw,66px) 5.5%}
+.fsHeading,.fsHeading h2,.fsSub,.fsTimer,.fsTop,.fsPrice,.fsBadge,.fsLine,.fsLineInfo,.fsSummary>div{display:flex;align-items:center;gap:10px}
+.fsHeading,.fsSub,.fsSummary>div{justify-content:space-between}
+.fsHeading h2{font:500 clamp(42px,4.6vw,72px)/1.12 var(--type,Reserve),serif;letter-spacing:-.035em;margin:0;color:#fff8e5}
+html:not([lang=en]) .fsHeading h2{font:700 clamp(23px,3.2vw,44px)/1.45 DM,SI,TA,sans-serif;letter-spacing:0}
+body svg.fsBolt{fill:currentColor;stroke:none;width:1em;height:1em;flex:none}
+.fsHeading svg.fsBolt{width:.72em;color:#ffd286}
+.fsAll,.fsLink{font-size:15px;font-weight:700;border:1px solid #ffdf9c80;border-radius:40px;color:#ffe2a8;padding:11px 19px}
+.fsAll:hover{background:#ffe2a8;color:#163e31}
+.fsSub{flex-wrap:wrap;margin:22px 0 17px}
+.fsSub h3{font:400 20px/1.5 DM,SI,TA,sans-serif;color:inherit;margin:0}
+.fsTimer{font-size:14px;flex-wrap:wrap;gap:9px}
+.fsTimer b{font-size:16px;font-variant-numeric:tabular-nums;color:#ffe2a8;letter-spacing:.03em}
+.fsRack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(13px,1.65vw,26px)}
+.fsCard{background:var(--paper);color:var(--ink);overflow:hidden;position:relative;border-radius:18px;font-size:16px}
+.fsView{display:block;width:100%;text-align:left;color:inherit;padding:0}
+.fsPhoto{position:relative;overflow:hidden;aspect-ratio:1}
+.fsPhoto img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.fsView:hover img{transform:scale(1.05)}
+body .fsBadge{position:absolute;left:12px;top:12px;background:#b03522;color:#fff9e9;gap:4px;padding:7px 12px 7px 9px;border-radius:32px;font:bold 14px/1.1 DM,SI,TA,sans-serif;z-index:1;pointer-events:none;box-shadow:0 3px 14px #2b0e1422}
+.fsInfo{display:grid;gap:6px;padding:17px 18px 20px}
+.fsInfo strong{font:600 clamp(20px,1.7vw,27px)/1.12 var(--type,Reserve),serif}
+html:not([lang=en]) .fsInfo strong{font:700 17px/1.5 DM,SI,TA,sans-serif}
+.fsInfo small,.fsLineInfo small{font-size:14px;color:inherit;opacity:.83}
+body .fsPrice{display:inline-flex;flex-wrap:wrap;gap:5px 10px;line-height:1.35}
+body .fsPrice del{font:400 14px DM,SI,TA,sans-serif;color:inherit;opacity:.74}
+body .fsPrice b,.storefront .product .name .fsPrice b{font:bold 17px DM,SI,TA,sans-serif;color:#a13620}
+body .fsSaved{font:700 14px/1.4 DM,SI,TA,sans-serif;color:#a13620;display:block}
+[data-shop=night] :is(.fsPrice b,.fsSaved),[data-shop=night] .storefront .product .name .fsPrice b{color:#ffb09c}
+.fsInfo .fsPrice,.fsInfo .fsSaved{margin-right:35px}
+.fsInfo .fsPrice{margin-top:4px}
+.fsCard .fsBuy,.fsLine .fsBuy{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;flex:none;background:var(--ink);color:var(--paper);padding:0}
+.fsCard .fsBuy{position:absolute;bottom:18px;right:14px}
+.fsBuy:hover{background:#e7b55a;color:#123629}
+.fsBuy svg{height:21px;width:21px}
+.fsCount{border-radius:30px;background:#194335;color:white;padding:3px 7px;font-size:13px;line-height:1.2}
+.fsSummary{border-top:1px solid var(--line);padding-top:9px}
+.fsSummary>div{font-size:14px;margin:5px 0}
+.fsSummary b{white-space:nowrap}
+.fsCart{display:none}
+#panel.fsBoard{width:min(710px,94vw);max-height:90dvh;color:var(--ink);background:var(--paper);border-radius:24px;font-family:DM,SI,TA,sans-serif}
+.fsBoard .dhead h3{font-size:28px;line-height:1.22}
+.fsBoard .dbody{padding-top:18px}
+.fsDeck{display:grid;gap:16px}
+.fsOffer{position:relative;border:1px solid var(--line);border-radius:17px;overflow:hidden;overflow-wrap:anywhere}
+.fsOffer h3{font:600 29px/1.07 var(--type,Reserve),serif;margin:8px 0;color:inherit}
+html:not([lang=en]) .fsOffer h3{font:700 20px/1.5 DM,SI,TA,sans-serif}
+.fsOffer .fsTop{font-size:14px;letter-spacing:.045em;font-weight:700;margin-right:30px}
+.fsOffer p{font-size:16px;line-height:1.45;margin:10px 0}
+.fsOffer small{display:block;font-size:14px;margin-block:4px}
+.fsOffer .fsDismiss{position:absolute;top:9px;right:9px;border-radius:50%;background:var(--paper);color:var(--ink);display:grid;place-items:center;height:34px;width:34px;padding:0;border:1px solid var(--line);z-index:1}
+.fsDismiss svg{width:17px;height:17px}
+.fsCampaign{display:grid;grid-template-columns:minmax(120px,32%) 1fr}
+.fsCampaign>img{width:100%;height:100%;object-fit:cover}
+.fsCampaign>div{padding:21px}
+.fsOffer .primary{display:flex;margin-top:13px;min-height:42px;padding:10px 18px;font-size:15px}
+.fsOff{font-weight:700;color:#a52e17;background:#ffe4d6;padding:4px 9px;border-radius:7px;font-size:14px;display:inline-block;white-space:nowrap}
+.fsSpecial{color:#fff6e1;background:radial-gradient(ellipse at right top,#29624a,transparent 76%),#073c32;border:0;padding:21px}
+.fsSpecial .fsTop,.fsSpecial .fsTimer b{color:#ffe1a7}
+.fsSpecial .fsTimer{margin-bottom:15px}
+.fsSpecial .fsLine{border-top:1px solid #ffe4b73d;padding:12px 0;gap:16px}
+.fsLineInfo{flex:1;text-align:left;min-width:0;color:inherit;padding:0;gap:16px}
+.fsLineInfo strong{font-size:16px;font-weight:700}
+.fsLineInfo img{width:77px;border-radius:11px;aspect-ratio:1;object-fit:cover}
+.fsLineInfo small{margin:2px 0}
+.fsLine .fsPrice b{color:#ffe1a7}
+.fsLine .fsOff{background:#ffdf9c;color:#382613}
+.fsLine .fsBuy{background:#fff6e1;color:#173328}
+.fsLink{margin-top:8px}
+.fsTerms{font-size:14px;line-height:1.5}
+@media(max-width:990px){.fsRack{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ .fsHeading h2{font-size:36px;gap:4px}
+ .fsHeading{flex-wrap:wrap}
+ .fsInner{padding:27px 14px 32px}
+ .fsAll{font-size:14px;padding:8px 11px}
+ .fsSub{margin:13px 0}
+ .fsSub h3{font-size:17px}
+ .fsRack{gap:10px}
+ .fsInfo{padding:12px 10px 15px;gap:5px}
+ .fsInfo strong{font:700 16px/1.25 DM,SI,TA,sans-serif}
+ .fsInfo .fsPrice,.fsInfo .fsSaved{margin-right:0}
+ .fsInfo .fsSaved{font-size:13px}
+ .fsInfo .fsPrice{display:grid}
+ .fsInfo .fsPrice b{font-size:16px}
+ .fsCard .fsBuy{top:8px;right:7px;width:35px;height:35px;background:#fff9ed;color:#173b32}
+ .fsBuy svg{width:18px;height:18px}
+ body .fsBadge{font-size:12px;left:6px;top:8px;padding:6px 8px}
+ .product .fsBadge{top:7px}
+ .fsBadge .fsBolt{display:none}
+ #panel.fsBoard .dbody{padding:12px}
+ .fsCampaign{grid-template-columns:1fr}
+ .fsCampaign>img{height:115px}
+ .fsCampaign>div,.fsSpecial{padding:16px}
+ .fsLineInfo img{width:54px}
+ .fsSpecial .fsLine,.fsLineInfo{gap:9px}
+ .fsSpecial .fsLine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .fsLineInfo{grid-row:span 2}
+ .fsLineInfo strong{font-size:15px}
+ .fsLine .fsPrice b{font-size:15px}
+ .fsLine .fsBuy,.fsLine .fsOff{justify-self:end}
+ .fsLine .fsBuy{width:35px;height:35px}
+ .fsLine .fsOff{font-size:13px;padding:4px 6px}
+}
+@media(prefers-reduced-motion:reduce){.fsView:hover img{transform:none}}
+.fsInfo,.fsInfo>*{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.fsSubtotal{display:flex;justify-content:space-between;gap:12px;margin:14px 0 6px;font-size:15px}
+.fsSummary>strong{font-size:14px}
+.fsBoard .fsTerms{margin:15px 0}
+.fsLineInfo>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ html:not([lang=en]) .fsInfo strong{font-size:15px}
+ .fsCard .fsPrice b{font-size:15px}
+ body .fsCard .fsBadge{max-width:calc(100% - 50px);overflow-wrap:anywhere}
+}

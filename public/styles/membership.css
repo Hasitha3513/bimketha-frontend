@@ -1,0 +1,31 @@
+/* Guest prompts follow the storefront palette in both modes. */
+#memberGate{width:min(440px,92vw);border:1px solid var(--line);color:var(--ink);background:var(--sheet);border-radius:24px;max-height:91dvh}
+#memberGate::backdrop{background:rgb(3 19 15 / .67);backdrop-filter:blur(6px)}
+.mScape{background-position:50% 49%;background-size:cover;height:clamp(104px,21svh,168px);display:flex;align-items:end;position:relative;padding:20px 26px;color:#fff}
+.mScape>div{display:flex;gap:10px;align-items:center;font:700 .88rem/1.35 DM,SI,TA,sans-serif;letter-spacing:.12em;text-shadow:0 1px 6px #001e1a}
+.mScape .mLock{width:24px;height:24px;stroke:#ffe2a9}
+.mClose{position:absolute;right:14px;top:14px;color:#fff;background:#082c24c7;border:1px solid #ffffff80;border-radius:50%;display:grid;place-items:center;width:40px;height:40px}
+.mClose svg{width:20px;height:20px}
+.mBody{padding:25px 28px 16px;display:grid;gap:13px;text-align:center;justify-items:center}
+#memberGate .mBody h2{font:400 clamp(1.75rem,4.2vw,2.3rem)/1.19 var(--type);letter-spacing:-.02em;margin:0}
+#memberGate .mBody p{font-size:1rem;line-height:1.55;margin:0;color:var(--ink)}
+.mBody small{font-size:.875rem;line-height:1.48;color:var(--caption);max-width:33ch}
+#memberGate .mEnter{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--button);color:var(--onbutton);margin-top:6px;text-decoration:none;font-size:1rem}
+#memberGate .mEnter:disabled{cursor:progress;opacity:.8}
+.mLater{padding:9px 10px;min-height:44px;font-size:.94rem;font-weight:bold;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent)}
+.mError{font-size:.93rem;color:var(--ink);background:var(--soft);padding:10px;border-radius:12px;border:1px solid var(--line)}
+#memberGate :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.mBadge{display:inline-flex;align-items:center;justify-content:center;flex:none}
+body .mBadge .mLock{width:16px;height:16px;stroke:currentColor;margin:0}
+.ccTile{position:relative}
+.ccTile .mBadge,.ccCover .mBadge{position:absolute;top:10px;right:10px;background:var(--high);color:var(--ink);border-radius:50%;width:27px;height:27px}
+.ccTile:has(.mBadge){padding-right:38px}
+.ccCover .mBadge{top:17px;right:17px;color:#ffedc9;background:#082a21cc;width:36px;height:36px;border:1px solid #fff6}
+.ccDock .mBadge,.storeMember .mBadge,.storeMember .guestOnly{display:none}
+.storeMember .ccTile:has(.mBadge){padding-right:15px}
+.storeMember #header .acc{position:relative}
+.storeMember #header .acc::after{content:"";position:absolute;width:8px;height:8px;background:#78ca8f;border:1px solid #0a3224;border-radius:50%;top:12%;right:10%}
+.mJoin{display:flex;flex-direction:column;gap:16px;align-items:flex-start;justify-content:center;align-self:start}
+.mJoin .primary{display:flex;gap:8px;align-items:center}
+.mSignOut{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px;min-height:40px;white-space:normal}
+@media(max-width:560px){.mBody{padding:22px 20px 12px;gap:11px}.ccTile:has(.mBadge){padding:12px}.ccTile .mBadge{height:22px;width:22px;right:9px}.mScape{padding:16px 20px}}

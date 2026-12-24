@@ -1,0 +1,76 @@
+/* The seasonal layer sits behind the products, headline and shopping controls. */
+.bkWeather{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;container-type:size;isolation:isolate;opacity:clamp(0,calc(1 - var(--travel,0)*2.2),1)}
+.bkWeather svg{display:block;width:100%;height:auto;stroke:none;fill:none;overflow:visible}
+body[data-season]:not([data-season=classic]) #hero{--siteGold:var(--festival);--gold:var(--festival)}
+body[data-season]:not([data-season=classic]) #hero :is(.rstars,.rdawn,#dust,.starlight,.dashes){display:none}
+[data-season=midnight] #landing .landscape{filter:brightness(.63) saturate(.81) hue-rotate(38deg)}
+[data-season=rain] #landing .landscape{filter:brightness(.82) saturate(.83) hue-rotate(12deg)}
+.bkWeather i{position:absolute;left:var(--x);top:-40px;display:block;opacity:var(--alpha);width:clamp(8px,1.2cqw,17px);animation:bkFall calc(var(--duration)/var(--speed)) calc(var(--delay)/var(--speed)) linear infinite}
+.bkWeather i svg{animation:bkTurn calc(var(--duration)*.65/var(--speed)) var(--delay) ease-in-out infinite alternate}
+.bkWeather i:nth-child(3n){filter:blur(.75px)}
+.bkWeather[data-scene=festive] i{filter:drop-shadow(0 1px 3px #cbf8ff44)}
+@keyframes bkFall{
+ 0%{transform:translate3d(0,0,0) scale(var(--scale))}
+ 25%{transform:translate3d(calc(20px * var(--drift)),calc(25cqh + 20px),0) scale(var(--scale))}
+ 50%{transform:translate3d(calc(-9px * var(--drift)),calc(50cqh + 40px),0) scale(var(--scale))}
+ 75%{transform:translate3d(calc(24px * var(--drift)),calc(75cqh + 60px),0) scale(var(--scale))}
+ 100%{transform:translate3d(0,calc(100cqh + 80px),0) scale(var(--scale))}
+}
+@keyframes bkTurn{from{transform:rotate(-70deg) rotateY(15deg)}to{transform:rotate(205deg) rotateY(64deg)}}
+.bkWeather[data-scene=rose] i,.bkWeather[data-scene=newyear] i{width:clamp(16px,2.1cqw,32px);filter:drop-shadow(1px 3px 2px #48181332)}
+.bkWeather[data-scene=rain] i{width:1.2px;height:clamp(18px,5cqh,40px);background:linear-gradient(transparent,#d4edfb9e);animation-name:bkRain}
+@keyframes bkRain{from{transform:translate3d(5cqw,0,0) rotate(9deg) scale(var(--scale))}to{transform:translate3d(-6cqw,calc(100cqh + 90px),0) rotate(9deg) scale(var(--scale))}}
+.bkWeather[data-scene=midnight] i{top:var(--y);filter:drop-shadow(0 0 5px #fffada);animation-name:bkTwinkle;animation-direction:alternate}
+.bkWeather[data-scene=midnight] i svg{animation:none}
+@keyframes bkTwinkle{0%,23%{opacity:.16;transform:scale(.4)}88%,100%{opacity:var(--alpha);transform:scale(var(--scale))}}
+.bkHang{display:flex;flex-direction:column;align-items:center;position:absolute;left:var(--pin);top:-2px;width:var(--size);transform-origin:50% top;animation:bkSway calc(var(--swing)/var(--speed)) var(--phase) ease-in-out infinite alternate}
+.bkHang span{display:block;width:1px;height:var(--drop);background:linear-gradient(#e5af5000 0%,#e5bd7699 28%,#ffdfa2 95%)}
+.bkHang svg{filter:drop-shadow(0 6px 6px #071f2259)}
+.bkH0{--pin:5%;--size:clamp(48px,5.3cqw,90px);--drop:22cqh;--swing:3.6s;--phase:-1s}
+.bkH1{--pin:10.7%;--size:clamp(30px,3.45cqw,61px);--drop:16cqh;--swing:2.9s;--phase:-3.6s}
+.bkH2{--pin:90.5%;--size:clamp(36px,4.4cqw,77px);--drop:18cqh;--swing:3.1s;--phase:-2.3s}
+.bkH3{--pin:85.2%;--size:clamp(35px,3.7cqw,66px);--drop:27cqh;--swing:3.8s;--phase:-6.3s}
+@keyframes bkSway{from{transform:rotate(calc(-1 * var(--sway,2.4deg)))}to{transform:rotate(var(--sway,2.4deg))}}
+.bkWeather[data-scene=lantern] .bkHang svg{filter:drop-shadow(0 0 12px #ffbd5799)}
+.bkFringe{transform-box:fill-box;transform-origin:top;animation:bkFringe calc(2.5s/var(--speed)) ease-in-out infinite alternate}
+@keyframes bkFringe{from{transform:skewX(-4deg)}to{transform:skewX(6deg)}}
+.bkGlow{animation:bkGlow calc(2.2s/var(--speed)) var(--phase,0s) ease-in-out infinite alternate}
+@keyframes bkGlow{from{opacity:.74}to{opacity:1}}
+.bkLamps{position:absolute;display:flex;justify-content:space-between;inset:42% 4.5% auto}
+.bkLamps svg{width:clamp(72px,11cqw,183px);filter:drop-shadow(0 2px 14px #ff963930)}
+.bkFlame{transform-origin:78px 79px;animation:bkFlame calc(1.7s/var(--speed)) infinite alternate ease-in-out}
+.bkLamps svg:last-child .bkFlame{animation-delay:-.65s}
+@keyframes bkFlame{0%,100%{transform:scaleY(1) rotate(-3deg)}35%{transform:scaleY(.94) rotate(4deg)}60%{transform:scaleY(1.04) rotate(-4deg)}82%{transform:scaleY(.96) rotate(2deg)}}
+.bkSun{position:absolute;top:18%;left:4.6%;width:clamp(72px,9cqw,164px);filter:drop-shadow(0 0 22px #ffb72f80)}
+.bkRays{transform-origin:72px 72px;animation:bkSun calc(52s/var(--speed)) linear infinite}
+@keyframes bkSun{to{transform:rotate(1turn)}}
+@container (max-width:840px){
+ .bkH1,.bkH3{display:none}
+ .bkH0{--pin:2.5%;--drop:16cqh;--size:6cqw}
+ .bkH2{--pin:91%;--drop:22cqh;--size:6cqw}
+ .bkLamps{inset:42% 2% auto}
+ .bkLamps svg{width:11cqw}
+ .bkSun{top:36%;left:2%;width:10cqw}
+ .bkWeather i:nth-child(2n){display:none}
+}
+@container (max-width:540px){
+ .bkHang{--sway:1.1deg}
+ .bkH0{--pin:4.2%;--drop:37cqh;--size:9cqw}
+ .bkH2{--pin:87.3%;--drop:39cqh;--size:8.5cqw}
+ .bkLamps{inset:46% 1% auto}
+ .bkLamps svg{width:15cqw}
+ .bkSun{top:40%;width:13cqw}
+ .bkWeather i{width:10px}
+ .bkWeather[data-scene=rose] i,.bkWeather[data-scene=newyear] i{width:16px}
+}
+.seasonView{min-height:165px;position:relative;isolation:isolate;overflow:hidden;border-radius:18px;background:linear-gradient(#08211eb5,#0519108f),url(/media/valley.webp) center/cover;color:white;display:grid;place-content:center;gap:7px;text-align:center;padding:24px 17%}
+.seasonView b,.seasonView span{position:relative;z-index:2;overflow-wrap:anywhere}
+.seasonView b{font:600 2rem/1.1 var(--type)}
+html:not([lang=en]) .seasonView b{font:700 1.25rem/1.45 DM,SI,TA,sans-serif}
+.seasonView span{font-size:.92rem}
+.seasonView .bkHang span{height:22cqh}
+.seasonView .bkWeather i{animation-duration:calc(var(--duration)*.55/var(--speed))}
+.seasonToggle{display:flex;justify-content:space-between;gap:12px;min-height:46px;align-items:center;text-align:left;font-weight:700}
+.seasonToggle[aria-checked=true] .cuSwitch{background:#247456}
+.seasonToggle[aria-checked=true] .cuSwitch:before{transform:translateX(18px)}
+@media(prefers-reduced-motion:reduce){.bkWeather{display:none}}

@@ -1,0 +1,19 @@
+
+.storefront #builder{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}
+.storefront #builder button{display:flex;align-items:center;text-align:left;gap:10px;padding:9px;border:1px solid var(--line);border-radius:14px}
+.storefront #builder button:not(:disabled):hover{border-color:var(--ink)}
+.storefront #builder small{display:block;font-size:14px}
+.storefront #builder i{margin-left:auto;min-width:22px;width:22px;height:22px;border-radius:50%;border:1px solid #aab5ab;display:grid;place-items:center}
+.storefront #builder img{height:56px;width:56px;border-radius:8px}
+.storefront #builder [aria-pressed=true]{background:#e1eed3;border-color:var(--ink)}
+.storefront #builder [aria-pressed=true] i{background:var(--ink);color:white}
+.storefront #builder i svg{width:16px}
+.storefront #builder [aria-pressed=false] i svg{visibility:hidden}
+.storefront .pickBox :disabled{opacity:.55;cursor:default}
+.storefront .pickBox .tray{position:sticky;bottom:0;z-index:1;background:var(--paper);padding:16px 0;border-top:1px solid var(--line);margin-top:16px}
+.storefront .pickBox .dbody{padding-bottom:0}
+.storefront .pickBox .dhead{z-index:3}
+@media (max-width:740px){
+.storefront #builder{grid-template-columns:1fr}}
+@media (max-width:740px){
+.storefront .pickBox .tray .primary{padding:9px 14px;font-size:14px}}
