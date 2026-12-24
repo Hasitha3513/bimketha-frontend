@@ -1,6 +1,6 @@
 # BIM KETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/frontend-release`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/frontend-typed-release`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
@@ -13,7 +13,7 @@ npm run build
 npm run dev
 ```
 
-Open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. The two HTML entry points and the files under `dist/runtime/` must be served together from the same origin at the domain root.
+Open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. Serve the entire build at the domain root on one origin. The shop, admin and offline catalog use `index.html`, `admin.html` and `offline.html` respectively.
 
 On Ubuntu, `bash scripts/sync-local.sh` targets the BIMKETHA frontend directory in Documents. Pass another directory as the first argument to override it. The script clones into an empty directory or fast-forwards a clean checkout with a matching origin. It leaves other branches in place. It stops on uncommitted files, unexpected origins, diverged integration commits or an active Git operation. It runs a clean npm dependency install, tests and a build. It does not push or deploy.
 
@@ -34,7 +34,15 @@ Start with `src/main.tsx` for route selection. Each feature owns its components,
 | `automation`, `analytics`, `trade` | Reviewed rules, local forecasting, quote approval, posters, driver assignments and collection records |
 | `warehouse`, `people`, `governance`, `engagement` | Procurement, quality control, attendance, payroll review, audit, learning and customer support |
 
-`src/shared/` contains the browser storage primitives, IndexedDB media adapter and runtime bridge. The existing storefront animations and editor retain JavaScript handlers alongside the React components. `scripts/features.mjs` expands their local feature references into three classic scripts during development and build. Maintain the files under `src/features/`. Generated `public/runtime/` files stay outside Git. Put new React components and typed logic in the relevant feature and import them normally. A new classic script needs exactly one entry or include. The assembly test checks coverage.
+React renders the main customer and admin views, the website inspector, and the offline catalog. Vite bundles the application from strict TypeScript and TSX modules. Some shop and editor features use typed markup builders and direct DOM updates for animations and controls. The storefront uses scoped event listeners for the remaining template actions. `src/shared/` owns storage, media, template conversion and the runtime bridge. The classic script loader has been removed. The Node scripts for fixtures and offline packaging stay outside the application source.
+
+Edit the service worker in `src/features/mobile/bk-sw.ts`. TypeScript generates `public/bk-sw.js` before development and production builds. The Vite configuration copies the public media, manifest, QR license and generated worker. Older generated scripts under `public/runtime/` are excluded from distributions. Add any new top-level public asset to the copy list.
+
+### Admin workspace coverage
+
+The [workspace index](docs/WORKSPACE-RULES.md) links all 310 entries to their rules. It lists decision inputs, evidence and which entries can use local data or apply a transaction. The 11 policy files live under `src/features/records/policies/`. Policies provide a result or hold reason as fields change. The same checks run when saving and advancing a record. Linked values are checked for changes at review and posting. Operators can assign one follow-up per revision.
+
+Use `UX-13-005` to try a hold. Enter a reference, an amount of 50, an invoice total of 100 and receipts of 60. Save and reopen the record. Changing the amount to 60 gives an open receivable of 40 and enables review. For a payment allocation, select a local approved invoice with an available balance first. Use a second demo operator for approval.
 
 ## Exercise the workflows
 
@@ -56,11 +64,11 @@ Use fictional information only. The browser stores profiles, orders, campaigns a
 
 Google, Facebook, email verification, password recovery and two-factor prompts are simulations. The demo code is 246810. Device records and sign-in history are local simulations. Account closure disables the demo profile and retains its history. The admin page has no server-side access control. Do not use real credentials or put this build in front of real customers.
 
-The assistant uses local rules. Refills are prepared on a visit, with no background charge. Payments, shipping and batch provenance are demonstrations. The workspace directory includes 310 definitions with shared forms, review steps, status changes, search, planning tools and CSV export. Those entries do not implement all the business rules of a production ERP. This repository has no backend, production identity provider, central database or deployment configuration.
+The assistant uses local rules. Refills are prepared on a visit, with no background charge. Payments, shipping and batch provenance are demonstrations. The workspace rules use demonstration values pending business review. All 310 modules share register components. Of these, 36 offer source lookups and 20 support an explicit action in another local tool. Other decisions are recorded for follow-up. A completion record alone never moves funds or stock. This repository has no backend, production identity provider, central database or deployment configuration.
 
 ## Checks
 
-`npm test` runs Node tests and React tests using jsdom covering the feature manifest, bundled assets, QR generation, account flows, localized views, stock reservations, sales, packaging, gifts, moderation, refills, seasonal boundaries, recipe validation and release conflicts. `npm run build` performs strict TypeScript checking and produces both HTML pages. The JavaScript interactions also need browser smoke tests after changes to the storefront or editor.
+`npm test` runs Node tests and React tests using jsdom covering the TypeScript source layout, all 310 workspace decisions, direct posting actions, bundled assets, QR generation, account flows, localized views, stock reservations, sales, packaging, gifts, moderation, refills, seasonal boundaries, recipe validation and release conflicts. `npm run build` performs strict TypeScript checking and produces all three HTML pages with their offline assets.
 
 After the production build, install the browser engines once using `npx playwright install --with-deps chromium firefox webkit` on a supported test machine. Then run `npm run e2e` to start a temporary preview server on port 4281 and test the three configured layouts. Tests create their own fictional data. For reduced disk usage, `npm run e2e -- --trace=off` skips debug traces.
 

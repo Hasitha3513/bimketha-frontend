@@ -1,6 +1,6 @@
 # BIM KETHA frontend acceptance
 
-Use `feature/frontend-release` for the current frontend. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/frontend-typed-release` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -35,6 +35,18 @@ Each branch includes its predecessors. The release branch contains all changes w
 | react-shopping | Test multilingual search, quantities, removal, recipe filtering, shopping and the pantry checklist. Check shared TypeScript pricing, seasonal and recipe policies. |
 | receipt-transfer | Export pending offline cash and import into a second local profile. Duplicate, mismatched and expired stock must fail as a group. |
 | frontend-release | Verify order status changes in Delivery routes. Check all website editor sections and customer dialog entry points. |
+| typed-store-core | Check typed catalog data, calendar boundaries, promotions, QR codes and local publishing. |
+| react-studio | Navigate all 14 editor sections, change a field, inspect the preview and open a saved revision. |
+| react-customer | Exercise the typed customer modules, React dialogs and refill quantity controls. |
+| typed-offline | Build the typed worker and install the local POS and customer catalog files. |
+| workspace-rules | Inspect decision inputs, correct a hold and advance a record with evidence. |
+| workspace-actions | Link an open purchase, receive the goods and inspect the lot. Check duplicate action protection and task assignment. |
+| customer-offline-navigation | Disconnect after saving the catalog and search inside the shop. |
+| react-shop-events | Open preferences, add a product through the assistant and create a gift for a saved recipient. |
+| react-storefront-views | Change language, check navigation and catalog, and open a dialog from the footer. |
+| workspace-posting-checks | Check mismatched amounts, gram precision, stale balances, ticket replies and the 20 local actions. |
+| static-build-cleanup | Verify a previous checkout with generated storefront scripts produces a clean distribution. |
+| frontend-typed-release | Use the integration branch for the complete changes and Ubuntu update script. |
 
 ## Offline handover
 
@@ -48,7 +60,11 @@ Use the production preview on localhost or HTTPS. Install the current release be
 
 ## Coverage
 
-Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. Workspace checks open each definition, its form and the assignment control, inspect the tool link, and measure page width. Domain tests cover state transitions, role separation and final evidence. Workspaces use shared forms for many cases. Recording a sign-off does not move money, inventory or external records. Use the linked transactional page first.
+Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. The suite runs 21 scenarios in each of the three configurations. Each workspace test visits all 310 definitions, opens each form, checks the inputs, action link and layout. Separate tests perform selected journeys, including the supplier action and correction of a held receivable.
+
+The customer offline test saves a catalog, disconnects and searches through the shop navigation in all three browser engines. It also tests a disconnected reload of the standalone catalog in Chromium and Firefox. Direct disconnected reload in WebKit remains unverified. Use the in-shop offline link in that browser.
+
+The Node suite has 92 tests, including loops for all 310 rules, negative inputs, transitions, stale data and local posting checks. These checks cover frontend behavior with fictional data. Real tax rules, pricing authority, limits and approval policies still require business review.
 
 ## Reproducible checks
 
@@ -70,6 +86,6 @@ Head office demo payroll uses days marked present, a daily rate and manual adjus
 
 - This build is frontend-only. Identities, social sign-in, OTP, recovery, device sessions, approvals and verification use browser data. The admin URL is open to anyone who can reach it. Use sample values only.
 - Payments, transfers, courier updates, rewards, messaging, tracking and refills require local actions. Rules evaluate while administration is open. Real payments, outbound messages and external scheduling require services. The assistant uses local rules and the forecasting tools compare statistical models on local sales data.
-- The 310 entries use shared workflow components. A domain label and completion record do not establish that every screen implements a separate ERP process. Finance is a local demonstration with manual review and statement matching by exact reference and amount. It does not implement statutory accounting or bank integrations.
-- The React and TypeScript features share a bridge with existing JavaScript for the storefront, campaigns and visual editor. The runtime allows local service overrides. Other feature logic still reads the browser store directly. Some validation messages and user-authored content may appear in English.
+- All 310 entries have typed rules and shared workflow components. Local lookups are available for 36 IDs and explicit operational actions for 20. Some IDs support both. The remaining screens record outcomes, evidence and tasks. Completing the register alone leaves inventory and accounts unchanged. Finance is a local demonstration with manual review and statement matching by exact reference and amount. It does not implement statutory accounting or bank integrations.
+- The app uses React and strict TypeScript. Some storefront and editor controls use typed HTML templates, browser APIs and DOM updates. Local storage is still read directly by several features. Some validation messages and user-authored content may appear in English.
 - Full accessibility conformance, physical devices, native Safari, every browser and operating system combination, every business combination and real multi-user concurrency have not been certified. No backend, deployment or default-branch merge is part of this iteration.
