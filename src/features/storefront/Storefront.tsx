@@ -1,3 +1,12 @@
+import { Shelf, Recipe, type ShelfProps, type RecipeProps } from '../recipes/Kitchen'
+import {
+  Search,
+  ProductDetail,
+  Bag,
+  type BagView,
+  type DetailView,
+  type SearchView,
+} from '../catalog/Shopping'
 import { useEffect, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -40,6 +49,23 @@ function renderAccount(renderView: () => ReactNode) {
   obs.observe(document.getElementById('panel')!, { childList: true })
 }
 const views = {
+  shelf(props: ShelfProps) {
+    mount(document.getElementById('recipeView')!, <Shelf {...props} />)
+  },
+  recipe(props: RecipeProps) {
+    mount(document.getElementById('recipeView')!, <Recipe {...props} />)
+  },
+
+  search(props: SearchView) {
+    mount(document.getElementById('searchView')!, <Search {...props} />)
+  },
+  detail(props: DetailView) {
+    mount(document.getElementById('productView')!, <ProductDetail {...props} />)
+  },
+  bag(props: BagView) {
+    mount(document.getElementById('bagView')!, <Bag {...props} />)
+  },
+
   help(lang: number, contact: () => void) {
     renderAccount(() => <Help lang={lang} contact={contact} />)
   },

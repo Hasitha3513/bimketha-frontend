@@ -7,19 +7,24 @@ export default defineConfig({
     react(),
     {
       name: 'bimketha-features',
-      config() { prepare() },
+      config() {
+        prepare()
+      },
       handleHotUpdate(ctx) {
-        if (ctx.file.includes('/src/features/') && ctx.file.endsWith('.js')) {
+        if (
+          ctx.file.includes('/src/features/') &&
+          (ctx.file.endsWith('.js') || ctx.file.endsWith('.shared.ts'))
+        ) {
           prepare()
-          ctx.server.ws.send({type: 'full-reload'})
+          ctx.server.ws.send({ type: 'full-reload' })
           return []
         }
-      }
-    }
+      },
+    },
   ],
   server: {
     host: process.env.SITES_MANAGED_LINUX_CONTAINER === '1' ? '0.0.0.0' : 'localhost',
-    allowedHosts: ['terminal.local']
+    allowedHosts: ['terminal.local'],
   },
-  build: { rollupOptions: { input: { shop: 'index.html', admin: 'admin.html' } } }
+  build: { rollupOptions: { input: { shop: 'index.html', admin: 'admin.html' } } },
 })

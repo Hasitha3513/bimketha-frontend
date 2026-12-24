@@ -5,8 +5,12 @@ function add(i,n=1){
  }
  if(n>0)Club.metric('bag');bag[i]=(bag[i]||0)+n;if(bag[i]<=0)delete bag[i];set('bag',bag);$('count').textContent=count();if(!dlg.open&&n>0)toast(t('Added to bag','මල්ලට එක් කළා','பையில் சேர்க்கப்பட்டது')+' · '+count())}
 const bagDiscount=()=>{const d=discountFor(sum());return (d?.discount?itemSubtotal(sum()):'')+dealLine(d)}
-const total=()=>bagDiscount()+`<div class="row total"><b>${t('Total','මුළු මුදල','மொத்தம்')}</b><b>${money(sum()-(discountFor(sum())?.discount||0))}</b></div>`,check=()=>t('Checkout','ඇණවුම සකසන්න','கட்டணம் செலுத்த');
-function cart(){const pricing=discountFor(sum());show(N()[7],'<div class="fsCart"></div>'+(count()?Object.entries(bag).map(([i,n])=>`<div class="cartrow">${mini(i,pricing?.better)}<div class="row">${qty(n,'add('+i+',-1);cart()','add('+i+');cart()')}<b>${money((pricing?.key==='flash'?Flash.unit(i):P[i].price)*n)}</b>${b(icon('close'),'add('+i+',-'+n+');cart()','',t('Remove','ඉවත් කරන්න','நீக்கு'))}</div></div>`).join('')+total()+Club.progress(sum())+b(check(),'checkout()','primary wide'):empty())+giftCartEntry()+'<div class="ccRow">'+Club.link('play')+Club.link('plans')+'</div>'+b(t('Continue shopping','තවත් මිලදී ගන්න','தொடர்ந்து வாங்குங்கள்'),'shop()','filter wide'))}
+const check=()=>t('Checkout','ඇණවුම සකසන්න','கட்டணம் செலுத்த');
+function cart(){
+ show(N()[7],'<div class="fsCart"></div><div id="bagView"></div>'+giftCartEntry()+'<div class="ccRow">'+Club.link('play')+Club.link('plans')+'</div>'+b(t('Continue shopping','තවත් මිලදී ගන්න','தொடர்ந்து வாங்குங்கள்'),'shop()','filter wide'))
+ window.BimViews.bag({...shopView(),bag:{...bag},deal:discountFor(sum()),subtotal:sum(),adjust:(sku,n)=>{add(sku,n);cart()},checkout,buyLabel:check()})
+ if($('deliveryGoal'))$('deliveryGoal').innerHTML=Club.progress(sum())
+}
 const stages=()=>[t('Payment under review','ගෙවීම පරීක්ෂා කරමින්','கட்டணம் ஆய்வில்'),t('Confirmed','තහවුරු කළා','உறுதி செய்யப்பட்டது'),t('Dispatched','පිටත් කළා','அனுப்பப்பட்டது'),t('Delivered','ලබා දුන්නා','வழங்கப்பட்டது'),t('Payment rejected','ගෙවීම ප්‍රතික්ෂේප විය','கட்டணம் நிராகரிக்கப்பட்டது')];
 function pricesUpdated(){alert(t('The offer changed. Please review the updated total.','දීමනාව වෙනස් වී ඇත. නව එකතුව බලන්න.','சலுகை மாறிவிட்டது. புதிய மொத்தத்தைச் சரிபார்க்கவும்.'))}
 function checkout(){

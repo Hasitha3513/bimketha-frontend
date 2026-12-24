@@ -125,7 +125,7 @@ const Flash=(()=>{
     if(dlg.classList.contains('fsBoard'))board(deck.map(c=>current.find(x=>x.id===c.id)).filter(Boolean),auto,true)
     else if(dlg.classList.contains('dealBox')&&!isPreview&&!activeCampaign(currentPromo))shut()
     else if(dlg.querySelector('.fsCart'))cart()
-    else if(dlg.querySelector('.detail[data-item]')){const n=units,i=+dlg.querySelector('.detail').dataset.item;detail(i);quantity(i,n-1)}
+    else if(dlg.querySelector('.detail[data-item]')){const n=units,i=+dlg.querySelector('.detail').dataset.item;detail(i,n)}
     else if(dlg.querySelector('#q'))results($('q').value)
     else if(dlg.classList.contains('gstep0'))giftStep(0)
     else if($('pay')||dlg.classList.contains('gstep2'))toast(t('Offers changed. Review the total before ordering.','දීමනා වෙනස් වී ඇත. මුළු මුදල පරීක්ෂා කරන්න.','சலுகைகள் மாறியுள்ளன. மொத்தத்தைச் சரிபார்க்கவும்.'))
