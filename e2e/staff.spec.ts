@@ -69,3 +69,14 @@ test('eight workspace calculators use their own business rules and clear prior i
     await expect(panel.locator('output')).toContainText('Check')
   }
 })
+
+test('long linked liability options fit a narrow review screen',async({page})=>{
+  await page.setViewportSize({width:320,height:640})
+  await page.goto('/admin.html#records?module=UX-13-021')
+  await page.getByRole('button',{name:'Add entry',exact:true}).click()
+  const source=page.getByLabel('Use local data')
+  await source.selectOption({index:1})
+  await expect(source).toBeVisible()
+  await expect(page.getByText('Linked values must still match the source when reviewed.')).toBeVisible()
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1)
+})

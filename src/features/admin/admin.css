@@ -99,3 +99,4 @@
 .admin button.primary,.admin main a.primary:not(.launch a){min-height:44px}
 .admin :is(button,input,select,a):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .admin details summary{cursor:pointer;overflow-wrap:anywhere}
+.admin .records .tools label{min-width:0;max-width:100%;overflow:auto;padding:4px}

@@ -289,6 +289,7 @@ function Register({ s }: { s: Screen }) {
               ))}
             </select>
           </label>
+          {source && s.id === 'UX-13-021' && <small>Redeemed value includes reserved balances.</small>}
           {source && <small>Linked values must still match the source when reviewed.</small>}
         </div>
       )}

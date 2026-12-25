@@ -54,7 +54,7 @@ export function sources(s: Screen): Source[] {
         const b=balance(u.ref)
         return n+b.credit+b.cards.reduce((v,c)=>v+c.amount,0)
       },0)
-      return [{id:'members',label:'Member balances including reservations',values:{'Issued value':issued,'Redeemed value':issued-remaining}}]
+      return [{id:'members',label:'Card & credit balances',values:{'Issued value':issued,'Redeemed value':issued-remaining}}]
     }
     case 'UX-05-017':
     case 'UX-05-022':
