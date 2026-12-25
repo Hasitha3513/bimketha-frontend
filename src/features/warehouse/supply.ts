@@ -1,7 +1,9 @@
+import {specs,fit} from './planning.ts'
 import { ensure, integer, perform, read, save, today, uid } from '../../shared/storage.ts'
 import { record } from '../inventory/stock.ts'
 
 export type Purchase = {
+  spec?:string
   id: string
   supplier: string
   sku: number
@@ -50,6 +52,7 @@ export function buy(id: string, sku: number, grams: number, cost: number) {
     'Check supplier, product, weight and total cost.',
   )
   const po: Purchase = {
+    spec:specs().find(s=>s.sku===sku)?.id,
     id: uid('PO'),
     at: Date.now(),
     sku,
@@ -79,6 +82,7 @@ export function receive(id: string, lot: string, bin: string, expiry: string) {
     'Check open order, lot, bin and expiry.',
   )
   ensure(!list.some((x) => x.lot === lot) && !runs().some((x) => x.label === lot), 'Duplicate lot.')
+  fit(bin,p.grams)
   Object.assign(p, { lot, bin, expiry, status: 'Inspection' })
   perform('Goods received', id + ' · ' + lot, () => save('purchases', list))
 }
@@ -118,6 +122,7 @@ export function reserve(
     integer(size) && integer(count) && integer(waste, 0) && integer(rejects, 0),
     'Check pack size, quantity and loss.',
   )
+  if(p.spec)ensure(specs().find(s=>s.id===p.spec)?.grams===size,"Check purchase specification pack weight.")
   const units = count + rejects,
     grams = units * size + waste
   ensure(grams <= p.left && units <= pouches(), 'Insufficient bulk weight or packaging materials.')
