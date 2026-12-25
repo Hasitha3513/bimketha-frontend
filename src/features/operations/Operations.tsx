@@ -1,3 +1,4 @@
+import {Devices} from '../pos/Devices'
 import {Routes} from '../delivery/Routes'
 import {Corrections} from './Corrections'
 import {useState} from 'react'
@@ -40,7 +41,7 @@ export function Operations(){
     {hq&&<label>Review as <select value={operator()} onChange={e=>save('operator',e.target.value)}>{['Manager','Accounts','Reviewer'].map(s=><option key={s}>{s}</option>)}</select></label>}
     <Tabs items={{
       ...(finance?{Approvals:<Approvals/>}:{}),
-      ...(hq?{Fulfilment:<Routes/>}:{}),
+      ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>}:{}),
       ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>}:{}),
     }}/>
   </>

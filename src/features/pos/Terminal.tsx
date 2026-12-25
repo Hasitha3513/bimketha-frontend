@@ -1,3 +1,5 @@
+import {agentPreview,devices,attributionOn,terminalEnabled} from './devices'
+import {approved} from '../orders/fulfillment'
 import { ScanBasket } from './ScanBasket'
 import { PartialQuote } from './PartialQuote'
 import { staff, shiftAccess } from '../admin/assignments'
@@ -54,7 +56,7 @@ export function Terminal() {
           ))}
         </select>
         <select aria-label="Terminal" value={device} onChange={(e) => pick(e.target.value)}>
-          {['T1', 'T2', 'Mobile'].map((x) => (
+          {[...new Set(['T1','T2','Mobile',...devices().filter(d=>d.outlet===location).map(d=>d.device)])].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
@@ -66,6 +68,7 @@ export function Terminal() {
         <span className="tag">{shift ? shift.cashier + ' · ' + shift.id : 'Shift closed'}</span>
       </div>
       {notice}
+      {!terminalEnabled(location,device)&&<p role="alert">Suspended terminal · contact head office.</p>}
       {!actor && <Station outlet={location} device={device} />}
       {pendingSales()
         .filter((s) => s.outlet === location && shiftAccess(location,shifts().find(x=>x.id===s.shift)?.cashier||''))
@@ -80,7 +83,7 @@ export function Terminal() {
             </button>
           </section>
         ))}
-      {shift && !shiftAccess(location,shift.cashier) ? <p role="alert">Another cashier owns this shift.</p> : shift ? (
+      {!terminalEnabled(location,device)?null:shift && !shiftAccess(location,shift.cashier) ? <p role="alert">Another cashier owns this shift.</p> : shift ? (
         <Tabs
           key={shift.id}
           items={{
@@ -184,6 +187,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
     last = receipts(id).find((x) => Number(x.sale) > 0)
   const [original, replace] = useState('')
   const [reason, explain] = useState('')
+  const [agentCode,enterAgent]=useState('')
   const [customer, identify] = useState(''),
     [points, use] = useState(0),
     [cash, set] = useState(0),
@@ -196,6 +200,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
   const reversed = reversals()
   const gross = rows.reduce((sum, [k, n]) => sum + n * (items[+k]?.price || 0), 0),
     total = gross - points - discount
+  const proposed=agentPreview(agentCode,customer,total)
   const electronic = method === 'Cash' ? 0 : method === 'Split' ? other : total,
     received = ['Cash', 'Split'].includes(method) ? cash : 0
   function change(i: number, qty: number) {
@@ -315,6 +320,11 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               <p>Refund the original tender and charge the full replacement bill together.</p>
               <label>Exchange reason<input value={reason} onChange={e => explain(e.target.value)} /></label>
             </>}
+            {attributionOn()&&<div>
+              <label>Agent code or demo QR<input list="agents" value={agentCode} onChange={e=>enterAgent(e.target.value)}/></label>
+              <datalist id="agents">{customers().filter(c=>approved(c,0)).map(c=><option key={c.ref} value={c.ref}>{c.name}</option>)}</datalist>
+              {agentCode&&<><p role="status">{proposed?proposed.agent+' · '+money(proposed.estimate)+' estimate only · no payout':'Check agent or self-attribution'}</p><button onClick={()=>enterAgent('')}>Remove attribution</button></>}
+            </div>}
             {customer && (
               <label>
                 Redeem · {balance(customer).available} available
@@ -390,7 +400,8 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   )
                     return
                   run(() => {
-                    const tender = { customer, points, discount, method, cash: received, electronic }
+                    if(agentCode&&(!proposed||!confirm('Confirm demo attribution to '+proposed.agent+'?')))throw Error('Review agent attribution.')
+                    const tender = {agentCode, customer, points, discount, method, cash: received, electronic }
                     if (original) exchange(id, original, reason, tender)
                     else charge(id, tender)
                     replace('')
@@ -399,6 +410,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                     set(0)
                     split(0)
                     use(0)
+                    enterAgent('')
                     identify('')
                     reduce(0)
                   }, 'Sale recorded')
@@ -419,6 +431,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   {items[+i]?.name[0] || 'SKU ' + (+i + 1)} × {-n} · {money(-n * (last.prices?.[i] || 0))}
                 </p>
               ))}
+              {last.attribution&&<p>Agent {last.attribution.agent} · estimate only {money(last.attribution.estimate)}</p>}
               <p>Lots · {pickText(last.allocations) || 'Legacy receipt'}</p>
               {last.offline && <p>Offline cash</p>}
               {!!last.earned && <p>Earned · {last.earned} points</p>}
@@ -460,6 +473,7 @@ function ReceiptHistory({outlet}: {outlet: string}) {
       <BrandSeal size={52} />
       <h2>Demo receipt copy · {receipt.id}</h2>
       <p>{outlet} · {day} · {receipt.shift}</p>
+      {receipt.attribution&&<p>Agent {receipt.attribution.agent} · estimate only {money(receipt.attribution.estimate)}</p>}
       {receipt.reversed && <p>Reversal of {receipt.reversed}</p>}
       {reversed.has(receipt.id) && <strong>Reversed</strong>}
       {read('exchange.' + receipt.id, '') && <p>Replacement for {read('exchange.' + receipt.id, '')}</p>}

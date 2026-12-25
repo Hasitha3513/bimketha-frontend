@@ -126,3 +126,34 @@ test('INT-36 failed route is isolated until inspected and refunded',()=>{
   assert.equal(orders(activeUser())[0].claim.state,'Refunded')
   assert.throws(()=>routeAction(ref,'BK','Release','duplicate'))
 })
+import {toggleAttribution,configure} from '../src/features/pos/devices.ts'
+import {charge,refund} from '../src/features/pos/register.ts'
+import {balance} from '../src/features/orders/fulfillment.ts'
+const tender={cash:1200,electronic:0,discount:0,points:0,customer:'',method:'Cash'}
+test('INT-37 code and QR, self denial, disabled mode, refund estimate and suspended agent',()=>{
+  const ref=partner(0),s=open('HQ','T1','Lead',0)
+  save('basket.'+s,{0:2})
+  const t={...tender,agentCode:'https://example.test/?ref='+ref}
+  assert.throws(()=>charge(s,t))
+  toggleAttribution()
+  assert.throws(()=>charge(s,{...t,customer:ref}))
+  const sale=charge(s,t)
+  assert.equal(sale.attribution.estimate,60)
+  assert.equal(balance(ref).commission,0)
+  refund(s,sale.id,'reverse')
+  assert.equal(journal()[0].attribution.estimate,-60)
+  review(ref,0,'Suspended')
+  save('basket.'+s,{0:2})
+  assert.throws(()=>charge(s,{...t,agentCode:ref}))
+  assert.equal(units(),40)
+})
+test('INT-54 suspension blocks an existing shift and duplicate registration',()=>{
+  configure('HQ','T1',true)
+  assert.throws(()=>configure('HQ','T1',true))
+  const id=open('HQ','T1','Lead',0)
+  save('basket.'+id,{0:2})
+  configure('HQ','T1',false)
+  assert.throws(()=>charge(id,tender))
+  configure('HQ','T1',true)
+  assert.equal(charge(id,tender).sale,1200)
+})

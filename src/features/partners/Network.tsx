@@ -10,7 +10,7 @@ import {
   allOrders,
   settings,
 } from '../orders/fulfillment'
-import { availableUnits } from '../inventory/stock'
+import { availableUnits, journal } from '../inventory/stock'
 import {
   outlets,
   transfers,
@@ -190,6 +190,7 @@ export function Partner({
       {approved(u, 0) && (
         <>
           <h2>{t('Agent workspace')}</h2>
+          {journal().filter(m=>m.attribution?.agent===u.ref).map(m=><p key={m.id}>POS · {m.id} · {money(m.attribution!.estimate)} · {["Preview only","ආදර්ශය පමණි","முன்னோட்டம் மட்டும்"][lang]}</p>)}
           <p>{u.name} · {u.ref} · {t('Approved')}</p>
           <p>{t('Earned')} · {money(b.commission)} · {t('Commission rate')} · {settings().commission}%</p>
           <Metrics

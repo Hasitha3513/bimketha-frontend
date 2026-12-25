@@ -12,6 +12,7 @@ export interface Movement {
   outlet?: string
   shift?: string
   customer?: string
+  attribution?: {agent:string;estimate:number}
   method?: string
   electronic?: number
   discount?: number

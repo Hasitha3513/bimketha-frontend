@@ -1,3 +1,4 @@
+import {agentPreview,terminalEnabled} from './devices.ts'
 import { shiftAccess, staff } from '../admin/assignments.ts'
 import { customers, inactive } from '../account/profiles.ts'
 import { allocate } from '../inventory/lots.ts'
@@ -29,7 +30,7 @@ export const basket = (id: string) => read<Bill>('basket.' + id, {})
 export const held = (id: string) => read<Bill[]>('held.' + id, [])
 export function open(outlet: string, device: string, cashier: string, opening: number) {
   ensure(
-    shiftAccess(outlet,cashier.trim()) && !activeShift(outlet, device.trim()) && device.trim() && cashier.trim() && integer(opening, 0),
+    terminalEnabled(outlet,device.trim()) && shiftAccess(outlet,cashier.trim()) && !activeShift(outlet, device.trim()) && device.trim() && cashier.trim() && integer(opening, 0),
     'Check terminal, cashier and opening cash.',
   )
   ensure(
@@ -44,7 +45,7 @@ function current(id: string) {
   const list = shifts(),
     shift = list.find((x) => x.id === id && !x.end)
   ensure(
-    shift && shiftAccess(shift.outlet,shift.cashier) && (shift.outlet === 'HQ' || outlets().some((x) => x.active && !inactive(x.owner) && x.id === shift.outlet && x.staff.includes(shift.cashier))),
+    shift && terminalEnabled(shift.outlet,shift.device) && shiftAccess(shift.outlet,shift.cashier) && (shift.outlet === 'HQ' || outlets().some((x) => x.active && !inactive(x.owner) && x.id === shift.outlet && x.staff.includes(shift.cashier))),
     'No active shift.',
   )
   return { list, shift }
@@ -80,6 +81,7 @@ export function close(id: string, counted: number) {
   perform('Close shift', id, () => save('shifts', list), shift.cashier)
 }
 export type Tender = {
+  agentCode?:string
   customer: string
   points: number
   discount: number
@@ -144,6 +146,9 @@ export function charge(id: string, t: Tender) {
           t.method === 'Cash' && !t.points && !t.discount && due <= 25000 && pendingSales().length < 10,
           'Offline mode accepts only cash up to Rs. 25,000, without points or discounts. Reconcile every 10 sales.',
         )
+      const {agentCode,customer,points,discount,method,cash,electronic}=t
+      const attribution=agentPreview(agentCode||'',t.customer,due)
+      ensure(!agentCode||attribution,'Remove or confirm an approved independent agent.')
       const sale = record(c.products.length, {
         offline,
         earned: t.customer && !offline ? Math.floor(due / settings().perPoint) : 0,
@@ -153,7 +158,8 @@ export function charge(id: string, t: Tender) {
         shift: id,
         prices,
         units,
-        ...t,
+        customer,points,discount,method,cash,electronic,
+        attribution,
         paid: t.cash + t.electronic,
         sale: due,
       })
@@ -186,6 +192,7 @@ export function refund(id: string, receipt: string, reason: string) {
       units,
       note: reason,
       reversed: receipt,
+      attribution:sale.attribution&&{agent:sale.attribution.agent,estimate:-sale.attribution.estimate},
       customer: sale.customer,
       allocations: sale.allocations,
       sale: -sale.sale!,
