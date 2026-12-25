@@ -30,7 +30,7 @@ function partners() {
     `<div class="stack">${roles()
       .map(
         (role, i) =>
-          `<details><summary>${role}</summary><p>${[t('Share products and earn commission on eligible sales.', 'නිෂ්පාදන හඳුන්වාදී සුදුසුකම් ලත් අලෙවි සඳහා කොමිස් ලබන්න.', 'பொருட்களை அறிமுகப்படுத்தி தகுதியான விற்பனைக்கு கமிஷன் பெறுங்கள்.'), t('Apply to operate an approved BIM KETHA outlet.', 'BIM KETHA අලෙවිසැලක් සඳහා අයදුම් කරන්න.', 'BIM KETHA கடையை நடத்த விண்ணப்பிக்கவும்.'), t('Request a quote for a business order.', 'ව්‍යාපාරික ඇණවුමකට මිල ගණන් ඉල්ලන්න.', 'வணிக ஆர்டருக்கு விலை கோரவும்.')][i]}</p>${b(t('Try application', 'ආදර්ශ අයදුම්පත', 'மாதிரி விண்ணப்பம்'), 'applyFor(' + i + ')', 'filter wide')}</details>`,
+          `<details><summary>${role}</summary><p>${[t('Share products and earn commission on eligible sales.', 'නිෂ්පාදන හඳුන්වාදී සුදුසුකම් ලත් අලෙවි සඳහා කොමිස් ලබන්න.', 'பொருட்களை அறிமுகப்படுத்தி தகுதியான விற்பனைக்கு கமிஷன் பெறுங்கள்.'), t('Apply to operate an approved BIMKETHA outlet.', 'BIMKETHA අලෙවිසැලක් සඳහා අයදුම් කරන්න.', 'BIMKETHA கடையை நடத்த விண்ணப்பிக்கவும்.'), t('Request a quote for a business order.', 'ව්‍යාපාරික ඇණවුමකට මිල ගණන් ඉල්ලන්න.', 'வணிக ஆர்டருக்கு விலை கோரவும்.')][i]}</p>${b(t('Try application', 'ආදර්ශ අයදුම්පත', 'மாதிரி விண்ணப்பம்'), 'applyFor(' + i + ')', 'filter wide')}</details>`,
       )
       .join('')}</div>`,
   )

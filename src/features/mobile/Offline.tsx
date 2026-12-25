@@ -1,3 +1,4 @@
+import { displayName, logo, shopImage } from '../../shared/brand'
 import { useState, useEffect } from 'react'
 
 type Catalog = {
@@ -28,7 +29,10 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
   )
   return (
     <>
-      <h1>{catalog?.brand || 'BIM KETHA'}</h1>
+      <h1 style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <img alt="" src={logo} style={{ width: 54, height: 54, borderRadius: '50%' }} />
+        {displayName(catalog?.brand)}
+      </h1>
       {back ? (
         <button type="button" onClick={back}>
           Open shop · වෙළඳසැල · கடை
@@ -62,7 +66,7 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
       <section id="savedItems">
         {products?.map((item, i) => (
           <article key={i}>
-            <img src={item.img} alt="" />
+            <img src={shopImage(item.img)} alt="" />
             <b>{item.title[lang] || item.title[0]}</b>
             <span>
               {item.size} · Rs. {item.price.toLocaleString('en-US')}

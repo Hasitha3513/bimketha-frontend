@@ -105,7 +105,7 @@ svg.ccQr{display:block;width:min(100%,190px);height:auto;border:0;background:whi
 .box1 .ccParcel{background:#b48552;color:#311c06}
 .box2 .ccParcel{background:#122238}
 .hamper .ccParcel{border-radius:5px 5px 32px 32px;background:repeating-linear-gradient(165deg,#b47032,#c78844 6px,#ad6328 7px,#915120 9px);height:29%}
-.hamper .ccParcel span{background:#133c31;padding:4px 12px;border-radius:6px}
+.ccParcel .parcelLogo{position:absolute;height:82%;width:auto;aspect-ratio:1;object-fit:contain;border-radius:50%;box-shadow:0 0 0 2px #cda85b,0 2px 4px #1115}
 .hamper.box2 .ccParcel{filter:brightness(.7)}
 .hamper.box1 .ccParcel{filter:saturate(.45)}
 .ccParcel i{position:absolute;left:10%;height:100%;width:10%;background:linear-gradient(90deg,#fff3,transparent 50%,#0003),var(--ribbon);box-shadow:0 2px 6px #431a1233}
@@ -173,7 +173,6 @@ html:not([lang=en]) :is(.ccCap strong,.ccLead,.ccIntro h2){letter-spacing:0;line
 @media(max-width:760px){
  #ccMini{display:block;border-radius:15px;overflow:hidden}
  #ccMini .ccStage{height:166px}
- #ccMini .ccParcel span{font-size:16px}
  .gstep0 #gSummary .ccStage{display:none}
  .gstudio .gmain{padding-top:16px}
 }

@@ -1,6 +1,6 @@
-# BIM KETHA frontend acceptance
+# BIMKETHA frontend acceptance
 
-Use `feature/garden-night-calls` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/official-bimketha-logo` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -53,6 +53,7 @@ Each branch includes its predecessors. The release branch contains all changes w
 | customer-day-night | Test automatic sound changes at sunset, page restoration, and updating an earlier checkout. |
 | garden-visitors | Check the kingfisher approaching and receding, the pair of parakeets, the sunbird and blossom, and the night insects. |
 | garden-night-calls | Listen for crickets and the owl. Verify that its bill moves on close calls and rests on mute. |
+| official-bimketha-logo | Check the supplied BIMKETHA seal, mobile header, package layouts, app icons, offline catalog, POS and editor. |
 
 ## Offline handover
 
@@ -66,11 +67,11 @@ Use the production preview on localhost or HTTPS. Install the current release be
 
 ## Coverage
 
-Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. The suite runs 28 scenarios in each of the three configurations. Each workspace test visits all 310 definitions, opens each form, checks the inputs, action link and layout. Separate tests perform selected journeys, including the supplier action and correction of a held receivable.
+Playwright runs the built frontend at 1440 × 900 in Chromium, 768 × 1024 in Firefox and 390 × 844 in mobile WebKit emulation. The suite runs 30 scenarios in each of the three configurations. Each workspace test visits all 310 definitions, opens each form, checks the inputs, action link and layout. Separate tests perform selected journeys, including the supplier action and correction of a held receivable.
 
 The customer offline test saves a catalog, disconnects and searches through the shop navigation in all three browser engines. It also tests a disconnected reload of the standalone catalog in Chromium and Firefox. Direct disconnected reload in WebKit remains unverified. Use the in-shop offline link in that browser.
 
-The Node suite has 93 tests, including loops for all 310 rules, negative inputs, transitions, stale data and local posting checks. These checks cover frontend behavior with fictional data. Real tax rules, pricing authority, limits and approval policies still require business review.
+The Node suite has 95 tests, including loops for all 310 rules, negative inputs, transitions, stale data and local posting checks. These checks cover frontend behavior with fictional data. Real tax rules, pricing authority, limits and approval policies still require business review.
 
 ## Reproducible checks
 

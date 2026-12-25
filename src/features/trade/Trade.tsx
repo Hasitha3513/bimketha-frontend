@@ -1,3 +1,4 @@
+import { BrandSeal } from '../../shared/BrandSeal'
 import { useState } from 'react'
 import { operator, today, save } from '../../shared/storage'
 import { money, Grid, photo, Export } from '../admin/ui'
@@ -230,7 +231,8 @@ export function Poster() {
           overflowWrap: 'anywhere',
         }}
       >
-        <strong>BIM KETHA</strong>
+        <BrandSeal size={86} />
+        <strong>BIMKETHA</strong>
         <h2 style={{ fontFamily: 'Georgia, serif', fontSize: 'clamp(22px,4vw,48px)' }}>{title}</h2>
         <img
           style={{ width: '100%', maxHeight: 400, objectFit: 'cover' }}

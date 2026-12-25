@@ -71,7 +71,6 @@ html[data-shop=night]{color-scheme:dark}
  #header .tools button svg{width:20px;height:20px}
 }
 @media(max-width:420px){
- #header .wrap .logo img,.storefront #header .wrap .logo img{display:none}
  .storefront #header .wrap .tools,body #header .tools{gap:8px}
 }
 @media(max-width:370px){

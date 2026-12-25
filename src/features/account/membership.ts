@@ -159,7 +159,7 @@ const Member = (() => {
         ? 'scene2.webp'
         : 'valley.webp'
     const hint = t('Preview only', 'පෙරදසුන පමණි', 'முன்னோட்டம் மட்டும்')
-    box.innerHTML = `<div class="mScape" style="background-image:linear-gradient(0deg,#06291dc7,transparent 98%),url(media/${pic})">
+    box.innerHTML = `<div class="mScape" style="background-image:linear-gradient(0deg,#06291dc7,transparent 98%),url(${SiteModel.photo("media/" + pic)})">
     <button class="mClose" aria-label="${close()}" type="button">${icon('close')}</button>
     <div>${lock}<span>${esc(site.brand)}</span></div>
    </div><div class="mBody"><h2 id="mHeading">${headline}</h2>

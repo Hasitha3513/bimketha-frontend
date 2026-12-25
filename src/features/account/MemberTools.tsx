@@ -1,3 +1,4 @@
+import { BrandSeal } from '../../shared/BrandSeal'
 import { requestClosure, requests, exportSelf } from './privacy'
 import { visits } from './profiles'
 import { customerLabel } from './labels'
@@ -50,6 +51,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
     return (
       <section className="partnerHub">
         <article className="memberReceipt">
+          <BrandSeal size={56} />
           <h2>{site.brand}</h2>
           <strong>
             {t('Demo invoice', 'ආදර්ශ ඉන්වොයිසිය', 'மாதிரி விலைப்பட்டியல்')} · {receipt.id}

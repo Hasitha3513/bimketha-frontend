@@ -36,7 +36,7 @@ import { shop, renderShop } from '../catalog/actions'
 // Ceylon Reserve · all product IDs, languages, prices, saved items and checkout come from the existing shop.
 const reserveIds = site.tour.map(SiteModel.idx)
 const tourCustom = (i: number, k: number) =>
-  i !== [0, 6, 7, 10][k] || P[+i].img !== 'media/' + (i + 2) + '.jpeg' || P[+i].custom
+  i !== [0, 6, 7, 10][k] || P[+i].img !== artSrc('media/' + (i + 2) + '.jpeg') || P[+i].custom
 const reserveLabel = () => custom(site.tourTitle, t('Tasting tour', 'රස චාරිකාව', 'சுவைப் பயணம்'))
 const reserveName = () => t('Ceylon Reserve', 'ලක් රස එකතුව', 'இலங்கைத் தேர்வு')
 const exploreLabel = () => t('Shop the collection', 'එකතුව බලන්න', 'தொகுப்பைக் காண்க')
@@ -157,7 +157,7 @@ function tasteCard(i: number, k: number) {
    <div class="tprice"><span data-unit="${i}">${money(Flash.unit(i))}</span> <small>· &nbsp;${esc(p.size)}</small></div>
    <div class="tactions">${b(icon('bag') + addText(), 'add(' + i + ')', 'rcta')}${b(t('View details', 'විස්තර බලන්න', 'விவரங்கள்') + arrowArt, 'detail(' + i + ')', 'topen')}</div>
   </div>
-  <button class="tpack" aria-label="${tr(p.name)}" data-shop-click="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${tourCustom(i, k) ? p.img : 'media/pop' + [1, 2, 0, 3][k] + '.webp'}" alt="" decoding="async"></button>
+  <button class="tpack" aria-label="${tr(p.name)}" data-shop-click="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${tourCustom(i, k) ? p.img : artSrc('media/pop' + [1, 2, 0, 3][k] + '.webp')}" alt="" decoding="async"></button>
  </article>`
 }
 function reserveStore() {

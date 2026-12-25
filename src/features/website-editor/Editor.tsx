@@ -1,3 +1,4 @@
+import { logo } from '../../shared/brand'
 import { useEffect } from 'react'
 import { Monitor, Smartphone } from 'lucide-react'
 
@@ -14,8 +15,8 @@ export default function Editor() {
     <>
       <header className="cmsBar">
         <a className="cmsLogo" href="/admin.html">
-          <img src="media/0.jpeg" alt="" />
-          BIM KETHA
+          <img src={logo} alt="" />
+          BIMKETHA
         </a>
         <strong>Website editor</strong>
         <span id="cStatus" role="status" />

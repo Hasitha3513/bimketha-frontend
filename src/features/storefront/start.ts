@@ -1,3 +1,4 @@
+import { logo as officialLogo } from '../../shared/brand'
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import { BK, SiteModel, site } from './core'
@@ -65,7 +66,7 @@ const paths: Record<string, string> = {
 const icon = (k: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`,
   b = (s: string, a: string, c = '', label = '') =>
     `<button class="${c}" data-shop-click="${a}" ${label ? 'aria-label="' + label + '"' : ''}>${s}</button>`
-const logo = `<a class="logo" href="/"><img src="media/0.jpeg" alt="">BIM KETHA</a>`,
+const logo = `<a class="logo" href="/" aria-label="${esc(site.brand)}"><img src="${esc(SiteModel.photo(site.logo, officialLogo))}" alt=""><span>${esc(site.brand)}</span></a>`,
   N = () => [
     t('Home', 'මුල් පිටුව', 'முகப்பு'),
     custom(site.shopLabel, t('Shop', 'වෙළඳසැල', 'கடை')),

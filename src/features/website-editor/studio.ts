@@ -1,3 +1,4 @@
+import { logo } from '../../shared/brand'
 import { renderInspector } from './Inspector'
 import { BK, SiteModel, RecipeBook, ClubData, SeasonCalendar, createQR, Sales } from '../storefront/core'
 import {
@@ -146,7 +147,7 @@ const destinations = () => [
   ...items().map(([i, l]) => ['product-' + i, 'Product · ' + l]),
 ]
 const photos = [
-  ['media/0.jpeg', 'Bim Ketha logo'],
+  [logo, 'BIMKETHA · Official logo'],
   ['media/1.jpeg', 'Tea hills'],
   ['media/valley.webp', 'Day valley'],
   ['media/moon.webp', 'Moonlight'],
@@ -162,7 +163,7 @@ function imagePick(label: string, p: string) {
     list = photos.some((x) => x[0] === src) ? photos : [...photos, [src, 'Uploaded image']]
   return `<div class="cImage"><img alt="" src="${E(SiteModel.photo(src))}"><div>${select(label, p, list)}<label class="upload">Upload image<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${p}"></label></div></div>`
 }
-document.title = 'Website editor · BIM KETHA'
+document.title = 'Website editor · BIMKETHA'
 const canvas = $id('cCanvas'),
   frame = $id('custView'),
   fields = $id('cFields')
@@ -781,7 +782,7 @@ function action(value: string) {
       price: 100,
       size: '100 g',
       cat: catIndex,
-      img: 'media/0.jpeg',
+      img: logo,
     })
     draft.order.unshift(pick)
   }
