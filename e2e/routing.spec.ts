@@ -32,6 +32,11 @@ test('admin aliases preserve display mode and fragment navigation', async ({ pag
 })
 
 test('published pages have localized HTML, discovery files and reciprocal links',async ({request,page})=>{
+  const sectionHint = /<link[^>]*rel="preload"[^>]*href="\/assets\/sections-[^"]+\.css"/
+  for (const path of ['/', '/si/', '/ta/']) {
+    const home = await (await request.get(path)).text()
+    expect(sectionHint.test(home), path).toBe(path !== '/')
+  }
   const robots = await request.get('/robots.txt')
   expect(robots.headers()['content-type']).toContain('text/plain')
   expect(await robots.text()).toContain('Sitemap: https://')

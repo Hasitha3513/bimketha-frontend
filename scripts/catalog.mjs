@@ -49,6 +49,9 @@ function prepareLanding(doc,lang,heading) {
     doc.head.append(tag)
   }
   for (const asset of storefront) {
+    // On the English landing page, let the regular and italic heading faces
+    // load before sections compete for bandwidth. main.tsx still imports the sheet.
+    if (heading && !lang && asset.startsWith('sections-')) continue
     const link = doc.createElement('link')
     // Vite applies feature CSS when its owning module is requested.
     // Fetch it early without blocking the first paint of the shared hero.
