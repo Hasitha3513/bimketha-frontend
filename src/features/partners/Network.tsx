@@ -21,7 +21,7 @@ import {
   newStaff,
   requestStock,
   routeStock,
-  leads, moveBetween, outletExpense, outletStatement,
+  spotlight, featureProduct, leads, moveBetween, outletExpense, outletStatement,
   lead,
 } from './network'
 import { EditorForm, skuOptions, choices, useNotice } from '../admin/controls'
@@ -159,10 +159,14 @@ export function Partner({
 }) {
   const t = customerLabel(lang)
   const u = activeUser(),
-    [amount, set] = useState(1000)
+    [amount, set] = useState(1000),
+    {run,notice}=useNotice()
   if (!u) return null
   const b = balance(u.ref),
-    link = location.origin + '/?ref=' + encodeURIComponent(u.ref)
+    featured=spotlight(),
+    base=location.origin + '/?ref=' + encodeURIComponent(u.ref),
+    productURL=(sku:number)=>base+'&discover=product&item='+sku,
+    link=featured && featured.sku>=0 ? productURL(featured.sku) : base
   const stores = outlets().filter((x) => x.owner === u.ref && x.active)
   const list = applications(u)
   return (
@@ -196,12 +200,26 @@ export function Partner({
           />
           <details className="panel">
             <summary>{t('My storefront and QR')}</summary>
+            {featured && <label>{t('Featured product')}
+              <select value={featured.sku} onChange={event=>{
+                const sku=Number(event.target.value)
+                run(()=>{
+                  try{ featureProduct(u.ref,sku,featured.revision) }
+                  catch{ throw Error(t('Refresh this storefront.')) }
+                },t('Link and QR updated'))
+              }}>
+                <option value={-1}>{t('Shop home')}</option>
+                {window.BimContent.products.map((p,i)=>!p.hidden &&
+                  <option key={i} value={i}>{p.name[lang]||p.name[0]}</option>)}
+              </select>
+            </label>}
+            {notice}
             <p>
               <a href={link}>{link}</a>
             </p>
             <div style={{ maxWidth: 165 }} dangerouslySetInnerHTML={{ __html: qr(link) }} />
             {window.BimContent.products.map((p,i)=>!p.hidden &&
-              <p key={i}><a href={link+'&discover=product&item='+i}>{p.name[lang]||p.name[0]}</a> · {money(p.price)}</p>)}
+              <p key={i}><a href={productURL(i)}>{p.name[lang]||p.name[0]}</a> · {money(p.price)}</p>)}
             <label>
               {t('Eligible sale LKR')}
               <input type="number" min={0} value={amount} onChange={(e) => set(+e.target.value)} />

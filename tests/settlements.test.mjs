@@ -5,7 +5,7 @@ import {issueCredit,issueGiftCard} from '../src/features/account/services.ts'
 import {storefrontRequest} from '../src/features/cart/submit.ts'
 import {advance,customerAction} from '../src/features/orders/fulfillment.ts'
 import {save} from '../src/shared/storage.ts'
-import {review,newOutlet,outlets,requestStock,routeStock,transfers,moveBetween,outletStatement,outletExpense,lead,leads} from '../src/features/partners/network.ts'
+import {featureProduct,spotlight,review,newOutlet,outlets,requestStock,routeStock,transfers,moveBetween,outletStatement,outletExpense,lead,leads} from '../src/features/partners/network.ts'
 import {open,charge,refund} from '../src/features/pos/register.ts'
 import {availableUnits,journal} from '../src/features/inventory/stock.ts'
 import {obligations,propose,reviewStatement,statements,unsettled} from '../src/features/finance/reconciliation.ts'
@@ -90,4 +90,24 @@ for(const approve of [false,true]) test('reserved card and credit bridge to post
   if(approve)advance(owner,'TEST',0,false)
   else customerAction('TEST','Cancel','Test')
   assert.deepEqual(amounts(),approve?[[50,0,50,0],[50,0,50,0]]:[[300,0,300,0],[100,0,100,0]])
+})
+
+test('agent storefront link selection respects owner, publication, version and suspension',()=>{
+  assert.throws(()=>featureProduct(owner,0,0))
+  review(owner,0,'Approved')
+  featureProduct(owner,0,0)
+  assert.equal(spotlight().sku,0)
+  assert.throws(()=>featureProduct(owner,-1,0))
+  window.BimContent.products[0].hidden=true
+  assert.equal(spotlight().sku,-1)
+  assert.throws(()=>featureProduct(owner,0,1))
+  window.BimContent.products[0].hidden=false
+  enter('other@example.test','Other','Local')
+  assert.equal(spotlight(),undefined)
+  assert.throws(()=>featureProduct(owner,-1,1))
+  enter('owner@example.test','Sample','Local')
+  assert.equal(spotlight().sku,0)
+  review(owner,0,'Suspended')
+  assert.equal(spotlight(),undefined)
+  assert.throws(()=>featureProduct(owner,-1,1))
 })

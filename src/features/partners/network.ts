@@ -214,3 +214,19 @@ export function moveBetween(from:string,to:string,sku:number,units:number,ref:st
     save(key,[ref,...refs])
   },owner)
 }
+
+type Spotlight={sku:number;revision:number}
+export function spotlight(){
+  const user=activeUser()
+  if(!user || !approved(user,0))return
+  const value=read<Spotlight>('spotlight.'+user.ref,{sku:-1,revision:0})
+  const product=window.BimContent.products[value.sku]
+  return {...value,sku:product && !product.hidden ? value.sku : -1}
+}
+export function featureProduct(ref:string,sku:number,revision:number){
+  const prior=spotlight(), product=window.BimContent.products[sku]
+  ensure(prior && activeUser()?.ref===ref && prior.revision===revision,'Refresh this storefront.')
+  ensure(sku===-1 || (integer(sku,0) && product && !product.hidden),'Choose a visible product.')
+  ensure(prior.sku!==sku,'No change to storefront.')
+  perform('Update agent storefront',ref,()=>save('spotlight.'+ref,{sku,revision:revision+1}))
+}
