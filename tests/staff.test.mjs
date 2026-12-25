@@ -76,3 +76,25 @@ test('restricted journal maker and checker require separate authorized actors',(
   assert.equal(journals()[0].checked,checker)
   assert.throws(()=>decide(id,true))
 })
+
+import {evaluateExchange} from '../src/features/pos/partial.ts'
+import {availableUnits,journal} from '../src/features/inventory/stock.ts'
+import {enter,activeUser} from '../src/features/account/profiles.ts'
+import {balance} from '../src/features/orders/fulfillment.ts'
+test('partial estimate uses sold price and live replacement price, four balances unchanged',()=>{
+  enter('sample@example.test','Sample','Local')
+  const id=open('HQ','T1','Counter',1000)
+  save('basket.'+id,{0:2})
+  const sale=charge(id,{method:'Split',cash:1000,electronic:400,customer:activeUser().ref,points:0,discount:0})
+  window.BimContent.products[0].price=800
+  const snapshot=()=>[availableUnits(window.BimContent)[0],trial().sales,balance().available,drawer(shifts()[0]),journal().length]
+  const prior=snapshot()
+  assert.deepEqual(prior.slice(0,4),[38,1200,12,1800])
+  const estimate=(n,m)=>evaluateExchange('HQ',sale.id,{0:n},{0:m})
+  assert.deepEqual(estimate(1,1),{original:600,replacement:800,difference:200,points:0,discount:0})
+  for(const [n,m] of [[0,1],[2,1],[1,39],[1,0],[1.5,1]])assert.throws(()=>estimate(n,m))
+  assert.deepEqual(snapshot(),prior)
+  refund(id,sale.id,'Sample')
+  assert.throws(()=>estimate(1,1))
+  assert.deepEqual(snapshot().slice(0,4),[40,0,0,1000])
+})

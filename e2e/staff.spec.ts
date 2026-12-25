@@ -23,3 +23,25 @@ test('demo staff assignment survives navigation, restricts direct links and supp
   await page.getByText('Activate Sample cashier').click()
   await expect(selector.locator('option').last()).toHaveJSProperty('disabled',false)
 })
+
+test('partial exchange estimate shows gross values without a second sale',async({page})=>{
+  await page.goto('/admin.html#pos')
+  await page.getByRole('button',{name:'Open shift'}).click()
+  const scan=page.getByLabel('Scan code',{exact:true})
+  for(const code of ['SKU-1','SKU-1']){
+    await scan.fill(code)
+    await scan.press('Enter')
+  }
+  await page.getByLabel('Cash received').fill('10000')
+  await page.getByRole('button',{name:'Complete sale'}).click()
+  await page.getByText('Daily sales and receipt copies').click()
+  const history=page.getByRole('combobox',{name:'Receipt history'})
+  await history.selectOption({index:1})
+  await page.getByText('Partial exchange estimate').click()
+  await page.getByLabel('Return SKU 1 · sold 2').fill('1')
+  await page.getByLabel('Replacement · Ceylon Black Tea').first().fill('1')
+  await expect(page.getByText(/Gross difference/)).toContainText('Refund, discounts and rewards require review')
+  await page.getByText('Clear estimate').click()
+  await expect(page.getByText(/Select part of the original/)).toBeVisible()
+  await expect(history.locator('option')).toHaveCount(2)
+})

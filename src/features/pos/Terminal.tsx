@@ -1,3 +1,4 @@
+import { PartialQuote } from './PartialQuote'
 import { staff, shiftAccess } from '../admin/assignments'
 import { BrandSeal } from '../../shared/BrandSeal'
 import { Scanner, Station } from './Station'
@@ -461,5 +462,7 @@ function ReceiptHistory({outlet}: {outlet: string}) {
       {receipt.paid !== undefined && <p>Tender · {money(receipt.paid)} / Change · {money(receipt.paid - receipt.sale!)}</p>}
       <button onClick={() => print()}>Reprint receipt</button>
     </article>}
+    {receipt?.prices && Number(receipt.sale)>0 && !reversed.has(receipt.id) && staff()?.role!=='Cashier' &&
+      Object.values(receipt.units).reduce((a,n)=>a-n,0)>1 && <PartialQuote key={receipt.id} receipt={receipt}/>}
   </details>
 }
