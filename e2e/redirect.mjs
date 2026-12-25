@@ -17,9 +17,26 @@ export async function redirectFixture(target) {
 // fetch localhost. Close a dedicated static preview to test real network loss.
 export async function offlineFixture() {
   const {preview} = await import('vite')
-  const server = await preview({configFile:false,preview:{host:'127.0.0.1',port:0}})
+  let upgraded = false
+  const {readFileSync} = await import('node:fs')
+  const server = await preview({
+    configFile:false,
+    preview:{host:'127.0.0.1',port:0},
+    plugins:[{
+      name:'simulate-static-update',
+      configurePreviewServer(instance) {
+        instance.middlewares.use((req,res,next) => {
+          if (!upgraded || !['/bk-sw.js','/offline.html'].includes(req.url)) return next()
+          const js = req.url === '/bk-sw.js'
+          res.setHeader('Content-Type',js ? 'application/javascript' : 'text/html')
+          res.end(readFileSync('dist'+req.url,'utf8')+(js ? '\n// release two' : '<!-- release two -->'))
+        })
+      }
+    }]
+  })
   return {
     origin:'http://127.0.0.1:'+server.httpServer.address().port,
+    upgrade:() => { upgraded = true },
     close:async () => {
       server.httpServer.closeAllConnections()
       await server.close()
