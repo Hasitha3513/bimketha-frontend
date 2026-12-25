@@ -1,54 +1,60 @@
-type TerminalBuild = { version: string; paths: string[]; catalog: string[] }
+type TerminalBuild = { version: string; paths: string[]; catalog: string[]; identities: Record<string,string> }
+type CatalogMessage = {
+  mode: 'save' | 'clear'
+  lang: number
+  brand: string
+  items: { img: string; title: string[]; size: string; price: number }[]
+}
 const worker = self as unknown as ServiceWorkerGlobalScope & { terminal?: TerminalBuild }
 const shelf = 'bk-offline-v1'
-const reload = (path:string) => new Request(path,{cache:'reload'})
+const marker = '/offline-assets'
+const record = '/offline-bag'
+let queue = Promise.resolve()
+
+async function saveCatalog(data?: CatalogMessage) {
+  if (data?.mode === 'clear') return void await caches.delete(shelf)
+  const build = worker.terminal
+  if (!data && !await caches.match(record,{cacheName:shelf})) return
+  const cache = await caches.open(shelf)
+  const previous: Record<string,string> = await (await cache.match(marker))?.json().catch(() => ({})) || {}
+  const keys = (await cache.keys()).map(key => new URL(key.url).pathname)
+  const paths = new Set(build?.catalog || ['/offline.html'])
+  const images = data ? data.items.map(item => new URL(item.img,worker.location.origin).pathname) : keys
+  for (const path of images) {
+    if (path.startsWith('/media/') && (!build || build.identities[path])) paths.add(path)
+  }
+  const identities: Record<string,string> = {}
+  const missing: Request[] = []
+  for (const path of paths) {
+    const id = build?.identities[path] || 'dev'
+    identities[path] = id
+    if (previous[path] !== id || !keys.includes(path) || (!data && path === '/offline.html'))
+      missing.push(new Request(path,{cache:'reload'}))
+  }
+  // addAll commits the batch atomically. Publish the record only after every
+  // new file is available. Interrupted writes can be retried on the next visit.
+  if (missing.length) await cache.addAll(missing)
+  if (data) {
+    const {mode,brand,lang,items} = data
+    await cache.put(record,Response.json({mode,brand,lang,
+      items:items.map(({title,price,size,img}) => ({title,price,size,img}))}))
+  }
+  await cache.put(marker,Response.json(identities))
+  for (const path of keys)
+    if (!paths.has(path) && path !== record && path !== marker) await cache.delete(path)
+}
 worker.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    const build = worker.terminal
-    // Refresh an existing opt-in shelf atomically. A failed update leaves the
-    // previous worker and offline shell usable, including their hashed chunks.
-    if (build && await caches.match('/offline-bag',{cacheName:shelf})) {
-      const cache = await caches.open(shelf)
-      const saved = (await cache.keys()).map(req => new URL(req.url).pathname)
-      const art = saved.filter(path => path.startsWith('/media/') && build.paths.includes(path))
-      await cache.addAll([...new Set([...build.catalog,...art])].map(reload))
-    }
-    await worker.skipWaiting()
-  })())
+  e.waitUntil(saveCatalog().then(() => worker.skipWaiting()))
 })
 worker.addEventListener('activate', (e) => e.waitUntil(worker.clients.claim()))
 worker.addEventListener('message', (e) => {
-  const d = e.data as { mode: string; items?: { img: string }[] }
-  if (d.mode === 'clear') {
-    e.waitUntil(caches.delete(shelf))
-    return
-  }
-  if (d.mode !== 'save') return
-  e.waitUntil(
-    (async () => {
-      const cache = await caches.open(shelf)
-      const resources = worker.terminal?.catalog || ['/offline.html']
-      await cache.addAll(resources.map(reload))
-      const images = new Set(
-        (d.items || [])
-          .map((p) => new URL(p.img, worker.location.origin + '/').href)
-          .filter(
-            (h) =>
-              h.startsWith(worker.location.origin + '/media/') ||
-              h.startsWith(worker.location.origin + '/bk-image/'),
-          ),
-      )
-      await Promise.allSettled(
-        [...images].map(async (src) => {
-          if (!resources.includes(new URL(src).pathname)) await cache.add(reload(src))
-        }),
-      )
-      for (const key of await cache.keys())
-        if (!images.has(key.url) && ![...resources, '/offline-bag'].includes(new URL(key.url).pathname))
-          await cache.delete(key)
-      await cache.put('/offline-bag', Response.json(d))
-    })(),
+  const data = e.data as CatalogMessage
+  if (data.mode !== 'save' && data.mode !== 'clear') return
+  queue = queue.then(() => saveCatalog(data)).then(
+    () => e.ports[0]?.postMessage(true),
+    () => e.ports[0]?.postMessage(false),
   )
+  e.waitUntil(queue)
 })
 worker.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return

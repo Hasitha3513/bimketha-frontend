@@ -136,6 +136,7 @@ function switchLang(l: number) {
   switchRouteLanguage(l)
   lang = l
   set('lang', lang)
+  void Club.saveCatalog().catch(() => {})
   draw()
   openLocation()
 }

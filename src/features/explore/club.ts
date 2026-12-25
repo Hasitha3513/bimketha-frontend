@@ -302,6 +302,23 @@ function detailLinks(i: number) {
     '</div>'
   )
 }
+async function saveCatalog() {
+  if (isPreview || window !== top || !F('mobile') || !navigator.serviceWorker) return
+  const worker = (await navigator.serviceWorker.ready).active
+  worker?.postMessage({
+    mode: c.offline ? 'save' : 'clear',
+    brand: site.brand,
+    lang,
+    items: items().map(i => ({
+      title: prod(i).name,
+      price: prod(i).price,
+      size: prod(i).size,
+      // Blob URLs expire with the creating document. Keep the stable local reference.
+      img: site.products[i]?.img.startsWith('/bk-image/') ? site.products[i].img : prod(i).img,
+    })),
+  })
+}
+
 function init() {
   const jump = params.get('discover')
   if (!isPreview) {
@@ -339,21 +356,7 @@ function init() {
     if ('serviceWorker' in navigator)
       navigator.serviceWorker
         .register('/bk-sw.js')
-        .then(async (reg) => {
-          const worker = (await navigator.serviceWorker.ready).active
-          if (worker)
-            worker.postMessage({
-              mode: c.offline ? 'save' : 'clear',
-              brand: site.brand,
-              lang,
-              items: items().map((i) => ({
-                title: prod(i).name,
-                price: prod(i).price,
-                size: prod(i).size,
-                img: prod(i).img,
-              })),
-            })
-        })
+        .then(saveCatalog)
         .catch(() => {})
   }
   if (jump) {
@@ -413,6 +416,7 @@ const Club = {
   updateGroup,
   addresses,
   init,
+  saveCatalog,
   drawExtra,
   open,
   home,
