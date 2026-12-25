@@ -4,7 +4,7 @@ import { reversals } from './station'
 import { useAdjustments } from './CustomerDisplay'
 import { lotStock, pickText } from '../inventory/lots'
 import { useState } from 'react'
-import { save } from '../../shared/storage'
+import { read, save, today } from '../../shared/storage'
 import { customers, inactive } from '../account/profiles'
 import { balance } from '../orders/fulfillment'
 import { outlets } from '../partners/network'
@@ -12,6 +12,8 @@ import { availableUnits, journal } from '../inventory/stock'
 import { money, photo, useSearch, Grid } from '../admin/ui'
 import { EditorForm, choices, useNotice, Tabs } from '../admin/controls'
 import {
+  exchange,
+  registerMember,
   activeShift,
   shifts,
   open,
@@ -31,7 +33,7 @@ import {
 export function Terminal() {
   const [location, locate] = useState('HQ'),
     [device, pick] = useState('T1')
-  const options = outlets().filter((o) => o.active)
+  const options = outlets().filter((o) => o.active && !inactive(o.owner))
   const { run, notice } = useNotice()
   const branch = options.find((x) => x.id === location)
   const reversed = reversals()
@@ -137,6 +139,7 @@ export function Terminal() {
           submit={(v) => open(location, device, v.cashier, +v.opening)}
         />
       )}
+      <ReceiptHistory key={location} outlet={location} />
       <h2>Shift register</h2>
       <Grid head={['Shift', 'Operator', 'Sales · net', 'Expected cash', 'Variance']}>
         {shifts()
@@ -167,6 +170,8 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
     cart = basket(id),
     rows = Object.entries(cart),
     last = receipts(id).find((x) => Number(x.sale) > 0)
+  const [original, replace] = useState('')
+  const [reason, explain] = useState('')
   const [customer, identify] = useState(''),
     [points, use] = useState(0),
     [cash, set] = useState(0),
@@ -176,6 +181,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
   useAdjustments(id, points, discount)
   const { input, matches } = useSearch('Search name, SKU or batch'),
     { run, notice } = useNotice()
+  const reversed = reversals()
   const gross = rows.reduce((sum, [k, n]) => sum + n * (items[+k]?.price || 0), 0),
     total = gross - points - discount
   const electronic = method === 'Cash' ? 0 : method === 'Split' ? other : total,
@@ -193,11 +199,28 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
       <div className="tools">
         {input}
         {held(id).map((bill, i) => (
-          <button key={i} disabled={!!rows.length} onClick={() => run(() => hold(id, i))}>
+          <button key={i} disabled={!!rows.length} onClick={() => run(() => {
+            hold(id, i)
+            set(0)
+            split(0)
+            choose('Cash')
+          })}>
             Resume {i + 1} · {Object.values(bill).reduce((a, b) => a + b, 0)} units
           </button>
         ))}
       </div>
+      <details className="panel">
+        <summary>Register a demo member</summary>
+        <EditorForm fields={[[ 'alias', 'Fictional alias' ]]} label="Register member"
+          submit={({alias}) => {
+            const ref = registerMember(id, alias)
+            replace('')
+            explain('')
+            identify(ref)
+            use(0)
+            return ref + ' · ' + alias.toLowerCase() + '@counter.example.test'
+          }} />
+      </details>
       <Scanner
         outlet={outlet}
         add={(sku, n) => {
@@ -240,9 +263,9 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               <div className="line" key={key}>
                 {items[+key]?.name[0] || 'Unavailable'}
                 <div className="actions">
-                  <button onClick={() => change(+key, n - 1)}>−</button>
+                  <button aria-label="Decrease quantity" onClick={() => change(+key, n - 1)}>−</button>
                   {n}
-                  <button onClick={() => change(+key, n + 1)}>+</button>
+                  <button aria-label="Increase quantity" onClick={() => change(+key, n + 1)}>+</button>
                 </div>
               </div>
             ))}
@@ -251,6 +274,8 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               <select
                 value={customer}
                 onChange={(e) => {
+                  replace('')
+                  explain('')
                   identify(e.target.value)
                   use(0)
                 }}
@@ -306,11 +331,27 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               <strong>Total</strong>
               <strong>{money(total)}</strong>
             </div>
+            <label>
+              Exchange receipt
+              <select value={original} onChange={e => { replace(e.target.value); explain('') }}>
+                <option value="">New sale</option>
+                {journal().filter(m => m.outlet === outlet && (m.sale || 0) > 0 &&
+                  (m.customer || '') === customer && !reversed.has(m.id)).map(m =>
+                  <option key={m.id} value={m.id}>{m.id} · {money(m.sale!)}</option>)}
+              </select>
+            </label>
+            {original && <>
+              <p>Refund the original tender and charge the full replacement bill together.</p>
+              <label>Exchange reason<input value={reason} onChange={e => explain(e.target.value)} /></label>
+            </>}
+            <output aria-live="polite">Change · {money(Math.max(0, received + electronic - total))}</output>
             <div className="actions">
               <button
                 disabled={!rows.length}
                 onClick={() => {
                   save('basket.' + id, {})
+                  replace('')
+                  explain('')
                   reduce(0)
                   use(0)
                   set(0)
@@ -322,8 +363,8 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                 Clear
               </button>
               <button
-                disabled={!rows.length || !!(discount || points || customer)}
-                onClick={() => run(() => hold(id), 'Bill held')}
+                disabled={!rows.length || !!(original || discount || points || customer)}
+                onClick={() => run(() => { hold(id); set(0); split(0); choose('Cash') }, 'Bill held')}
               >
                 Hold
               </button>
@@ -337,7 +378,12 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   )
                     return
                   run(() => {
-                    charge(id, { customer, points, discount, method, cash: received, electronic })
+                    const tender = { customer, points, discount, method, cash: received, electronic }
+                    if (original) exchange(id, original, reason, tender)
+                    else charge(id, tender)
+                    replace('')
+                    explain('')
+                    choose('Cash')
                     set(0)
                     split(0)
                     use(0)
@@ -346,7 +392,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   }, 'Sale recorded')
                 }}
               >
-                Complete sale
+                {original ? 'Complete exchange' : 'Complete sale'}
               </button>
             </div>
             {notice}
@@ -355,6 +401,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
             <article className="panel receipt">
               <BrandSeal size={52} />
               <h2>Receipt · {last.id}</h2>
+              {reversed.has(last.id) && <strong>Reversed</strong>}
               {Object.entries(last.units).map(([i, n]) => (
                 <p key={i}>
                   {items[+i]?.name[0] || 'SKU ' + (+i + 1)} × {-n} · {money(-n * (last.prices?.[i] || 0))}
@@ -376,4 +423,41 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
       </div>
     </>
   )
+}
+
+function ReceiptHistory({outlet}: {outlet: string}) {
+  const [day, changeDay] = useState(today)
+  const [selected, select] = useState('')
+  const reversed = reversals()
+  const list = journal().filter(m => m.outlet === outlet && m.sale &&
+    new Date(m.at + 19800000).toISOString().slice(0, 10) === day)
+  const receipt = list.find(m => m.id === selected)
+  const net = list.reduce((n, m) => n + (m.sale || 0), 0)
+  const electronic = list.reduce((n, m) => n + (m.electronic || 0), 0)
+  return <details className="panel" onToggle={e => { if (!e.currentTarget.open) select('') }}>
+    <summary>Daily sales and receipt copies</summary>
+    <label>Trading date · Colombo<input type="date" value={day}
+      onChange={e => { changeDay(e.target.value); select('') }} /></label>
+    <p>Net sales · {money(net)} / Cash · {money(net - electronic)} / Non-cash · {money(electronic)}</p>
+    {!list.length ? <p>No receipts for this date.</p> :
+      <label>Receipt history<select value={selected} onChange={e => select(e.target.value)}>
+        <option value="">Select a receipt</option>
+        {list.map(m => <option key={m.id} value={m.id}>{m.id} · {money(m.sale!)} · {m.method}</option>)}
+      </select></label>}
+    {receipt && <article className="receiptCopy">
+      <BrandSeal size={52} />
+      <h2>Demo receipt copy · {receipt.id}</h2>
+      <p>{outlet} · {day} · {receipt.shift}</p>
+      {receipt.reversed && <p>Reversal of {receipt.reversed}</p>}
+      {reversed.has(receipt.id) && <strong>Reversed</strong>}
+      {read('exchange.' + receipt.id, '') && <p>Replacement for {read('exchange.' + receipt.id, '')}</p>}
+      {Object.entries(receipt.units).map(([sku,n]) =>
+        <p key={sku}>SKU {+sku+1} × {-n} · {money(-n * (receipt.prices?.[sku] || 0))}</p>)}
+      <p>{pickText(receipt.allocations)}</p>
+      <p>Discount · {money(receipt.discount || 0)} / Points · {receipt.points || 0}</p>
+      <strong>{receipt.method} · {money(receipt.sale!)}</strong>
+      {receipt.paid !== undefined && <p>Tender · {money(receipt.paid)} / Change · {money(receipt.paid - receipt.sale!)}</p>}
+      <button onClick={() => print()}>Reprint receipt</button>
+    </article>}
+  </details>
 }

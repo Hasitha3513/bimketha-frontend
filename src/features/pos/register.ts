@@ -28,14 +28,14 @@ export const basket = (id: string) => read<Bill>('basket.' + id, {})
 export const held = (id: string) => read<Bill[]>('held.' + id, [])
 export function open(outlet: string, device: string, cashier: string, opening: number) {
   ensure(
-    !activeShift(outlet, device) && device && cashier && integer(opening, 0),
+    !activeShift(outlet, device.trim()) && device.trim() && cashier.trim() && integer(opening, 0),
     'Check terminal, cashier and opening cash.',
   )
   ensure(
-    outlet === 'HQ' || outlets().some((x) => x.id === outlet && x.active && x.staff.includes(cashier)),
+    outlet === 'HQ' || outlets().some((x) => x.id === outlet && x.active && !inactive(x.owner) && x.staff.includes(cashier)),
     'Unauthorized cashier or outlet.',
   )
-  const shift = { id: uid('SH'), outlet, cashier, device, opening, start: Date.now(), adjustments: [] }
+  const shift = { id: uid('SH'), outlet, cashier: cashier.trim(), device: device.trim(), opening, start: Date.now(), adjustments: [] }
   perform('Open shift', shift.id, () => save('shifts', [shift, ...shifts()]), cashier)
   return shift.id
 }
@@ -43,7 +43,7 @@ function current(id: string) {
   const list = shifts(),
     shift = list.find((x) => x.id === id && !x.end)
   ensure(
-    shift && (shift.outlet === 'HQ' || outlets().some((x) => x.active && x.id === shift.outlet)),
+    shift && (shift.outlet === 'HQ' || outlets().some((x) => x.active && !inactive(x.owner) && x.id === shift.outlet && x.staff.includes(shift.cashier))),
     'No active shift.',
   )
   return { list, shift }
@@ -184,6 +184,7 @@ export function refund(id: string, receipt: string, reason: string) {
       units,
       note: reason,
       reversed: receipt,
+      customer: sale.customer,
       allocations: sale.allocations,
       sale: -sale.sale!,
       electronic: -(sale.electronic || 0),
@@ -219,4 +220,34 @@ function postMember(ref: string, earned: number, credit: number) {
   const value = all[ref] || { earned: 0, credit: 0 }
   all[ref] = { earned: value.earned + earned, credit: value.credit + credit }
   save('posBenefits', all)
+}
+
+// Exchanges keep the original receipt, an explicit reversal and a separate
+// fully tendered replacement. The outer transaction rolls all three back on error.
+export function exchange(id: string, receipt: string, reason: string, tender: Tender) {
+  const { shift } = current(id)
+  const original = journal().find(m => m.id === receipt && m.outlet === shift.outlet)
+  ensure(original && (original.customer || '') === tender.customer, 'Select the original member or walk-in.')
+  ensure(navigator.onLine !== false && !pendingSales().some(m => m.id === receipt),
+    'Reconnect and reconcile the original receipt first.')
+  return perform('Exchange', receipt, () => {
+    refund(id, receipt, reason)
+    const replacement = charge(id, tender)
+    save('exchange.' + replacement.id, receipt)
+    return replacement
+  }, shift.cashier)
+}
+
+export function registerMember(id: string, alias: string) {
+  const { shift } = current(id)
+  const name = alias.trim()
+  ensure(/^[a-z0-9-]{2,32}$/i.test(name), 'Use a fictional alias with letters, digits or dashes.')
+  const email = name.toLowerCase() + '@counter.example.test'
+  const list = customers()
+  ensure(!list.some(u => u.email === email), 'Member already exists. Select the existing member.')
+  const ref = uid('BK')
+  perform('POS member registration', ref, () => save('accounts', [...list, {
+    name, ref, email, phone: '', joined: Date.now(), factor: false, codes: [], data: {},
+  }]), shift.cashier)
+  return ref
 }
