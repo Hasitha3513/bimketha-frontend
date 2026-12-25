@@ -1,3 +1,4 @@
+import {pickupSites} from '../delivery/routes'
 import { useState } from 'react'
 import { uid } from '../../shared/storage'
 import { balance, type Payment } from '../orders/fulfillment'
@@ -9,6 +10,7 @@ type Submission = {
   slot: string
   fee: number
   pickup: boolean
+  pickupSite:string
   save: boolean
   payment: Payment
   cardId: string
@@ -97,6 +99,7 @@ export function Checkout(p: CheckoutProps) {
               slot: text('slot'),
               fee,
               pickup,
+              pickupSite:pickup?text('pickupSite'):'',
               save: d.has('keep'),
               redeem: points,
               referral: text('referral'),
@@ -122,7 +125,8 @@ export function Checkout(p: CheckoutProps) {
       {p.delivery && (
         <>
           {pickup ? (
-            <p>{p.zone}</p>
+            <><p>{p.zone}</p>{!!pickupSites().length&&<label>{t('Collection location · demo','ලබාගන්නා ස්ථානය · ආදර්ශ','பெறும் இடம் · மாதிரி')}
+              <select name="pickupSite"><option value="">HQ</option>{pickupSites().map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}</>
           ) : (
             <>
               <label>

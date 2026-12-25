@@ -1,3 +1,4 @@
+import {pickupSites} from '../delivery/routes.ts'
 import { allocate } from '../inventory/lots.ts'
 import { activeUser, shop } from '../account/profiles.ts'
 import type { Content } from '../catalog/types.ts'
@@ -27,6 +28,7 @@ export function validateOrders(content: Content, before: Order[], after: Order[]
     }
     if (
       ![0, 1].includes(order.stage) ||
+      order.route || order.stops || order.originReceipt || (order.pickupSite && (!order.shipping||!pickupSites().some(o=>o.id===order.pickupSite))) ||
       order.claim || order.cancellation || order.issue || order.proof || order.tracking ||
       allOrders().some(({order: saved}) => saved.id === order.id) ||
       (order.delivery?.fee !== undefined && (!Number.isSafeInteger(order.delivery.fee) ||

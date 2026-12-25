@@ -87,12 +87,12 @@ export function Terminal() {
             Billing: <Billing id={shift.id} outlet={location} />,
             'Self scan': <ScanBasket id={shift.id} outlet={location} practice={false} />,
             Training: <ScanBasket id={shift.id} outlet={location} practice />,
-            ...(location==='HQ' ? {'Collect order': <EditorForm
+            'Collect order': <EditorForm
               title="Collect a prepaid shop order · demo"
               fields={[[ 'order','Ready order ID' ],[ 'proof','Collection reference' ]]}
               label="Confirm collection"
               submit={v=>collectOrder(shift.id,v.order,v.proof)}
-            />} : {}),
+            />,
             Drawer: (
               <>
                 <div className="line">

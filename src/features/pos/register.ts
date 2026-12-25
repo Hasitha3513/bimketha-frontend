@@ -280,8 +280,8 @@ export function handover(id:string,items:Bill,packed:number) {
 export function collectOrder(id:string, reference:string, proof:string){
   const {shift}=current(id)
   const rows=allOrders().filter(x=>x.order.id===reference.trim())
-  ensure(shift.outlet==='HQ' && rows.length===1 && rows[0].order.shipping && rows[0].order.stage===2,
-    'Enter a ready collection order at the head office counter.')
+  ensure(rows.length===1 && (rows[0].order.pickupSite||'HQ')===shift.outlet && rows[0].order.shipping && rows[0].order.stage===2,
+    'Enter a ready collection order at the assigned counter.')
   advance(rows[0].user.ref,rows[0].order.id,2,false,proof)
   return 'Collected · '+rows[0].order.id
 }

@@ -346,6 +346,8 @@ const Customer = (() => {
     ${o.stage < 4 ? '<ol class="trackingSteps">' + stages(!!o.shipping).slice(0,4).map((label,step) =>
       '<li' + (step === o.stage ? ' aria-current="step"' : '') + '>' +
       (step < o.stage ? '✓ ' : '') + (step === o.stage ? '<strong>'+esc(label)+'</strong>' : esc(label)) + '</li>').join('')+'</ol>' : ''}
+    ${o.pickupSite?'<p>'+esc(o.pickupSite)+'</p>':''}
+    ${o.stops?.map(s=>'<p>'+esc(new Date(s.at).toLocaleString())+' · '+esc(s.note)+'</p>').join('')||''}
     ${o.tracking ? '<p>' + esc(o.courier) + ' · ' + esc(o.tracking) + '</p>' : ''}
     ${o.issue ? '<p>' + esc(o.issue) + '</p>' : ''}
     ${o.proof ? '<p>' + esc(o.proof) + '</p>' : ''}

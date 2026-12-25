@@ -32,3 +32,97 @@ test('INT-45 / INT-58 assigned transaction refuses peers, expiration and suspens
   assert.equal(journals()[0].reason,'Correct basis')
   assert.throws(()=>decide(id,true))
 })
+import {enter,activeUser,shop} from '../src/features/account/profiles.ts'
+import {review,outlets,requestStock,transfers,routeStock} from '../src/features/partners/network.ts'
+import {lotId,report,resolve,corrections} from '../src/features/operations/corrections.ts'
+import {availableUnits,journal} from '../src/features/inventory/stock.ts'
+import {lotStock,allocate} from '../src/features/inventory/lots.ts'
+const login=n=>{enter(n+'@example.test',n,'Local');return activeUser().ref}
+function partner(role){
+  const ref=login('partner'+role)
+  shop('data',{kind:'applications',value:[{role,city:0}],revision:0})
+  review(ref,0,'Approved')
+  return ref
+}
+function branch(){
+  partner(1)
+  const o=outlets()[0].id
+  requestStock(o,0,5)
+  for(const step of ['Quoted','Accepted','Sent','Received'])routeStock(transfers()[0].id,step,3000)
+  return o
+}
+const units=o=>availableUnits(window.BimContent,o)[0]
+test('INT-31 independent lot count, stale review, surplus and shortage',()=>{
+  const o=branch(),l=lotId(lotStock(window.BimContent,o)[0])
+  assert.throws(()=>report(o,l,-6,false,'X','lost'))
+  const id=report(o,l,-2,false,'A','short'),stale=report(o,l,1,false,'B','found')
+  assert.throws(()=>resolve(id,'Approve','self'))
+  save('operator','Reviewer');resolve(id,'Approve','counted')
+  assert.equal(units(o),3)
+  assert.throws(()=>resolve(stale,'Approve','counted'))
+  assert.throws(()=>resolve(id,'Approve','again'))
+  assert.equal(corrections()[1].events[1].movement,journal()[0].id)
+  const plus=report(o,l,1,false,'C','surplus')
+  save('operator','Manager');resolve(plus,'Approve','verified')
+  assert.equal(units(o),4)
+})
+test('INT-32/33 damaged units unavailable through return and inspection, explicit release once',()=>{
+  const o=branch(),l=lotId(lotStock(window.BimContent,o)[0])
+  const id=report(o,l,-4,true,'D','broken')
+  assert.throws(()=>report(o,l,-1,true,'D','replay'))
+  assert.throws(()=>allocate(window.BimContent,{0:2},o))
+  save('operator','Reviewer')
+  for(const step of ['Return to HQ','Received at HQ'])resolve(id,step,'check')
+  assert.equal(units(),35)
+  assert.equal(units(o),1)
+  resolve(id,'Release inspected units','sound')
+  assert.equal(units(),39)
+  assert.throws(()=>resolve(id,'Release inspected units','again'))
+})
+import {carrier,pickupSite} from '../src/features/delivery/routes.ts'
+import {advance,orders,routeAction,logistics} from '../src/features/orders/fulfillment.ts'
+import {open,collectOrder} from '../src/features/pos/register.ts'
+import {storefrontRequest} from '../src/features/cart/submit.ts'
+function checkout(site){
+  const buyer=login('shopper')
+  storefrontRequest('data',{kind:'orders',revision:0,value:[{id:'BK',amount:1200,stage:1,items:{0:2},payment:{method:'Online'},shipping:site?1:0,pickupSite:site}]},buyer)
+  return buyer
+}
+test('INT-34 optional branch handover holds HQ units once',()=>{
+  const o=branch()
+  assert.throws(()=>checkout(o))
+  pickupSite(o,true)
+  const ref=checkout(o)
+  advance(ref,'BK',1)
+  assert.throws(()=>collectOrder(open('HQ','A','Cashier',0),'BK','proof'))
+  const s=open(o,'B','Counter',0)
+  collectOrder(s,'BK','proof')
+  assert.throws(()=>collectOrder(s,'BK','again'))
+  assert.deepEqual([units(),units(o)],[33,5])
+})
+test('INT-35 courier snapshot, two checkpoints and delivery',()=>{
+  const ref=checkout()
+  carrier('Fast','HQ',20,true)
+  routeAction(ref,'BK','Assign courier','T1','Fast')
+  carrier('Fast','HQ',20,false)
+  assert.throws(()=>routeAction(ref,'BK','Assign courier','T2','Fast'))
+  advance(ref,'BK',1)
+  for(const stop of ['Depot','Door'])routeAction(ref,'BK','Checkpoint',stop)
+  advance(ref,'BK',2,false,'handover')
+  const o=orders(activeUser())[0]
+  assert.equal(o.stage,3)
+  assert.equal(o.route.rate,20)
+  assert.deepEqual(o.stops.map(s=>s.note),['Depot','Door'])
+  login('other');assert.equal(orders(activeUser()).length,0)
+})
+test('INT-36 failed route is isolated until inspected and refunded',()=>{
+  const ref=checkout()
+  advance(ref,'BK',1);logistics(ref,'BK','Failed','address')
+  routeAction(ref,'BK','Receive return','seal')
+  assert.equal(units(),38)
+  assert.throws(()=>logistics(ref,'BK','Retry','again'))
+  routeAction(ref,'BK','Release','inspected')
+  assert.equal(units(),40)
+  assert.equal(orders(activeUser())[0].claim.state,'Refunded')
+  assert.throws(()=>routeAction(ref,'BK','Release','duplicate'))
+})

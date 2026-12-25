@@ -33,6 +33,10 @@ export type Benefits = {
   commission: number
 }
 export interface Order {
+  pickupSite?:string
+  route?:{name:string;outlet:string;rate:number}
+  stops?:{at:number;note:string}[]
+  originReceipt?:string
   promo?: import('../storefront/model').Deal
   allocations?: Allocation[]
   id: string
@@ -277,6 +281,7 @@ export function logistics(
 ) {
   ensure(value.trim(), 'Enter details.')
   update(ref, id, action + ' · ' + value, (o) => {
+    ensure(!o.originReceipt&&!o.claim,'Returned to origin.')
     if (action === 'Correction') {
       ensure(o.stage === 0 && !o.payment?.correction, 'Review closed.')
       o.payment = { ...o.payment, method: 'Transfer', correction: value }
@@ -287,6 +292,7 @@ export function logistics(
           tracking.trim(),
         'Enter a tracking number before dispatch.',
       )
+      delete o.route
       o.courier = value
       o.tracking = tracking
     } else {
@@ -350,5 +356,37 @@ export function decideCancellation(ref: string, id: string, approve: boolean) {
     o.cancellation.status = approve ? 'Cancelled' : 'Declined'
     if (approve)
       o.claim = { reason: o.cancellation.reason, state: 'Refunded', at: Date.now(), restock: true }
+  })
+}
+
+import {carriers} from '../delivery/routes.ts'
+import {staff} from '../admin/assignments.ts'
+export function routeAction(ref:string,id:string,step:'Assign courier'|'Checkpoint'|'Receive return'|'Release'|'Discard',note:string,name=''){
+  const carrier=carriers().find(c=>c.name===name&&c.active)
+  ensure(staff()===undefined&&note.trim(),'Head office and proof required.')
+  update(ref,id,step+' · '+note,o=>{
+    ensure(!o.claim&&!['Pending','Cancelled'].includes(o.cancellation?.status||''),'Order closed.')
+    if(step==='Assign courier'){
+      ensure(carrier&&o.stage===1&&!o.shipping&&!o.issue,'Select a live courier before dispatch.')
+      o.route={...carrier}
+      o.tracking=note
+      o.courier=name
+      return
+    }
+    ensure(o.stage===2,'Dispatch or prepare the order first.')
+    if(step==='Checkpoint'){
+      ensure(!o.issue&&!o.shipping,'Check current route.')
+      ;(o.stops??=[]).push({at:Date.now(),note})
+      return
+    }
+    ensure(o.issue,'Record failed delivery or non-collection first.')
+    if(step==='Receive return'){
+      ensure(!o.originReceipt,'Already received.')
+      o.originReceipt=note
+      return
+    }
+    ensure(o.originReceipt&&['Release','Discard'].includes(step),'Receive at origin first.')
+    o.cancellation={status:'Cancelled',reason:note}
+    o.claim={state:'Refunded',at:Date.now(),refundedAt:Date.now(),reason:note,restock:step==='Release'}
   })
 }

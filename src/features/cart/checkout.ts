@@ -148,6 +148,7 @@ function checkout() {
         amount: total + v.fee,
         delivery: { address, date, slot, fee: v.fee },
         shipping: v.pickup ? 1 : 0,
+        pickupSite:v.pickupSite||undefined,
         stage: payment.method === 'Transfer' ? 0 : 1,
         payment,
         cardId: v.cardId,
