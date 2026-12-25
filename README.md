@@ -1,20 +1,31 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/v8.2-customer-experience-ux`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/v8.3-mobile-performance-stabilization`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
-Use Git, npm and Node.js 24.15+ on 24.x (also supported on 22.22.2+ within 22.x, or 26+). See the [V8.2 baseline](docs/V8.2-BASELINE-REVIEW.md) and [customer experience acceptance report](docs/V8.2-CUSTOMER-UX-ACCEPTANCE.md). From the project root run the following commands.
+Use Git, npm and Node.js 24.15+ on 24.x (also supported on 22.22.2+ within 22.x, or 26+). See the [V8.3 baseline](docs/V8.3-BASELINE-REVIEW.md), [mobile performance acceptance](docs/V8.3-MOBILE-PERFORMANCE-ACCEPTANCE.md) and [individual cold samples](docs/V8.3-COLD-RUNS.csv). Previous reports include the [V8.2 baseline](docs/V8.2-BASELINE-REVIEW.md) and [customer experience acceptance report](docs/V8.2-CUSTOMER-UX-ACCEPTANCE.md). From the project root run the following commands.
 
 ```sh
 npm ci --include=dev
 npm run lint
+npm run typecheck
 npm test
 npm run build
-npm run dev
 ```
 
-Open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. Serve the entire build at the domain root on one origin. The shop, admin and offline catalog use `index.html`, `admin.html` and `offline.html` respectively.
+Use `npm run dev` for development. For verification, install the matching browsers with `npx playwright install chromium firefox webkit` if missing. Leave port 4281 available for the test preview. After the build, run these checks and start the production preview at [localhost port 4310](http://localhost:4310/).
+
+```sh
+npm run e2e -- --workers=2 --retries=0
+npm run e2e -- --workers=1 --retries=0 --repeat-each=10 -g "product photo enlarges"
+npm audit
+npm audit --omit=dev
+git diff --check
+npm run preview -- --host localhost --strictPort --port 4310
+```
+
+With the development server running, open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. Serve the entire build at the domain root on one origin. The shop, admin and offline catalog use `index.html`, `admin.html` and `offline.html` respectively.
 
 On Ubuntu, `bash scripts/sync-local.sh` targets the BIMKETHA frontend directory in Documents. Pass another directory as the first argument to override it. The script clones into an empty directory or fast-forwards a clean checkout with a matching origin. It leaves other branches in place. It stops on uncommitted files, unexpected origins, diverged integration commits or an active Git operation. It runs a clean npm dependency install, tests and a build. It does not push or deploy.
 
