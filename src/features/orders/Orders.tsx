@@ -115,6 +115,7 @@ export function Orders() {
               {o.courier} · {o.tracking}
             </p>
           )}
+          {o.pickupSite&&<p>Collect at {o.pickupSite} · use the assigned POS.</p>}
           {o.issue && <p>Failed delivery · {o.issue}</p>}
           {o.proof && <p>Handover · {o.proof}</p>}
           {displayStage(o) === 1 && !o.shipping && (
@@ -213,7 +214,7 @@ export function Orders() {
                   {o.issue ? 'Retry delivery' : 'Record failed delivery'}
                 </button>
               )}
-              {o.stage === 2 && !o.issue && (
+              {o.stage === 2 && !o.issue && !o.pickupSite && (
                 <button
                   className="primary"
                   onClick={() => {

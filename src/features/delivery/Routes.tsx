@@ -1,9 +1,21 @@
+import {staff} from '../admin/assignments'
+import {advance} from '../orders/fulfillment'
 import {carrier,carriers,pickupSite,pickupSites} from './routes'
 import {outlets} from '../partners/network'
 import {allOrders,logistics,routeAction} from '../orders/fulfillment'
 import {EditorForm,useNotice,choices} from '../admin/controls'
 export function Routes(){
   const {notice,run}=useNotice()
+  const a=staff()
+  if(a!==undefined)return <>
+    <h2>Assigned deliveries</h2>
+    {notice}
+    {a&&allOrders().filter(({order:o})=>o.route?.outlet===a.outlet&&[1,2].includes(o.stage)&&!o.issue&&!o.claim).map(({user,order:o})=><section className="panel" key={o.id}>
+      <p>{o.id} · {o.courier} · {o.tracking}</p>
+      {o.stage===1?<button onClick={()=>run(()=>advance(user.ref,o.id,1))}>Dispatch</button>:
+        <EditorForm fields={[[ 'action','Action',choices('Checkpoint','Deliver')],['note','Public checkpoint or handover proof']]} submit={v=>v.action==='Deliver'?advance(user.ref,o.id,2,false,v.note):routeAction(user.ref,o.id,'Checkpoint',v.note)}/>}
+    </section>)}
+  </>
   return <>
     <h2>Local fulfilment · simulation</h2>
     <p>Web reservations remain at HQ. Enable an optional handover point for future orders. Courier rates are estimates only.</p>

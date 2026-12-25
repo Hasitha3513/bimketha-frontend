@@ -243,7 +243,7 @@ function update(ref: string, id: string, note: string, action: (o: Order) => voi
     localStorage.setItem('bimketha.browser.records', crypto.randomUUID())
   } catch {}
 }
-export function advance(ref: string, id: string, from: number, reject = false, proof = '') {
+export function advance(ref: string, id: string, from: number, reject = false, proof = '', counter='HQ') {
   const owner=from>0 && customers().find(x=>x.ref===ref)
   const pickup=owner && orders(owner).find(o=>o.id===id)?.shipping
   update(
@@ -266,6 +266,10 @@ export function advance(ref: string, id: string, from: number, reject = false, p
           canDispatch(o.allocations, window.BimContent),
           'Batch expired, hidden or on hold. Review the affected order.',
         )
+      const actor=staff()
+      if(actor!==undefined&&o.route)ensure(actor?.role==='Outlet manager'&&actor.outlet===o.route.outlet,'Check assigned delivery desk.')
+      if(from===2&&o.pickupSite)ensure(o.pickupSite===counter,'Collect at the selected location.')
+      if(from===2&&o.route)ensure(proof.trim(),'Enter handover evidence.')
       if (from===2 && o.shipping) ensure(proof.trim(),'Enter a collection reference.')
       if (from === 2) o.proof = proof.trim() || 'Demo handover'
       o.stage = reject ? 4 : from + 1
@@ -363,7 +367,8 @@ import {carriers} from '../delivery/routes.ts'
 import {staff} from '../admin/assignments.ts'
 export function routeAction(ref:string,id:string,step:'Assign courier'|'Checkpoint'|'Receive return'|'Release'|'Discard',note:string,name=''){
   const carrier=carriers().find(c=>c.name===name&&c.active)
-  ensure(staff()===undefined&&note.trim(),'Head office and proof required.')
+  const reviewer=staff()
+  ensure(note.trim()&&(reviewer===undefined||reviewer?.role==='Outlet manager'&&step==='Checkpoint'),'Head office or assigned checkpoint operator required.')
   update(ref,id,step+' · '+note,o=>{
     ensure(!o.claim&&!['Pending','Cancelled'].includes(o.cancellation?.status||''),'Order closed.')
     if(step==='Assign courier'){
@@ -375,7 +380,7 @@ export function routeAction(ref:string,id:string,step:'Assign courier'|'Checkpoi
     }
     ensure(o.stage===2,'Dispatch or prepare the order first.')
     if(step==='Checkpoint'){
-      ensure(!o.issue&&!o.shipping,'Check current route.')
+      ensure(!o.issue&&!o.shipping&&(reviewer===undefined||o.route?.outlet===reviewer?.outlet),'Check current route.')
       ;(o.stops??=[]).push({at:Date.now(),note})
       return
     }

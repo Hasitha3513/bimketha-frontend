@@ -55,8 +55,8 @@ export function Operations(){
     {hq&&<label>Review as <select value={operator()} onChange={e=>save('operator',e.target.value)}>{['Manager','Accounts','Reviewer'].map(s=><option key={s}>{s}</option>)}</select></label>}
     <Tabs items={{
       ...(finance?{Approvals:<Approvals/>,Reconciliation:<Adjustments/>}:{}),
-      ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>,Campaigns:<Campaigns/>,Policies:<Policies/>,Recovery:<Recovery/>,Quality:<Quality/>,Programs:<Programs/>,Insights:<Insights/>}:{}),
-      ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>,Branches:<Branches/>}:{}),
+      ...(hq?{Terminals:<Devices/>,Campaigns:<Campaigns/>,Policies:<Policies/>,Recovery:<Recovery/>,Quality:<Quality/>,Programs:<Programs/>,Insights:<Insights/>}:{}),
+      ...(hq||a.role==='Outlet manager'?{Fulfilment:<Routes/>,'Outlet counts':<Corrections/>,Branches:<Branches/>}:{}),
     }}/>
   </>
 }

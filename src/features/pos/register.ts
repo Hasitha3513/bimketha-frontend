@@ -220,9 +220,13 @@ export function reconcileSale(id: string) {
     pendingSales().some((x) => x.id === id && shiftAccess(x.outlet || 'HQ',shifts().find(s=>s.id===x.shift)?.cashier||'')),
     'Receipt already reconciled.',
   )
-  perform('Offline receipt reviewed', id, () =>
-    save('offlineReviewed', [...read<string[]>('offlineReviewed', []), id]),
-  )
+  const row=pendingSales().find(x=>x.id===id)!
+  const shift=shifts().find(s=>s.id===row.shift)
+  ensure(shift&&terminalEnabled(shift.outlet,shift.device),'Activate the original terminal first.')
+  perform('Offline receipt reviewed', id, () =>{
+    save('offlineReviewed', [...read<string[]>('offlineReviewed', []), id])
+    save('localChecks',[{id,shift:row.shift,at:Date.now()},...read<unknown[]>('localChecks',[])])
+  })
 }
 
 function postMember(ref: string, earned: number, credit: number) {
@@ -291,6 +295,6 @@ export function collectOrder(id:string, reference:string, proof:string){
   const rows=allOrders().filter(x=>x.order.id===reference.trim())
   ensure(rows.length===1 && (rows[0].order.pickupSite||'HQ')===shift.outlet && rows[0].order.shipping && rows[0].order.stage===2,
     'Enter a ready collection order at the assigned counter.')
-  advance(rows[0].user.ref,rows[0].order.id,2,false,proof)
+  advance(rows[0].user.ref,rows[0].order.id,2,false,proof,shift.outlet)
   return 'Collected · '+rows[0].order.id
 }

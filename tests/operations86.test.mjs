@@ -532,3 +532,49 @@ test('agent expense reimbursement matches reviewed float and one drawer payment'
   assert.equal(drawer(shifts()[0]),300)
   assert.throws(()=>disburse(shift,v,'again'))
 })
+import {handGift,giftProofs} from '../src/features/trade/trade.ts'
+import {reassign,terminalActivity} from '../src/features/pos/devices.ts'
+import {reconcileSale} from '../src/features/pos/register.ts'
+test('corporate gifts consume one pack per approved invoice recipient only',()=>{
+  const id=prepare({buyer:'Demo',sku:0,units:2,discount:0,fee:0,valid:today(),consent:true,dispatch:today(),recipients:'A,B'})
+  save('operator','Reviewer');decideQuote(id,'Approve');decideQuote(id,'Invoice')
+  assert.throws(()=>handGift(id,'A','early'))
+  save('operator','Manager');decide(quotes()[0].invoice,true)
+  handGift(id,'A','proof')
+  assert.throws(()=>handGift(id,'A','duplicate'))
+  handGift(id,'B','proof')
+  assert.equal(giftProofs().length,2);assert.equal(units(),38)
+})
+test('terminal reassignment requires closure and reconciliation with local timestamp',()=>{
+  const o=branch()
+  configure('HQ','Desk',true)
+  const id=open('HQ','Desk','Operator',0)
+  save('basket.'+id,{0:2})
+  const old=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  let sale
+  try{
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:false}})
+    sale=charge(id,tender)
+  }finally{if(old)Object.defineProperty(globalThis,'navigator',old);else delete globalThis.navigator}
+  assert.throws(()=>reassign('HQ','Desk',o))
+  close(id,1200)
+  assert.throws(()=>reassign('HQ','Desk',o))
+  reconcileSale(sale.id)
+  assert.ok(terminalActivity('HQ','Desk').last)
+  reassign('HQ','Desk',o)
+  assert.throws(()=>open('HQ','Desk','Operator',0))
+  assert.ok(open(o,'Desk','Counter',0))
+})
+test('assigned outlet only after courier reassignment, checkpoint and proof',()=>{
+  const site=branch(),buyer=checkout()
+  carrier('First','HQ',10,true);carrier('Branch',site,20,true)
+  routeAction(buyer,'BK','Assign courier','ref1','First')
+  routeAction(buyer,'BK','Assign courier','ref2','Branch')
+  const a=assign('HQ','Outlet manager','HQ'),b=assign('Outlet','Outlet manager',site)
+  preview(a);assert.throws(()=>advance(buyer,'BK',1))
+  preview(b);advance(buyer,'BK',1)
+  routeAction(buyer,'BK','Checkpoint','Desk')
+  assert.throws(()=>advance(buyer,'BK',2))
+  advance(buyer,'BK',2,false,'handover')
+  assert.equal(orders(activeUser())[0].proof,'handover')
+})
