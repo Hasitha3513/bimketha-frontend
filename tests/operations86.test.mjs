@@ -953,3 +953,51 @@ test('guidance preserves prior drafts and independent partial review never posts
   assert.equal(estimates('HQ', sale.id)[0].quote.difference, 50)
   assert.deepEqual(journal(), snapshot)
 })
+
+import { pendingSales } from '../src/features/pos/register.ts'
+test('INT-37 offline agent estimate and reversal net to zero after receipt review', () => {
+  const agent = partner(0)
+  toggleAttribution()
+  const shift = open('HQ', 'Demo', 'Counter', 0)
+  save('basket.' + shift, { 0: 2 })
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  let sale
+  try {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: false } })
+    sale = charge(shift, { ...tender, agentCode: agent })
+    assert.equal(sale.attribution.estimate, 60)
+    assert.equal(pendingSales()[0].id, sale.id)
+    assert.throws(() => reconcileSale(sale.id))
+  } finally {
+    if (old) Object.defineProperty(globalThis, 'navigator', old)
+    else delete globalThis.navigator
+  }
+  reconcileSale(sale.id)
+  refund(shift, sale.id, 'Reviewed return')
+  assert.throws(() => refund(shift, sale.id, 'Replay'))
+  const linked = journal().filter((m) => m.attribution?.agent === agent)
+  assert.equal(linked.length, 2)
+  assert.equal(linked[0].reversed, sale.id)
+  assert.equal(linked.reduce((n, m) => n + m.attribution.estimate, 0), 0)
+  assert.equal(balance(agent).commission, 0)
+  assert.equal(pendingSales().length, 0)
+  assert.equal(units(), 40)
+})
+
+test('agent ranking groups equal delivered totals and respects reporting dates', () => {
+  for (const n of ['a', 'b', 'c']) {
+    const agent = login('seller' + n)
+    shop('data', { kind: 'applications', value: [{ role: 0, city: 0 }], revision: 0 })
+    review(agent, 0, 'Approved')
+    const buyer = login('buyer' + n)
+    const quantity = n === 'c' ? 2 : 3
+    const order = {
+      id: n, items: { 0: quantity }, amount: quantity * 600, referral: agent, stage: 1, payment: { method: 'Online' },
+    }
+    storefrontRequest('data', { kind: 'orders', revision: 0, value: [order] }, buyer)
+    advance(buyer, n, 1)
+    advance(buyer, n, 2)
+  }
+  assert.deepEqual(leaders(today(), today()).map((r) => [r.rank, r.sales]), [[1, 1800], [1, 1800], [3, 1200]])
+  assert.deepEqual(leaders('2020-01-01', '2020-01-02'), [])
+})
