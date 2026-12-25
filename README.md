@@ -1,6 +1,8 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local branch `feature/v8.6-remaining-frontend-completion` starts at V8.5 `998648ba3d988a909d817284fb7fcbe353b376f8`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused for local V8.6.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local branch `feature/v8.7-mobile-paint-recovery` starts at V8.6 `eb1d9aa50fd15f7cb9ef17c6a0d60af6096e77d2`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused for local V8.7.
+
+See the [V8.7 paint recovery report](docs/V8.7-PERFORMANCE-ACCEPTANCE.md) for regression results, mobile and desktop comparisons and the [96 cold measurements](docs/V8.7-COLD-RUNS.csv).
 
 Open the [Operations desk](http://localhost:4310/admin.html#operations) for approvals, inventory corrections, reconciliation, campaigns and local recovery. Use the last V8.6 columns in the [matrix](docs/V8.6-FRONTEND-REQUIREMENTS-MATRIX.csv). See [local acceptance](docs/V8.6-FINAL-ACCEPTANCE.md), [57 dispositions](docs/V8.6-57-REQUIREMENTS-CLOSURE.md), [integration evidence](docs/V8.6-INTEGRATION-EVIDENCE.md), [owner decisions](docs/V8.6-OWNER-DECISIONS.md), [test procedure](docs/V8.6-TEST-EVIDENCE.md) and [performance](docs/V8.6-PERFORMANCE-ACCEPTANCE.md).
 
