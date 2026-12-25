@@ -1,4 +1,5 @@
 import { requests, reviewClosure } from '../account/privacy'
+import { consent } from '../engagement/service'
 import { inactive } from '../account/profiles'
 import { EditorForm, useNotice } from '../admin/controls'
 import { issueCredit, issueGiftCard, verifications, verifyID } from '../account/services'
@@ -93,6 +94,16 @@ export function Customers() {
         ]}
         label="Issue gift card"
         submit={v => issueGiftCard(v.ref, v.code, +v.amount)}
+      />
+      <EditorForm title="Personal offer · demo member voucher"
+        fields={[
+          ['ref','Opted-in recipient', customers().filter(u => !inactive(u.ref) && consent()[u.ref]).map(u => [u.ref, u.name + ' · ' + u.ref])],
+          ['code','Voucher code (DEMO-…)'],
+          ['offer','Personal offer message'],
+          ['amount','Voucher value LKR','count'],
+        ]}
+        label="Issue stored-value voucher"
+        submit={v => issueGiftCard(v.ref, v.code, +v.amount, v.offer)}
       />
       {!rows.length && <Empty text="Local customers appear after their first sign-in." />}
     </>

@@ -18,8 +18,8 @@ export function SignIn({title,reason,lang,complete,cancel}:LoginProps){
     select(using);emailChanged(address)
     pending(true)
     try{
-      if(!enter(address,name,using,mode==='factor'?code:'')){
-        if(mode==='factor')show(t('Check the code','කේතය පරීක්ෂා කරන්න','குறியீட்டை சரிபார்க்கவும்'))
+      if(!enter(address,name,using,(mode==='factor'||mode==='recover')?code:'')){
+        if(mode==='factor'||mode==='recover')show(t('Check the code','කේතය පරීක්ෂා කරන්න','குறியீட்டை சரிபார்க்கவும்'))
         else step('factor')
         return
       }
@@ -37,8 +37,10 @@ export function SignIn({title,reason,lang,complete,cancel}:LoginProps){
       <div className="aRow">{['Google','Facebook'].map(x=><button className="aSocial" key={x} disabled={busy} onClick={()=>connect(x,x.toLowerCase()+'@example.test')}>{x} · Demo</button>)}</div>
       <div className="aRow"><button className="aSocial" onClick={()=>step('email')}>{t('Email','ඊමේල්','மின்னஞ்சல்')}</button><button className="aSocial" onClick={()=>step('otp')}>{otp}</button></div>
       <div className="aRow"><button onClick={()=>step('register')}>{t('Create account','ලියාපදිංචිය','பதிவு செய்')}</button><button onClick={()=>step('reset')}>{t('Forgot password?','මුරපදය අමතකද?','கடவுச்சொல் மறந்ததா?')}</button></div>
+      <button onClick={()=>step('recover')}>{t('Recover with a backup code','උපස්ථ කේතයෙන් ගිණුම ලබාගන්න','மாற்றுக் குறியீட்டால் கணக்கை மீட்கவும்')}</button>
     </>:<form className="aForm" onSubmit={e=>{
       e.preventDefault()
+      if(mode==='recover')return void connect('Recovery')
       if(mode==='factor')return void connect(method)
       if(mode==='password'){step('email');return}
       if(mode==='check'||mode==='mobile-code'||mode==='reset-code'){
@@ -58,6 +60,7 @@ export function SignIn({title,reason,lang,complete,cancel}:LoginProps){
       </label>:['check','mobile-code','factor','reset-code'].includes(mode)?<label>{mode==='factor'?'2FA':'OTP'} · {demoCode}<input required autoComplete="off" value={code} onChange={e=>input(e.target.value)}/></label>:
       mode==='password'?<p>{t('Reset simulated. No password is saved. Continue with an email code.','මුරපද වෙනස් කිරීම අත්හදා බැලුවා. කේතයක් භාවිත කරන්න.','மீட்டமைப்பு சோதனை முடிந்தது. மின்னஞ்சல் குறியீட்டைப் பயன்படுத்தவும்.')}</p>:
       <label>{t('Demo email','ආදර්ශ ඊමේල්','மாதிரி மின்னஞ்சல்')}<input type="email" required maxLength={128} value={email} onChange={e=>emailChanged(e.target.value)}/></label>}
+      {mode==='recover'&&<label>{t('Single-use demo backup code','එක් වරක් භාවිත කළ හැකි ආදර්ශ උපස්ථ කේතය','ஒருமுறை பயன்படுத்தும் மாதிரி மாற்றுக் குறியீடு')}<input required autoComplete="off" value={code} onChange={e=>input(e.target.value)}/></label>}
       <button className="primary" disabled={busy}>{confirm}</button>
       <button type="button" onClick={back}>{t('Back','ආපසු','திரும்பு')}</button>
     </form>}

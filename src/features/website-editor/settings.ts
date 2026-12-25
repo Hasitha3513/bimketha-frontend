@@ -36,6 +36,8 @@ function featurePanel() {
       hint(
         'Members-only features stay visible with a lock. Signing in returns the shopper to the selected action.',
       ) +
+      Lang() +
+      trn('Delivery and returns · demo help text', 'club.deliveryNote', 480) +
       title('Require shop sign-in') +
       field('memberAssistant', 'Use the shopping assistant') +
       field('memberCommunity', 'Read community posts') +

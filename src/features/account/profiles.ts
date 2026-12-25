@@ -69,6 +69,8 @@ export function enter(email: string, name: string, method: string, code = '') {
     throw Error('Check the demo email.')
   const people = customers()
   let user = people.find((c) => c.email === address)
+  if (method === 'Recovery' && (!user?.factor || code === demoCode || !user.codes.includes(code.replaceAll('-', ''))))
+    return false
   if (!user) {
     user = {
       email: address,

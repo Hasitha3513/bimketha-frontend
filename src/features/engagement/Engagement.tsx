@@ -12,7 +12,7 @@ import {
   reply,
   toggleCourse,
   lesson,
-  optIn,
+  optIn, mailbox, markMessage,
   sendLocal,
   audience,
   changePlan,
@@ -141,9 +141,17 @@ export function Engagement() {
   )
 }
 export function Inbox({ lang }: { lang: number }) {
+  const [archived, folder] = useState(false)
+  const [, update] = useState(0)
   const u = activeUser()
   if (!u) return null
   const t = (a: string, b: string, c: string) => [a, b, c][lang]
+  const state = mailbox(u.ref)
+  const mail = messages().filter(m => m.recipients.includes(u.ref) && (state[m.id] === 'Archived') === archived)
+  function change(id:string, value:Parameters<typeof markMessage>[2]) {
+    markMessage(u!.ref,id,value)
+    update(n=>n+1)
+  }
   return (
     <section className="partnerHub">
       <label>
@@ -151,17 +159,19 @@ export function Inbox({ lang }: { lang: number }) {
           type="checkbox"
           style={{ width: 18 }}
           checked={!!consent()[u.ref]}
-          onChange={(e) => optIn(e.target.checked)}
+          onChange={(e) => { optIn(e.target.checked); update(n=>n+1) }}
         />{' '}
         {t('Receive shop updates here', 'වෙළඳසැලේ පණිවිඩ ලබාගන්න', 'கடை அறிவிப்புகளைப் பெறவும்')}
       </label>
-      {messages()
-        .filter((m) => m.recipients.includes(u.ref))
-        .map((m) => (
-          <p key={m.id} className="panel">
-            {m.body}
-          </p>
-        ))}
+      <button onClick={()=>folder(!archived)}>{archived?t('Inbox','ලැබුණු පණිවිඩ','உள்வரவு'):t('Archived messages','සංරක්ෂිත පණිවිඩ','காப்பகச் செய்திகள்')}</button>
+      <p role="status">{mail.length ? t('Messages','පණිවිඩ','செய்திகள்')+' · '+mail.length : t('No messages','පණිවිඩ නැත','செய்திகள் இல்லை')}</p>
+      {mail.map(m => <article key={m.id} className="panel">
+        <p>{m.body}</p>
+        {!archived && <button onClick={()=>change(m.id,state[m.id]==='Read'?'Unread':'Read')}>
+          {state[m.id]==='Read'?t('Mark unread','නොකියවූ ලෙස සලකන්න','படிக்காததாகக் குறி'):t('Mark read','කියවූ ලෙස සලකන්න','படித்ததாகக் குறி')}
+        </button>}
+        <button onClick={()=>change(m.id,archived?'Unread':'Archived')}>{archived?t('Restore','යළි ගන්න','மீட்டெடு'):t('Archive','සංරක්ෂණය','காப்பகப்படுத்து')}</button>
+      </article>)}
       <EditorForm
         lang={lang}
         title={t('Ask for help', 'සහාය ඉල්ලන්න', 'உதவி கேட்கவும்')}

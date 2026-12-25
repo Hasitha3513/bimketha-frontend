@@ -10,6 +10,7 @@ const names: Record<string, string> = {
   crossorigin: 'crossOrigin',
   fetchpriority: 'fetchPriority',
   'stroke-width': 'strokeWidth',
+  'shape-rendering': 'shapeRendering',
   'stroke-linecap': 'strokeLinecap',
   'stroke-linejoin': 'strokeLinejoin',
   'fill-rule': 'fillRule',

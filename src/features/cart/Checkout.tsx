@@ -247,7 +247,7 @@ export function Checkout(p: CheckoutProps) {
         {t('Demo gift card','ආදර්ශ තෑගි කාඩ්පත','மாதிரி பரிசு அட்டை')}
         <select value={cardId} onChange={e => chooseCard(e.target.value)}>
           <option value="">{t('Do not use','භාවිත නොකරන්න','பயன்படுத்த வேண்டாம்')}</option>
-          {cards.map(c => <option key={c.id} value={c.id}>{c.id} · {p.currency(c.amount)}</option>)}
+          {cards.map(c => <option key={c.id} value={c.id}>{c.offer ? t('Voucher','වවුචරය','வவுச்சர்')+' · ' : ''}{c.id} · {p.currency(c.amount)}</option>)}
         </select>
         {cardAmount > 0 && <output>− {p.currency(cardAmount)}</output>}
       </label>}

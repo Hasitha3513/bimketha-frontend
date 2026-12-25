@@ -14,7 +14,7 @@ import {
   link,
   verifications,
   submitID,
-  viewed,
+  viewed, historyEnabled, retainHistory,
 } from './services'
 import { EditorForm } from '../admin/controls'
 export type MemberProps = {
@@ -26,7 +26,7 @@ export type MemberProps = {
 }
 export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
   const user = activeUser(),
-    [printId, select] = useState('')
+    [printId, select] = useState(''), [feedback, report] = useState(''), [history, setHistory] = useState(historyEnabled)
   if (!user) return null
   const t = (en: string, si: string, ta: string) => [en, si, ta][lang]
   const site = window.BimContent,
@@ -87,6 +87,10 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
     )
   return (
     <section className="partnerHub">
+      <label><input type="checkbox" style={{width:18}} checked={history} onChange={e=>{
+        retainHistory(e.target.checked,user.ref)
+        setHistory(e.target.checked)
+      }}/>{t('Remember future product views','ඉදිරියේදී බලන නිෂ්පාදන මතක තබාගන්න','இனி பார்க்கும் பொருட்களை நினைவில் கொள்')}</label>
       <div className="metrics">
         <span>
           {t('Store credit', 'ගිණුමේ මුදල්', 'கடை வரவு')}
@@ -121,7 +125,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
             )}
           </div>
         ))}
-        {b.cards.map(c => <p key={c.id}>{cardLabel} · {c.id} · {currency(c.amount)}</p>)}
+        {b.cards.map(c => <p key={c.id}>{c.offer ? t('Personal voucher','පුද්ගලික වවුචරය','தனிப்பட்ட வவுச்சர்')+' · '+c.offer : cardLabel} · {c.id} · {currency(c.amount)}</p>)}
         {credits()
           .filter((c) => c.owner === user.ref)
           .map((c) => (
@@ -137,6 +141,17 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
         <h3>
           {b.loyalty >= 1000 ? 'Gold' : b.loyalty >= 250 ? 'Silver' : 'Green'} · {user.ref}
         </h3>
+        <p>{t('Loyalty points','පක්ෂපාතිත්ව ලකුණු','விசுவாசப் புள்ளிகள்')} · {b.loyalty} · Green 0 / Silver 250 / Gold 1000</p>
+        <progress value={Math.min(1000,Math.max(0,b.loyalty))} max={1000} aria-label={t('Tier progress','මට්ටමේ ප්‍රගතිය','நிலை முன்னேற்றம்')}/>
+        <button type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(linkURL)
+            report(t('Link copied','සබැඳිය පිටපත් කළා','இணைப்பு நகலெடுக்கப்பட்டது'))
+          } catch {
+            report(t('Copy the link below','පහත සබැඳිය පිටපත් කරන්න','கீழுள்ள இணைப்பை நகலெடுக்கவும்'))
+          }
+        }}>{t('Copy referral link','යොමු සබැඳිය පිටපත් කරන්න','பரிந்துரை இணைப்பை நகலெடு')}</button>
+        <p role="status">{feedback}</p>
         <a href={linkURL}>{linkURL}</a>
         <div style={{ maxWidth: 150 }} dangerouslySetInnerHTML={{ __html: qr(linkURL) }} />
       </details>

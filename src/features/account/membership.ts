@@ -249,7 +249,7 @@ const Member = (() => {
       document.querySelectorAll<HTMLElement>('.heart' + i).forEach((el) => el.classList.add('liked'))
     if (resume) resume()
   }
-  function reset() {
+  function reset(switching = false) {
     state.until = 0
     state.scope = ''
     giftingGiftingState.clearGift()
@@ -263,9 +263,14 @@ const Member = (() => {
     const url = new URL(location.href)
     for (const key of ['discover', 'gift', 'v', 'file', 'item', 'type', 'offers'])
       url.searchParams.delete(key)
+    if (switching) {
+      url.pathname = ['/', '/si/', '/ta/'][lang]
+      url.search = '?discover=account'
+      url.hash = ''
+    }
     location.replace(url.href)
   }
-  async function leave(btn: HTMLButtonElement) {
+  async function leave(btn: HTMLButtonElement, switching = false) {
     if (busy || isPreview) return
     busy = true
     btn.disabled = true
@@ -274,7 +279,7 @@ const Member = (() => {
       await request('leave')
 
       notify()
-      reset()
+      reset(switching)
     } catch {
       toast(problem())
       btn.disabled = false

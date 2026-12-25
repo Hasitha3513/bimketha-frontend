@@ -233,7 +233,7 @@ const Customer = (() => {
       `<div class="cuHomeBody">
    <div class="cuQuick">${quick('order', L.orders, go('orders'), list.length)}${quick('heart', wish(), 'saved()', visibleLikes().length)}${quick('address', L.addresses, go('addresses'), book().length)}</div>
    ${track}<div class="cuRows">${rows.join('')}</div>
-   <div class="cuFoot">${button(art('discover') + Club.name(), 'Customer.club()')}${isPreview ? '' : button(art('exit') + T('Sign out', 'ඉවත් වන්න', 'வெளியேறு'), 'Member.leave(this)')}</div>
+   <div class="cuFoot">${button(art('discover') + Club.name(), 'Customer.club()')}${isPreview ? '' : button(T('Switch account','ගිණුම මාරු කරන්න','கணக்கை மாற்று'),'Member.switchAccount(this)') + button(art('exit') + T('Sign out', 'ඉවත් වන්න', 'வெளியேறு'), 'Member.leave(this)')}</div>
    </div>`,
       'cuHome',
     )
@@ -343,6 +343,9 @@ const Customer = (() => {
         body += `<section class="cuOrder"><div class="row"><strong>${esc(o.id)}</strong><b>${money(o.amount)}</b></div>
     <small>${o.cancellation?.status === 'Cancelled' ? T('Cancelled', 'අවලංගු කළා', 'ரத்து செய்யப்பட்டது') : stages()[o.stage]} · ${o.gift ? giftKind(o.gift.kind) : o.shipping ? T('Pickup', 'ලබාගැනීම', 'கடையில் பெறுதல்') : gCostLabel()}</small>
     ${items}${o.promo ? dealLine({ ...o.promo, name: esc(o.promo.label) }) : ''}${o.gift ? giftTracking(o) : ''}
+    ${o.stage < 4 ? '<ol class="trackingSteps">' + stages().slice(0,4).map((label,step) =>
+      '<li' + (step === o.stage ? ' aria-current="step"' : '') + '>' +
+      (step < o.stage ? '✓ ' : '') + (step === o.stage ? '<strong>'+esc(label)+'</strong>' : esc(label)) + '</li>').join('')+'</ol>' : ''}
     ${o.tracking ? '<p>' + esc(o.courier) + ' · ' + esc(o.tracking) + '</p>' : ''}
     ${o.issue ? '<p>' + esc(o.issue) + '</p>' : ''}
     ${o.proof ? '<p>' + esc(o.proof) + '</p>' : ''}

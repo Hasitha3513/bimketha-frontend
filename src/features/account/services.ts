@@ -15,8 +15,13 @@ export function issueCredit(owner: string, amount: number, reason: string) {
 }
 export const memberKey = (key: string) => key + '.' + (activeUser()?.ref || 'guest')
 export const viewed = () => read<number[]>(memberKey('recent'), [])
+export const historyEnabled = () => read(memberKey('keepRecent'), true)
+export function retainHistory(enabled: boolean, owner: string) {
+  ensure(activeUser()?.ref === owner, 'Sign in again')
+  perform('History preference', String(enabled), () => save(memberKey('keepRecent'), enabled), owner)
+}
 export function remember(sku: number) {
-  if (!window.BimContent.products[sku]?.hidden)
+  if (historyEnabled() && !window.BimContent.products[sku]?.hidden)
     save(memberKey('recent'), [sku, ...viewed().filter((x) => x !== sku)].slice(0, 8))
 }
 type Alert = { sku: number; price: number }
@@ -73,15 +78,17 @@ export function verifyID(owner: string, accept: boolean) {
   perform('Identity ' + record.status, owner, () => save('verifications', list))
 }
 
-type GiftCard = { owner: string; id: string; amount: number; at: number }
+type GiftCard = { offer?: string; owner: string; id: string; amount: number; at: number }
 export const giftCards = () => read<GiftCard[]>('giftCards', [])
-export function issueGiftCard(owner: string, code: string, amount: number) {
+export function issueGiftCard(owner: string, code: string, amount: number, offer?: string) {
   const id = code.trim().toUpperCase()
   ensure(/^DEMO-[A-Z0-9-]{2,24}$/.test(id) && integer(amount) &&
     customers().some(u => u.ref === owner && !inactive(owner)), 'Select an active member, DEMO- code and whole amount.')
-  perform('Issue demo gift card', id, () => {
+  if (offer !== undefined) ensure(offer.trim() && offer.length <= 120 && read<Record<string,boolean>>('consent',{})[owner],
+    'Choose an opted-in member and enter a sample offer of up to 120 characters.')
+  perform(offer ? 'Issue demo voucher' : 'Issue demo gift card', id, () => {
     const cards = giftCards()
     ensure(!cards.some(c => c.id === id), 'Gift card reference already issued.')
-    save('giftCards', [{ owner, id, amount, at: Date.now() }, ...cards])
+    save('giftCards', [{ ...(offer ? {offer:offer.trim()} : {}), owner, id, amount, at: Date.now() }, ...cards])
   })
 }
