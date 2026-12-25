@@ -238,7 +238,7 @@ const Flash = (() => {
             .join('')
         : '<p>Select an available product and set its discount to preview this sale.</p>') +
       '</div>'
-    $('store').prepend(section)
+    $('catalog').after(section)
   }
   function addItem(i: number, button: HTMLButtonElement) {
     if (!offers().has(+i)) {

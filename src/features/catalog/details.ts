@@ -16,6 +16,7 @@ import {
   demo,
 } from '../storefront/start'
 import { Flash } from '../promotions/flash'
+import { visit, remember } from './navigation'
 import { detailGuide } from '../buying-guides/store'
 import { Member } from '../account/membership'
 import { Customer } from '../account/customer'
@@ -54,6 +55,8 @@ function followPrice(i: number) {
 function detail(i: number, initial = 1) {
   if (!P[i] || P[i].hidden) return
   if (!isPreview) window.BimLocal.remember(i)
+  visit('product',i)
+  remember({quantity:initial})
   units = initial
   const p = P[+i]
   show(tr(C[p.cat]), '<div id="productView"></div>', 'big')
@@ -62,7 +65,7 @@ function detail(i: number, initial = 1) {
     i,
     guide: detailGuide(i, () => units),
     initial,
-    setUnits: (n) => (units = n),
+    setUnits: (n) => { units = n; remember({quantity:n}) },
     addLabel: addText(),
     wish: wish(),
     liked: likes.includes(i),

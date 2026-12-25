@@ -1,4 +1,5 @@
 import { site, SiteModel } from '../storefront/core'
+import { visit } from './navigation'
 import { guideEntry } from '../buying-guides/store'
 import {
   P,
@@ -54,9 +55,10 @@ function renderShop() {
   })
   reveal()
 }
-function shop(c = -1) {
+function shop(c = -1, replace = false) {
   shut()
   storefrontAppState.category = C[c] && SiteModel.categoryOn(c) ? c : -1
+  visit('category',category,replace)
   renderShop()
   $('catalog').scrollIntoView()
 }

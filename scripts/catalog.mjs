@@ -1,0 +1,68 @@
+// Only immutable shipped catalog data enters the public build.
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { JSDOM } from 'jsdom'
+import { items, categories } from '../src/features/catalog/defaults.ts'
+import { defaultOrigin, href, languages, metadata } from '../src/features/catalog/discovery.ts'
+import { setHead } from '../src/features/catalog/head.ts'
+import { words } from '../src/features/buying-guides/model.ts'
+
+const origin = process.env.BIMKETHA_ORIGIN || defaultOrigin
+const site = new URL(origin)
+if (site.protocol !== 'https:' || site.origin !== origin) throw Error('BIMKETHA_ORIGIN must be a bare HTTPS origin')
+const template = readFileSync('dist/index.html','utf8')
+const urls = new Set()
+for (const lang of languages.keys()) {
+  const say = words(lang)
+  function emit(kind,id) {
+    const route = {kind,id,lang}
+    const path = href(kind,id,lang)
+    if (urls.has(path)) throw Error('Duplicate path ' + path)
+    urls.add(path)
+    const dom = new JSDOM(template)
+    const doc = dom.window.document
+    const info = metadata(route)
+    doc.documentElement.dataset.origin = origin
+    setHead(doc, route, info, origin, true)
+    const main = doc.createElement('main')
+    const add = (tag,text) => {
+      const el = doc.createElement(tag)
+      el.textContent = text
+      main.append(el)
+      return el
+    }
+    add('h1',info.heading)
+    add('p',info.description)
+    const img = add('img','')
+    img.src = '/' + info.image
+    img.alt = info.heading
+    img.width = 280
+    const cat = kind === 'product' ? items[id].cat : id
+    for (const [i,c] of categories.entries()) {
+      if (cat !== -1 && i !== cat) continue
+      add('h2',say(c))
+      const link = (k,n) => {
+        const title = metadata({kind:k,id:n,lang}).heading
+        add('a',title).href = href(k,n,lang)
+        main.append(doc.createElement('br'))
+      }
+      if (kind !== 'category') link('category',i)
+      if (kind !== 'guide') link('guide',i)
+      items.forEach((p,j) => {
+        if (p.cat === i && !(kind === 'product' && id === j)) link('product',j)
+      })
+    }
+    // No stale product content flashes before the browser's local release loads.
+    doc.querySelector('#root').innerHTML = '<noscript>' + main.outerHTML + '</noscript>'
+    mkdirSync('dist'+path,{recursive:true})
+    writeFileSync('dist'+path+'index.html',dom.serialize())
+    dom.window.close()
+  }
+  emit('home',-1)
+  categories.forEach((_,i) => { emit('category',i); emit('guide',i) })
+  items.forEach((p,i) => { if (!p.hidden) emit('product',i) })
+}
+writeFileSync('dist/robots.txt','User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
+writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
+  Array.from(urls,path=>'<url><loc>'+origin+path+'</loc></url>').join('\n')+'\n</urlset>\n')
+mkdirSync('dist/admin',{recursive:true})
+writeFileSync('dist/admin/index.html',readFileSync('dist/admin.html'))

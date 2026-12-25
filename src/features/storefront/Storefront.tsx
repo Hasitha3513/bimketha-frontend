@@ -163,7 +163,7 @@ export default function Storefront() {
   }, [])
   return (
     <>
-      <a id="skipCatalog" href="#catalog">
+      <a id="skipCatalog" href={location.pathname + location.search + "#catalog"}>
         Skip to products
       </a>
       <header id="header" />

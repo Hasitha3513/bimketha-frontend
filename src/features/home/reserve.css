@@ -60,7 +60,7 @@
 #landing{height:var(--h);position:sticky;top:0;overflow:clip;isolation:isolate;--travel:0;--mx:0;--my:0}
 #landing :is(.landscape,.landscape i,.rdawn,.rstars,.rbase){position:absolute;inset:0;pointer-events:none}
 #landing .landscape{transform:scale(calc(1.015 + var(--travel)*.21)) translateY(calc(var(--travel)*4%));transform-origin:48% 61%}
-#landing .landscape img{width:100%;height:100%;object-fit:fill;transform:translate3d(calc(var(--mx)*-12px),calc(var(--my)*-9px),0);transition:transform 1.55s ease-out}
+#landing .landscape img{width:100%;height:100%;object-fit:cover;transform:translate3d(calc(var(--mx)*-12px),calc(var(--my)*-9px),0);transition:transform 1.55s ease-out}
 #landing .landscape i{background:linear-gradient(180deg,rgba(0,22,17,.87),rgba(4,28,23,.59) 17%,rgba(0,24,16,.36) 33%,transparent 55%,#061b1245 75%,#03170ef5 100%),radial-gradient(ellipse 38% 38% at 50% 31%,#07241f50,transparent)}
 #landing .rdawn{background:radial-gradient(ellipse 21% 30% at 14% 36%,#ffb5417a,transparent);mix-blend-mode:screen;animation:dawnPulse 6s ease-in-out infinite alternate}
 @keyframes dawnPulse{from{opacity:.37}to{opacity:.93;transform:scale(1.09)}}
@@ -159,12 +159,17 @@
 .storefront #catalog{padding:clamp(60px,6vw,110px) 0 clamp(50px,7vw,120px)}
 .rshop{position:relative;text-align:center}
 .rshop h2,.rgift h2{font-size:clamp(59px,6.8vw,124px);letter-spacing:-.05em;margin-top:9px}
-.rshop .rkicker{color:#967335}
+.rshop .rkicker{color:#70501d}
+[data-shop=night] .rshop .rkicker{color:#e8c889}
+#catalog a:is(.filter,.name,.visual,.bgEntry){text-decoration:none;cursor:pointer}
+#catalog a.name{display:block;color:inherit;overflow-wrap:anywhere}
+#catalog a.filter{display:inline-flex;align-items:center;min-height:44px}
+#catalog a:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 .rshop em{color:#836533}
 .rfind{position:absolute;right:0;bottom:15px;display:flex;gap:23px}
 .storefront .filters{justify-content:center;gap:9px 13px;margin:2.4vw 0 3.3vw}
-.storefront .filters button{border:0;background:none;border-radius:0;padding:7px 9px;position:relative;color:var(--ink);font-size:clamp(14px,1.05vw,20px)}
-.storefront .filters button.active,.storefront .filters button:hover{box-shadow:inset 0 -1px #916b22;color:#8e6825}
+.storefront .filters .filter{border:0;background:none;border-radius:0;padding:7px 9px;position:relative;color:var(--ink);font-size:clamp(14px,1.05vw,20px)}
+.storefront .filters .filter.active,.storefront .filters .filter:hover{box-shadow:inset 0 -1px #916b22;color:#8e6825}
 .storefront .visual{border-radius:4px}
 .storefront .product .visual img{transition:transform 1s cubic-bezier(.3,.61,.3,1)}
 .storefront .product .visual:hover img{transform:scale(1.075)}
@@ -217,7 +222,7 @@ html:not([lang=en]) .storefront #header nav{font-size:15px;gap:1.7vw}
  .storefront .products{grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 22px}
  .rstill{width:min(104vw,calc(var(--h)*1.42))}
  .storefront .filters{justify-content:start;flex-wrap:nowrap;overflow:auto;margin:24px 0 33px;padding-bottom:7px;scrollbar-width:thin}
- .storefront .filters button{white-space:nowrap}
+ .storefront .filters .filter{white-space:nowrap}
  .storefront .tools button{min-width:30px}
  .storefront #header .logo{font-size:25px}
  .rfoot{bottom:3%}

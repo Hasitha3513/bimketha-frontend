@@ -6,6 +6,7 @@ import { relevantProducts, teaStyle, words, type GuideSettings, type TeaStyle } 
 import { lessons } from './lessons'
 import { grades, gradeIntro, spelling } from './tea'
 import { examplesFor, type Example } from './photos'
+import { visit, remember } from '../catalog/navigation'
 import { CompareLink, PhotoCompare } from './PhotoCompare'
 
 type GuideProps = {
@@ -69,8 +70,17 @@ function GradeList({ lang, examples }: { lang: number; examples: Example[] }) {
 
 export function GuideReader(p: GuideProps) {
   const [category, setCategory] = useState(p.initial)
-  const [page, setPage] = useState<Page>(p.compare ? 'grades' : 'choose')
+  const [page, changePage] = useState<Page>(() => {
+    const last = history.state?.guidePage
+    return last === 'grades' || last === 'checks' ? last : p.compare ? 'grades' : 'choose'
+  })
+  const setPage = (next:Page) => {
+    remember({guidePage:next})
+    changePage(next)
+  }
   const [choice, setChoice] = useState(() => {
+    const saved = history.state?.choice
+    if (Number.isInteger(saved) && lessons[p.guides[p.initial].topic].choices[saved]) return Number(saved)
     if (p.initialProduct === undefined || p.guides[p.initial].topic !== 'tea') return 0
     const style = teaStyle(p.products[p.initialProduct])
     if (!style) return 0
@@ -103,6 +113,7 @@ export function GuideReader(p: GuideProps) {
         <div>
           <select aria-label={say(['Guide category', 'මඟපෙන්වීමේ කාණ්ඩය', 'வழிகாட்டி வகை'])}
             value={category} onChange={e => {
+              visit('guide',Number(e.currentTarget.value))
               setCategory(Number(e.currentTarget.value))
               setChoice(0)
               setPage('choose')
@@ -127,7 +138,7 @@ export function GuideReader(p: GuideProps) {
             : say(['What do you have in mind?', 'ඔබේ අවශ්‍යතාව මොකක්ද?', 'எதற்காக வாங்குகிறீர்கள்?'])}</h3>
           <div className="bgChoices">
             {lesson.choices.map((item, i) => (
-              <button key={i} type="button" aria-pressed={i === choice} onClick={() => setChoice(i)}>
+              <button key={i} type="button" aria-pressed={i === choice} onClick={() => { setChoice(i); remember({choice:i}) }}>
                 {i === choice && <Check aria-hidden="true" />}{say(item.label)}
               </button>
             ))}

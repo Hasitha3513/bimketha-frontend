@@ -263,7 +263,7 @@ function drawExtra() {
     .filter((k) => !c.showcase || !ms.includes(k))
     .map((k) => link(k))
     .join('')}</div></div>`
-  $('store').prepend(block)
+  $('catalog').after(block)
   if (F('mobile')) {
     document.body.insertAdjacentHTML(
       'beforeend',

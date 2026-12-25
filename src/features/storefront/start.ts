@@ -1,6 +1,8 @@
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import type { ReactElement } from 'react'
+import { visit, closeRoute, restore } from '../catalog/navigation'
+import { parseRoute } from '../catalog/discovery'
 import { openLinkedGuide } from '../buying-guides/store'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
@@ -25,7 +27,7 @@ type Control<K extends string> = K extends 'offersBtn'
 const $ = <K extends string>(id: K) => document.getElementById(id) as Control<K>,
   { get, set, items: P, categories: C, escape: esc } = BK
 const params = new URLSearchParams(location.search)
-let lang = SiteModel.preview ? Number(params.get('lang') || 0) : +get('lang', site.locale),
+let lang = SiteModel.preview ? Number(params.get('lang') || 0) : (parseRoute(new URL(location.href), +get('lang', site.locale))?.lang ?? 0),
   category = -1,
   bag = get('bag', {}),
   likes = get('likes', []),
@@ -123,12 +125,16 @@ function menu() {
 }
 function home() {
   shut()
+  category = -1
+  renderShop()
+  visit('home', -1)
   window.scrollTo(0, 0)
 }
 function switchLang(l: number) {
   lang = l
   set('lang', lang)
   draw()
+  visit('category',category,true)
 }
 function draw() {
   document.documentElement.lang = ['en', 'si', 'ta'][lang]
@@ -149,6 +155,7 @@ function shut() {
   dlg.close()
 }
 dlg.onclose = () => {
+  closeRoute()
   if ($('toast')?.parentElement === dlg) document.body.append($('toast'))
   if (!dlg.open) {
     clearInterval(filmTimer)
@@ -238,6 +245,11 @@ window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
 draw()
+function openLocation() {
+  restore(n => { category = n }, n => { lang = n; draw() })
+}
+openLocation()
+if (!isPreview) window.addEventListener('popstate', openLocation)
 if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
 Club.init()
 Flash.init()
@@ -280,7 +292,11 @@ window.addEventListener('storage', (e) => {
   )
     renderShop()
   if (e.key === 'bimketha.browser.records' && Member.active()) syncCustomer()
-  if (e.key === 'bimketha.browser.liveRevision' && !dlg.open && !$('memberGate').open) location.reload()
+  if (e.key === 'bimketha.browser.liveRevision') {
+    const active = $('memberGate').open ? $('memberGate') : dlg
+    if (!active.open || active.querySelector('#productView,.bgReader')) location.reload()
+    else active.addEventListener('close', () => location.reload(), { once: true })
+  }
   if (e.key && e.key === BK.storageKey('likes')) {
     likes = get('likes', []).filter((i) => P[+i])
     renderShop()
@@ -292,9 +308,8 @@ window.addEventListener('storage', (e) => {
   }
   if (e.key === 'bimketha.browser.lang') {
     if ($('memberGate').open) return
-    lang = +get('lang', 0)
     shut()
-    draw()
+    switchLang(+get('lang', 0))
   }
   if (e.key && e.key === BK.storageKey('orders') && dlg.open && dlg.classList.contains('cuHome')) account()
 })
