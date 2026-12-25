@@ -153,6 +153,22 @@ declare global {
     BimViews: typeof views
   }
 }
+// Startup must not depend on a running timer clock. Post one task on
+// engines without the priority scheduler and release both ports on delivery.
+function yieldToBrowser(): Promise<void> {
+  const scheduler = (window as Window & { scheduler?: { yield?: () => Promise<void> } }).scheduler
+  if (scheduler?.yield) return scheduler.yield()
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => {
+      port1.close()
+      port2.close()
+      resolve()
+    }
+    port2.postMessage(null)
+  })
+}
+
 export default function Storefront() {
   useEffect(() => {
     window.BimViews = views
@@ -162,8 +178,7 @@ export default function Storefront() {
       .then(async (shop) => {
         // Separate module evaluation from the initial synchronous React roots.
         // Mount and bind together so a painted control never misses its first tap.
-        const scheduler = (window as Window & { scheduler?: { yield?: () => Promise<void> } }).scheduler
-        await (scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0)))
+        await yieldToBrowser()
         if (!live) return
         shop.startStore()
         release = shop.bindActions()
