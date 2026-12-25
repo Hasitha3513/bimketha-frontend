@@ -1,3 +1,4 @@
+import {tillProducts} from '../partners/contracts'
 import {agentPreview,devices,attributionOn,terminalEnabled} from './devices'
 import {approved} from '../orders/fulfillment'
 import { ScanBasket } from './ScanBasket'
@@ -179,7 +180,7 @@ export function Terminal() {
 }
 function Billing({ id, outlet }: { id: string; outlet: string }) {
   const c = window.BimContent,
-    items = c.products,
+    items = tillProducts(outlet),
     lots = lotStock(c, outlet),
     stock = availableUnits(c, outlet),
     cart = basket(id),

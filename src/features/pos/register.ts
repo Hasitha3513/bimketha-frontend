@@ -1,3 +1,4 @@
+import {tillProducts} from '../partners/contracts.ts'
 import {agentPreview,terminalEnabled} from './devices.ts'
 import { shiftAccess, staff } from '../admin/assignments.ts'
 import { customers, inactive } from '../account/profiles.ts'
@@ -99,6 +100,7 @@ export function charge(id: string, t: Tender) {
   const { shift } = current(id),
     c = window.BimContent,
     items = basket(id),
+    products = tillProducts(shift.outlet),
     available = availableUnits(c, shift.outlet)
   const units: Bill = {},
     prices: Bill = {}
@@ -106,7 +108,7 @@ export function charge(id: string, t: Tender) {
   for (const [sku, n] of Object.entries(items)) {
     ensure(integer(n) && available[+sku] >= n, 'Check available stock.')
     units[sku] = -n
-    prices[sku] = c.products[+sku].price
+    prices[sku] = products[+sku].price
     gross += prices[sku] * n
   }
   ensure(

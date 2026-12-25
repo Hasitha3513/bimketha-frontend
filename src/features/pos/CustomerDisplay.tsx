@@ -1,3 +1,4 @@
+import {tillProducts} from '../partners/contracts'
 import { BrandSeal } from '../../shared/BrandSeal'
 import { useEffect, useState } from 'react'
 import { money, photo } from '../admin/ui'
@@ -39,9 +40,10 @@ export function CustomerDisplay({ id }: { id: string }) {
     }
   }, [id])
   const session = shifts().find((x) => x.id === id && !x.end)
+  const products=tillProducts(session?.outlet||'HQ')
   const lines = session
     ? Object.entries(basket(id))
-        .map(([key, n]) => ({ key, n, p: window.BimContent.products[+key] }))
+        .map(([key, n]) => ({ key, n, p: products[+key] }))
         .filter((x) => x.p)
     : []
   const gross = lines.reduce((total, x) => total + x.n * x.p.price, 0)

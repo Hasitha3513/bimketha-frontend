@@ -1,3 +1,4 @@
+import {rateFor} from './contracts.ts'
 import { allocate, type Allocation } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { customers, activeUser, inactive } from '../account/profiles.ts'
@@ -5,6 +6,7 @@ import { applications, approved } from '../orders/fulfillment.ts'
 import { record, journal, availableUnits } from '../inventory/stock.ts'
 export type Outlet = { id: string; owner: string; name: string; active: boolean; paused?: boolean; staff: string[] }
 export type Transfer = {
+  contract?:string
   allocations?: Allocation[]
   id: string
   owner: string
@@ -111,6 +113,11 @@ export function routeStock(id: string, next: Transfer['state'], amount = 0) {
     'The request has already moved.',
   )
   if (next === 'Quoted') {
+    const rate=rateFor(item.to==='Trade'?'Trade':'Supply',item.to==='Trade'?item.owner:item.to,item.sku)
+    if(rate){
+      ensure(item.units>=rate.min&&amount===item.units*rate.price,'Check the active contract rate and minimum.')
+      item.contract=rate.id
+    }
     ensure(integer(amount), 'Enter the quoted total.')
     item.total = amount
   }

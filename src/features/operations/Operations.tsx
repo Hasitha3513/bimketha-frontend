@@ -1,3 +1,4 @@
+import {Branches} from '../partners/Branches'
 import {Adjustments} from '../finance/Adjustments.tsx'
 import {Devices} from '../pos/Devices.tsx'
 import {Routes} from '../delivery/Routes.tsx'
@@ -43,7 +44,7 @@ export function Operations(){
     <Tabs items={{
       ...(finance?{Approvals:<Approvals/>,Reconciliation:<Adjustments/>}:{}),
       ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>}:{}),
-      ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>}:{}),
+      ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>,Branches:<Branches/>}:{}),
     }}/>
   </>
 }

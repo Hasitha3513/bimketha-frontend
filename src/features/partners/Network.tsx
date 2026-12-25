@@ -1,3 +1,4 @@
+import {rates} from './contracts'
 import { customerLabel } from '../account/labels'
 import { useState } from 'react'
 import { customers, activeUser } from '../account/profiles'
@@ -34,6 +35,7 @@ function Requests({ owner, lang = 0 }: { owner?: string; lang?: number }) {
   return (
     <>
       <h2>{t('Stock and wholesale requests')}</h2>
+      {owner&&rates().filter(r=>r.state==='Approved'&&(r.party===owner||outlets().some(o=>o.owner===owner&&o.id===r.party&&o.active))).map(r=><p key={r.id}>{r.party} · {r.kind} · SKU {r.sku+1} · {money(r.price)} × {r.min}+ · {r.from} – {r.until}</p>)}
       {notice}
       {!rows.length ? (
         <Empty text={t('No requests yet.')} />

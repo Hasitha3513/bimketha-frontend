@@ -21,6 +21,7 @@ export interface Movement {
   reversed?: string
   sale?: number
   paid?: number
+  cash?: number
   prices?: Record<string, number>
   allocations?: Allocation[]
   offline?: boolean
