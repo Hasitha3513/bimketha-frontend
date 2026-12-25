@@ -1,3 +1,5 @@
+import {Targets} from './Programs'
+import {reseller,resellers} from './programs'
 import {material} from '../governance/quality'
 import {Royalty} from '../governance/Policies'
 import {moderated,submissions,moderate,toggleModeration} from './network'
@@ -318,6 +320,7 @@ export function Partner({
             {x.name} · {t('Inventory and staff')}
           </summary>
           <Royalty outlet={x.id}/>
+          <Targets site={x.id}/>
           {material(x.id).map(d=><details key={d.id}><summary>{d.title} · {d.expiry}</summary><p>{d.body}</p></details>)}
           <OutletLedger id={x.id} lang={lang} />
           <p>{x.staff.join(', ')}</p>
@@ -334,6 +337,10 @@ export function Partner({
           ))}
         </details>
       ))}
+      {approved(u,2)&&<details><summary>{["Reseller","නැවත විකුණුම්කරු","மறுவிற்பனையாளர்"][lang]}</summary>
+        {resellers().filter(r=>r.owner===u.ref).map((r,i)=><p key={i}>{r.state} · {r.note}</p>)}
+        <EditorForm lang={lang} fields={[[ "note",t("Notes") ]]} submit={v=>reseller(u.ref,"Pending",v.note)}/>
+      </details>}
       {(stores.length > 0 || approved(u, 2)) && (
         <>
           <EditorForm
