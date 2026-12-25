@@ -43,6 +43,9 @@ function searchBox(query = '', scroll = 0) {
 }
 function results(query: string) {
   window.BimViews.search({ ...shopView(), query, categories: C,
+    stock: isPreview ? undefined : window.BimLocal.stock(),
+    sort: history.state?.sort, inStock: history.state?.inStock,
+    preferences: (sort, inStock) => remember({sort, inStock}),
     detail: i => {
       remember({query:$('q').value, panelScroll:$('panel').scrollTop})
       detail(i)

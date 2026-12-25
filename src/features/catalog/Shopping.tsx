@@ -50,17 +50,31 @@ function ProductRow(p: Entry & { original?: boolean }) {
     </button>
   )
 }
-export type SearchView = ShopView & { categories: string[][]; query: string }
+export type SearchView = ShopView & { categories: string[][]; query: string
+  stock?: number[]
+  sort?: string
+  inStock?: boolean
+  preferences?: (sort: string, inStock: boolean) => void
+}
 export function Search(p: SearchView) {
   const [query, set] = useState(p.query)
   const composing = useRef(false)
+  const [sort, order] = useState(p.sort || '')
+  const [inStock, filter] = useState(!!p.inStock)
+  function change(value: string, available: boolean) {
+    order(value)
+    filter(available)
+    p.preferences?.(value, available)
+  }
   const t = local(p.lang),
     term = query.trim().toLowerCase()
   const matches = p.products.flatMap((item, i) =>
-    !item.hidden && [...item.name, ...(p.categories[item.cat] || [])].join(' ').toLowerCase().includes(term)
+    !item.hidden && (!inStock || (p.stock?.[i] || 0) > 0) && [...item.name, item.size, ...(p.categories[item.cat] || [])].join(' ').toLowerCase().includes(term)
       ? [i]
       : [],
   )
+  if (sort === 'low' || sort === 'high')
+    matches.sort((a, b) => (p.price(a) - p.price(b)) * (sort === 'low' ? 1 : -1))
   const prompt = t(
     'Search products or categories',
     'නිෂ්පාදන හෝ කාණ්ඩ සොයන්න',
@@ -87,6 +101,17 @@ export function Search(p: SearchView) {
         aria-label={prompt}
         onChange={(e) => set(e.target.value)}
       />
+      <div className="ccRow">
+        <select aria-label={t('Sort results','ප්‍රතිඵල පෙළගස්වන්න','முடிவுகளை வரிசைப்படுத்து')}
+          value={sort} onChange={e => change(e.target.value, inStock)}>
+          <option value="">{t('Catalog order','නාමාවලිය අනුව','பட்டியல் வரிசை')}</option>
+          <option value="low">{t('Lowest price','අඩුම මිල','குறைந்த விலை')}</option>
+          <option value="high">{t('Highest price','වැඩිම මිල','அதிக விலை')}</option>
+        </select>
+        {p.stock && <label className="ccRow"><input type="checkbox" checked={inStock}
+          onChange={e => change(sort, e.target.checked)} />
+          {t('In stock','තොග ඇති','கையிருப்பில்')}</label>}
+      </div>
       <div id="hits" aria-live="polite">
         {matches.length
           ? matches.map((i) => <ProductRow key={i} i={i} {...p} />)
