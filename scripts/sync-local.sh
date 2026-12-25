@@ -2,14 +2,14 @@
 # Use bash scripts/sync-local.sh [destination]. This script never pushes.
 set -euo pipefail
 repo=https://github.com/Hasitha3513/bimketha-frontend.git
-branch=feature/visual-comparisons
+branch=feature/v8.1-performance-security-seo
 destination=${1:-/home/hasitha-wijerathna/Documents/BEMKETHA/BIMKETHA-FRONTEND}
 stop_sync() { printf '%s\n' "$*" >&2; exit 1; }
 for dep in git node npm; do
   command -v "$dep" >/dev/null || stop_sync "Missing $dep. Install Git and Node.js 24 with npm to continue."
 done
-node -e 'const [major,minor]=process.versions.node.split(".").map(Number);process.exit(major>=24 || (major===22 && minor>=13) ? 0 : 1)' ||
-  stop_sync "Use Node 22.13+ on the 22.x line or Node 24+."
+node -e 'const [major,minor,patch]=process.versions.node.split(".").map(Number);process.exit(major>=26 || (major===24 && minor>=15) || (major===22 && (minor>22 || (minor===22 && patch>=2))) ? 0 : 1)' ||
+  stop_sync "Use Node 24.15+ on 24.x, 22.22.2+ on 22.x or 26+."
 [[ ! -L "$destination" ]] || stop_sync "Destination is a symbolic link. Specify its real directory."
 if [[ ! -e "$destination" ]]; then
   mkdir -p -- "$destination"
@@ -50,6 +50,7 @@ fi
 git status --short --branch
 git log -1 --format='%h %s'
 npm ci --include=dev --no-audit --no-fund
+npm run lint
 npm test
 npm run build
 printf 'Updated and verified %s\nStart the frontend with\ncd %q && npm run dev\n' "$PWD" "$PWD"
