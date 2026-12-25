@@ -45,3 +45,27 @@ test('partial exchange estimate shows gross values without a second sale',async(
   await expect(page.getByText(/Select part of the original/)).toBeVisible()
   await expect(history.locator('option')).toHaveCount(2)
 })
+
+test('eight workspace calculators use their own business rules and clear prior inputs',async({page})=>{
+  const cases:[string,number[],string][]=[
+    ['05-009',[600,2,5,200],'Net commission · 50 LKR'],
+    ['06-014',[600,420],'Gross margin · 30 %'],
+    ['06-046',[1100,600,400],'Break-even units · 6'],
+    ['08-018',[1500,300,200,20],'Full cost per pack · 100 LKR'],
+    ['08-030',[1475,100,25],'14 units · 50 g left'],
+    ['12-009',[1200,900],'Product margin · 25 %'],
+    ['12-025',[2000,800,5],'Proposed commission · 60 LKR'],
+    ['12-058',[4,500,1400],'Simulated operating result · 600 LKR'],
+  ]
+  for(const [id,values,expected] of cases){
+    await page.goto('/admin.html#records?module=UX-'+id)
+    const panel=page.getByRole('region',{name:'Scenario calculator'})
+    await expect(page.locator('.records')).toContainText('UX-'+id)
+    const inputs=panel.getByRole('spinbutton')
+    await expect(inputs.first()).toHaveValue('')
+    for(const [i,n] of values.entries())await inputs.nth(i).fill(String(n))
+    await expect(panel.locator('output')).toContainText(expected)
+    await inputs.first().fill('-1')
+    await expect(panel.locator('output')).toContainText('Check')
+  }
+})

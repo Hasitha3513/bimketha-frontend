@@ -1,3 +1,6 @@
+import { assess } from './policies/checks'
+import { policies } from './policies/index'
+import { settings } from '../orders/fulfillment'
 import { Analytics } from '../analytics/Analytics'
 import { useState } from 'react'
 import { money, Metrics } from '../admin/ui'
@@ -8,59 +11,12 @@ import { purchases, runs } from '../warehouse/supply'
 import { outlets, transfers } from '../partners/network'
 import { rows, type Screen } from './directory'
 export function Insight({ screen: s }: { screen: Screen }) {
-  const [n, units] = useState(10),
-    [price, amount] = useState(500),
-    [cost, basis] = useState(300),
-    [rate, percentage] = useState(5)
   const sales = allOrders(),
     low = availableUnits(window.BimContent)
       .map((n, i) => ({ n, i }))
       .filter((x) => x.n < 10),
     ledger = trial()
-  if (s.type === 'calc') {
-    const capacity = s.title === 'Capacity calculator',
-      commission = s.title.includes('Commission')
-    return (
-      <section className="panel">
-        <div className="form">
-          {[
-            [capacity ? 'Pack size g' : 'Units', n, units],
-            [capacity ? 'Available g' : 'Price per unit', price, amount],
-            [capacity ? 'Waste g' : 'Cost per unit', cost, basis],
-            ['Commission %', rate, percentage],
-          ].map(([label, value, update], i) => (
-            <label key={i}>
-              {String(label)}
-              <input
-                type="number"
-                value={Number(value)}
-                min={0}
-                onChange={(e) =>
-                  (update as (n: number) => void)(
-                    Math.min(i === 3 ? 100 : 1e8, Math.max(+e.target.value, 0)),
-                  )
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <output>
-          {capacity
-            ? n && price >= cost
-              ? Math.floor((price - cost) / n) + ' packs · ' + ((price - cost) % n) + ' g left'
-              : 'Check weights'
-            : commission
-              ? 'Commission · ' + money((n * price * rate) / 100)
-              : 'Gross sales ' +
-                money(n * price) +
-                ' · Total cost ' +
-                money(n * cost) +
-                ' · After commission ' +
-                money(n * (price - cost - (price * rate) / 100))}
-        </output>
-      </section>
-    )
-  }
+  if (s.type === 'calc') return <Calculator key={s.id} screen={s} />
   if (s.type === 'ai' || /forecast|digital twin|reorder suggestions/i.test(s.title)) return <Analytics />
   if (s.type === 'dashboard') {
     const k = s.group
@@ -115,4 +71,38 @@ export function Insight({ screen: s }: { screen: Screen }) {
       </>
     )
   return null
+}
+
+function Calculator({screen}:{screen:Screen}){
+  const policy=policies[screen.id]
+  const fields=policy.inputs.map(x=>x.label)
+  const capacity=screen.id==='UX-08-030'
+  const [values,set]=useState(()=>fields.map(label=>['Agent rate','Rate percent'].includes(label)
+    ? String(settings().commission) : ['Returned value','Excluded sales'].includes(label) ? '0' : ''))
+  const [waste,loss]=useState('0')
+  function estimate(){
+    if(values.some(v=>v===''))return 'Enter all amounts to compare.'
+    const args=[...values]
+    try {
+      if(capacity){
+        if(!waste || !Number.isFinite(+waste) || +waste<0 || +waste>+args[0])return 'Check waste against available grams.'
+        args[0]=String(Math.round((+args[0]-Number(waste))*100)/100)
+      }
+      const result=assess(policy,fields,args)
+      const remaining=capacity && result.allowed ? ' · '+Number((+args[0]-result.amount!*+args[1]).toFixed(2))+' g left' : ''
+      return result.summary+remaining
+    } catch(e){return (e as Error).message}
+  }
+  return <section className="panel" aria-label="Scenario calculator">
+    <h3>{screen.title} · demo estimate</h3>
+    <div className="form">
+      {policy.inputs.map(({label,kind},i)=><label key={label}>{label}
+        <input type="number" min={0} step={kind==='count'||kind==='zero'?1:0.01}
+          value={values[i]} onChange={e=>set(values.map((v,j)=>i===j?e.target.value:v))}/>
+      </label>)}
+      {capacity && <label>Waste g<input type="number" min={0} step="0.01" value={waste} onChange={e=>loss(e.target.value)}/></label>}
+    </div>
+    <output aria-live="polite">{estimate()}</output>
+    <p>Scenario only. No price, stock or journal changes.</p>
+  </section>
 }
