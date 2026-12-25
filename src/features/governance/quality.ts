@@ -37,8 +37,14 @@ export function repair(owner:string,id:string,version:string,name:string,due:str
 }
 type Document={id:string;title:string;category:string;expiry:string;body:string;site:string;archived:boolean;at:number}
 export const documents=()=>read<Document[]>('demonstrationDocs',[])
+const validSite=(site:string)=>site==='HQ'||outlets().some(o=>o.id===site&&o.active)
+export function invalidLinks(){
+  hq()
+  return documents().filter(d=>!d.archived&&!validSite(d.site))
+}
 export function fileDemo(title:string,category:string,expiry:string,body:string,site:string){
   hq()
+  ensure(validSite(site),'Choose an active destination.')
   ensure(title.trim()&&category.trim()&&validDate(expiry)&&body.startsWith('DEMO ')&&body.length<=4000,'Use a short fictional text beginning DEMO and a valid date.')
   const id=uid('DOC')
   perform('Demo document version',id,()=>save('demonstrationDocs',[{id,title,category,expiry,body,site,archived:false,at:Date.now()},...documents()]))
@@ -47,7 +53,7 @@ export function fileDemo(title:string,category:string,expiry:string,body:string,
 export function archive(id:string,archived:boolean){
   hq()
   const list=documents(),r=list.find(d=>d.id===id)
-  ensure(r&&r.archived!==archived,'Refresh document.')
+  ensure(r&&r.archived!==archived&&(archived||validSite(r.site)),'Refresh document.')
   r.archived=archived
   perform(archived?'Archive sample':'Restore sample',id,()=>save('demonstrationDocs',list))
 }
