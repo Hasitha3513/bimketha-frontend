@@ -1,7 +1,7 @@
-import { lotStock, canDispatch, type Allocation } from './lots.ts'
+import { allocate, lotStock, canDispatch, type Allocation } from './lots.ts'
 import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
-import { read, save } from '../../shared/storage.ts'
+import { read, save, perform } from '../../shared/storage.ts'
 import type { Content } from '../catalog/types.ts'
 
 export interface Movement {
@@ -55,6 +55,14 @@ export function record(length: number, value: Omit<Movement, 'id' | 'at'>) {
   const item = { ...value, id: crypto.randomUUID().slice(0, 8), at: Date.now() }
   save('journal', [item, ...journal()])
   return item
+}
+export function adjustStock(sku: number, delta: number, reason: string) {
+  const c = window.BimContent
+  return perform('Stock adjustment', 'SKU ' + (sku + 1) + ' · ' + reason, () =>
+    record(c.products.length, {
+      note: reason, units: { [sku]: delta },
+      allocations: delta < 0 ? allocate(c, { [sku]: -delta }) : undefined,
+    }))
 }
 export function pack(
   length: number,
@@ -119,5 +127,5 @@ export function sell(content: Content, items: Record<string, number>, paid: numb
     total += product.price * n
   }
   if (!Number.isFinite(paid) || paid < total || !total) throw Error('Check cash received.')
-  return record(content.products.length, { note: 'POS sale', prices, units, sale: total, paid })
+  return record(content.products.length, { note: 'POS sale', prices, units, allocations: allocate(content, items), sale: total, paid })
 }

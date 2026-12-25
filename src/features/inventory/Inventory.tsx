@@ -1,6 +1,7 @@
-import { lotStock, canDispatch } from './lots'
+import { lotStock, canDispatch, quarantine, quarantineReason, pickText } from './lots'
+import { allOrders } from '../orders/fulfillment'
 import { useState } from 'react'
-import { balances, record, availableUnits } from './stock'
+import { balances, adjustStock, journal, availableUnits } from './stock'
 import { money, photo, Grid, useSearch, Export } from '../admin/ui'
 export function Inventory() {
   const { products, club } = window.BimContent
@@ -10,6 +11,8 @@ export function Inventory() {
     { input, matches } = useSearch('Search inventory')
   const [selected, select] = useState(-1),
     [status, setStatus] = useState('')
+  const history = journal()
+  const web = allOrders()
   const rows = products
     .map((p, i) => ({ p, i, lot: club.lots[i] }))
     .filter(({ p, lot, i }) =>
@@ -45,10 +48,7 @@ export function Inventory() {
             e.preventDefault()
             const f = new FormData(e.currentTarget)
             try {
-              record(products.length, {
-                note: String(f.get('reason')),
-                units: { [selected]: Number(f.get('n')) },
-              })
+              adjustStock(selected, Number(f.get('n')), String(f.get('reason')))
               select(-1)
               setStatus('Stock updated.')
             } catch (error) {
@@ -98,6 +98,16 @@ export function Inventory() {
                         {x.source} · {x.expiry || 'Undated'} ·{' '}
                         {canDispatch([x], window.BimContent) ? 'Available' : 'Blocked'}
                       </small>
+                      {quarantineReason(x) && <small>{quarantineReason(x)}</small>}
+                      <button onClick={() => {
+                        const hold = !quarantineReason(x)
+                        const reason = prompt('Reason for ' + (hold ? 'quarantine' : 'release') + ' · ' + x.code)
+                        if (reason === null) return
+                        try {
+                          quarantine(x, hold, reason)
+                          setStatus(hold ? 'Lot quarantined.' : 'Quarantine lifted. Other holds still apply.')
+                        } catch (error) { setStatus(String(error)) }
+                      }}>{quarantineReason(x) ? 'End quarantine' : 'Quarantine'}</button>
                     </p>
                   ))}
               </details>
@@ -106,6 +116,21 @@ export function Inventory() {
             <td>
               {stock[i]}
               <small>{onHand[i]} on hand</small>
+              <details>
+                <summary>Movement history</summary>
+                <small>HQ opening · 40</small>
+                {history.filter(m => m.units[i]).map(m => <p key={m.id}>
+                  {m.outlet || 'HQ'} · {m.id} · {m.units[i]} · {m.note}
+                  <small>{new Date(m.at).toLocaleString()} · {pickText(m.allocations?.filter(a => a.sku === i))}</small>
+                </p>)}
+                {web.filter(({order}) => order.items[i]).map(({order,user}) =>
+                  <p key={user.ref + order.id}>{order.id} · {order.items[i]} units · {
+                    order.stage === 4 || order.claim?.restock ? 'Released' :
+                    order.claim?.state === 'Refunded' ? 'Refunded without restock' :
+                    order.stage >= 2 ? 'Issued' : 'Reserved'}
+                    <small>{pickText(order.allocations?.filter(a => a.sku === i))}</small>
+                  </p>)}
+              </details>
             </td>
             <td>
               <div className="actions">
