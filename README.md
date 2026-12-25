@@ -1,6 +1,6 @@
 # BIM KETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/customer-day-night`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/garden-night-calls`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ On Ubuntu, `bash scripts/sync-local.sh` targets the BIMKETHA frontend directory 
 
 Use the sun or moon in the shop header to choose **Auto**, **Light** or **Dark** without signing in. Auto follows the device clock from 06:00 through 17:59 for light mode and from 18:00 through 05:59 for dark mode. A new visitor starts in Auto. Existing manual choices are retained. Choose Auto again to resume the schedule. The account preferences and gift dialog use the same setting. Seasonal campaigns still use the Sri Lanka calendar.
 
-Daytime shows swallows and butterflies. At night bats fly past a perched owl. The shop keeps the wildlife layer separate from pointer input and pauses motion for reduced-motion preferences. The website editor can turn motion or sound off. Its theme selector changes the isolated preview, leaving customer choices intact.
+In daylight a kingfisher dives, two parakeets pass and a sunbird visits a flower. These visits recur over 34 seconds while the swallows and butterflies keep flying. At night, fireflies and a moon moth join the bats. The perched owl moves its bill with the close calls in the 37-second cricket and cicada loop. The shop keeps the wildlife layer separate from pointer input and pauses motion for reduced-motion preferences. The website editor can turn motion or sound off. Its theme selector changes the isolated preview, leaving customer choices intact.
 
 Original day and night ambience loops are bundled in `public/media/`. Browsers can require a tap, click or keyboard activation before playback. The sound button is at the bottom of the opening scene and in the header after scrolling. Mute persists in this browser, and background pages pause playback. Browser playback tests need an audio output device or a virtual output on a headless machine.
 

@@ -436,3 +436,12 @@
     gap: 0;
   }
 }
+/* Follow the audio element rather than a second timer. */
+@media (prefers-reduced-motion: no-preference) {
+  .wildlife .owlThroat, .wildlife .owlBill {
+    transform-origin: 72px 60px;
+    transition: transform .12s ease-out;
+  }
+  .wildlife .calling .owlThroat {transform:scaleY(1.54)}
+  .wildlife .calling .owlBill {transform:translateY(6px)}
+}

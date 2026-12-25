@@ -193,4 +193,38 @@ test.describe('visitors to the garden', () => {
     await choose(page, 'light')
     await expect(garden.locator('.visitors')).toBeHidden()
   })
+
+  test('the owl calls in time with the night loop and rests on mute', async ({ page }) => {
+    await page.goto('/?theme=dark')
+    await page.locator('header .shopTheme').click()
+    await page.keyboard.press('Escape')
+    await expectPlayback(page, 'night')
+    const audio = page.locator('#gardenSounds')
+    const perch = page.locator('.perch')
+    // Mobile WebKit may stream without seeking. Observe two real calls as
+    // the media clock advances, including the quiet interval between them.
+    async function waitForCall(start: number, end: number) {
+      await page.waitForFunction(
+        ([start, end]) => {
+          const player = document.querySelector<HTMLAudioElement>('#gardenSounds')!
+          return (
+            player.currentTime >= start &&
+            player.currentTime < end &&
+            !player.paused &&
+            !!document.querySelector('.perch.calling')
+          )
+        },
+        [start, end],
+        { timeout: 25_000 },
+      )
+    }
+    await waitForCall(2.45, 3.24)
+    await expect(perch).not.toHaveClass(/calling/)
+    await waitForCall(18.81, 19.65)
+    await page.locator('#rsound').click()
+    await expect(audio).toHaveJSProperty('paused', true)
+    await expect(perch).not.toHaveClass(/calling/)
+    await choose(page, 'light')
+    await expect(perch).toHaveCount(0)
+  })
 })

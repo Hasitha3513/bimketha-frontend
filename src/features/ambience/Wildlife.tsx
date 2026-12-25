@@ -1,5 +1,5 @@
 import { DayVisitors, NightVisitors } from './Visitors'
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { subscribeTheme, isNight } from './appearance'
 import './wildlife.css'
 
@@ -84,9 +84,36 @@ function Bat() {
     </svg>
   )
 }
+// These are the close calls in the 37.2-second night loop. Observe the media
+// clock so seeking, mute, backgrounding and autoplay restrictions stay in sync.
+const calls = [
+  [2.45, 3.24],
+  [18.81, 19.65],
+  [26.94, 27.4],
+  [27.71, 28.2],
+]
 function Owl() {
+  const perch = useRef<SVGSVGElement>(null)
+  useEffect(() => {
+    const player = document.querySelector<HTMLAudioElement>('#gardenSounds')
+    const element = perch.current
+    if (!player || !element) return
+    const events = new AbortController()
+    const update = () => {
+      const calling =
+        !player.paused &&
+        !player.muted &&
+        player.volume > 0 &&
+        calls.some(([start, end]) => player.currentTime >= start && player.currentTime < end)
+      element.classList.toggle('calling', calling)
+    }
+    for (const event of ['playing', 'pause', 'timeupdate', 'seeked', 'volumechange', 'emptied'])
+      player.addEventListener(event, update, { signal: events.signal })
+    update()
+    return () => events.abort()
+  }, [])
   return (
-    <svg className="perch" viewBox="0 0 158 162">
+    <svg ref={perch} className="perch" viewBox="0 0 158 162">
       <path fill="#322f2d" d="M158 99Q105 133 3 116Q33 129 72 130L37 142Q81 139 109 126L158 119Z" />
       <path fill="#8f7653" d="M158 99Q96 130 6 116Q113 138 158 104Z" />
       <path
@@ -132,7 +159,9 @@ function Owl() {
           </g>
         ))}
         <path fill="#bfa27c" d="M40 29L70 44L72 55L59 42ZM103 29L75 44L72 55L85 42Z" />
-        <path fill="#f0ab4c" d="M66 60L72 56L78 60L72 70Z" />
+        <path className="owlThroat" fill="#482417" d="M66 59H78L72 71Z" />
+        <path className="owlBill" fill="#d98233" d="M67 60H77L72 70Z" />
+        <path fill="#ffbd54" d="M65 60L72 55L79 60L72 68Z" />
       </g>
       <path
         fill="none"
