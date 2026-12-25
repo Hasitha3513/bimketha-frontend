@@ -56,6 +56,7 @@ function featurePanel() {
       '<a class="cLink" href="admin.html#customers">View customer accounts</a>'
   if (feature === 'assistant')
     html =
+      field('assistantLauncher', 'Show floating BIM AI button') +
       Lang() +
       trn('Welcome message', 'club.intro', 93) +
       number('limit', 'Suggested budget · LKR', 9999999, 1) +

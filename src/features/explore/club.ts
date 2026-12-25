@@ -27,6 +27,7 @@ import { Customer } from '../account/customer'
 import { Flash } from '../promotions/flash'
 import { add, cart, checkout } from '../cart/checkout'
 import { assistant, ask, speak, makeGift } from '../assistant/advisor'
+import { askBim, bimImage } from '../assistant/identity'
 import { play, spin, claim, progress, deals, consume, deliveryFee } from '../rewards/rewards'
 import { passport, look, scan } from '../passport/lookup'
 import { kitchen, recipe, bookmark } from '../recipes/reader'
@@ -100,7 +101,7 @@ const art = (k: string) =>
       ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`
       : icon(k)
 const name = () => s('Explore', 'ගවේෂණය', 'ஆராய்க'),
-  aName = () => s('Ask Bim', 'බිම්ගෙන් අහන්න', 'பிம்மிடம் கேள்')
+  aName = () => s(...askBim)
 const action = (label: string, js: string, style = 'ccBtn') => b(label, 'Club.' + js, style)
 const link = (k: string, text = '', cls = 'ccBtn') =>
   F(k) ? action(art(k) + (text || L(k)) + Member.badge(k), "open('" + k + "')", cls) : ''
@@ -183,7 +184,7 @@ function panelArt(k: string) {
   const images: Record<string, string> = {
     designer: site.basketPhoto,
     plans: 'media/family.webp',
-    assistant: 'media/mood0.webp',
+    assistant: bimImage,
     play: 'media/giftpack.webp',
     passport: 'media/scene0.webp',
     delivery: 'media/valley.webp',
@@ -266,7 +267,7 @@ function drawExtra() {
   if (F('mobile')) {
     document.body.insertAdjacentHTML(
       'beforeend',
-      `<nav class="ccExtra ccDock" aria-label="${name()}">${b(icon('bag') + N()[1], 'shop()')}${link('designer', s('Gifts', 'තෑගි', 'பரிசு'))}${action(art('discover') + name(), 'home()', 'ccDockHub')}${link('assistant', s('Ask', 'අහන්න', 'கேள்'))}${b(icon('user') + s('Me', 'මම', 'நான்'), 'account()')}</nav>`,
+      `<nav class="ccExtra ccDock" aria-label="${name()}">${b(icon('bag') + N()[1], 'shop()')}${link('designer', s('Gifts', 'තෑගි', 'பரிசு'))}${action(art('discover') + name(), 'home()', 'ccDockHub')}${link('assistant', s('Ask', 'අහන්න', 'கேள்'), 'ccBtn ccDockAsk')}${b(icon('user') + s('Me', 'මම', 'நான்'), 'account()')}</nav>`,
     )
   }
   const footerLinks =

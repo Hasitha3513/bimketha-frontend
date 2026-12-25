@@ -2,7 +2,7 @@
 # Use bash scripts/sync-local.sh [destination]. This script never pushes.
 set -euo pipefail
 repo=https://github.com/Hasitha3513/bimketha-frontend.git
-branch=feature/transparent-bimketha-header
+branch=feature/bim-ai-companion
 destination=${1:-/home/hasitha-wijerathna/Documents/BEMKETHA/BIMKETHA-FRONTEND}
 stop_sync() { printf '%s\n' "$*" >&2; exit 1; }
 for dep in git node npm; do

@@ -3,6 +3,7 @@ import { ThemePicker } from '../ambience/ThemePicker'
 import { fragment } from '../../shared/markup'
 import { site, SiteModel } from '../storefront/core'
 import { StoreLogo } from '../storefront/StoreLogo'
+import { BimLauncher } from '../assistant/BimLauncher'
 import {
   P,
   t,
@@ -96,6 +97,9 @@ function reserveHeader() {
         </div>
       </div>
       <i id="rProgress" />
+      {site.club.assistant && site.club.assistantLauncher && (
+        <BimLauncher lang={lang} membersOnly={site.club.memberAssistant} />
+      )}
     </>,
   )
 }
