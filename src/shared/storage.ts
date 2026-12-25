@@ -5,10 +5,16 @@ const stateKey = prefix + 'operations'
 let draft: Data | undefined
 let prior: string | undefined,
   parsed: Data = {}
+function records(raw:string):Data {
+  const value:unknown = JSON.parse(raw)
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw Error('Invalid local records. Preserve the stored copy for recovery.')
+  return value as Data
+}
 function snapshot(): Data {
   const raw = localStorage.getItem(stateKey) ?? '{}'
   if (prior !== raw) {
-    parsed = JSON.parse(raw)
+    parsed = records(raw)
     prior = raw
   }
   return parsed
@@ -27,7 +33,7 @@ const notify = () => window.dispatchEvent(new Event('bim-change'))
 export function transaction<T>(operation: () => T): T {
   if (draft) return operation()
   const before = localStorage.getItem(stateKey)
-  draft = JSON.parse(before ?? '{}')
+  draft = records(before ?? '{}')
   let result: T
   try {
     result = operation()

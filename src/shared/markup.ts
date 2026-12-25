@@ -36,6 +36,8 @@ function field(node: ChildNode, key: number): ReactNode {
   const attrs: Record<string, unknown> = { key }
   for (const { name, value } of node.attributes) {
     if (/^on/i.test(name) || name === 'selected') continue
+    if (['href','src','xlink:href','action','formaction'].includes(name) &&
+      /^(?:javascript:|vbscript:|data:text\/html)/i.test(value.replace(/[\x00-\x20]/g,''))) continue
     if (name === 'style') {
       const style = (node as HTMLElement).style
       attrs.style = Object.fromEntries(

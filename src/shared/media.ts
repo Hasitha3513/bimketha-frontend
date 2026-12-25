@@ -1,5 +1,10 @@
 // WebKit can fail to persist File objects. Save bytes once and keep references in drafts and history.
 const urls = new Map<string, string>()
+if (typeof window !== 'undefined') window.addEventListener('pagehide', event => {
+  if (event.persisted) return
+  for (const url of urls.values()) URL.revokeObjectURL(url)
+  urls.clear()
+})
 const open = () =>
   new Promise<IDBDatabase>((ok, fail) => {
     const req = indexedDB.open('bimketha-files', 1)
@@ -43,8 +48,26 @@ export async function upload(file: File, gift = false) {
     !(gift && /^(audio|video)\/(ogg|webm|mpeg|mp4|wav)$/.test(file.type))
   )
     throw Error('Unsupported file')
+  if (!file.size) throw Error('Empty file')
   if (file.size > (gift ? 8 : 3) * 1024 * 1024) throw Error('File too large')
   const bytes = await file.arrayBuffer()
+  if (file.type.startsWith('image/')) {
+    const header = new Uint8Array(bytes, 0, Math.min(12, file.size))
+    const matches = (...signature:number[]) => signature.every((byte,i) => header[i] === byte)
+    const webp = matches(82,73,70,70) && String.fromCharCode(...header.slice(8)) === 'WEBP'
+    const valid = file.type === 'image/jpeg' ? matches(255,216,255)
+      : file.type === 'image/png' ? matches(137,80,78,71,13,10,26,10) : webp
+    if (!valid) throw Error('Image format does not match file type')
+    const image = new Image()
+    image.src = URL.createObjectURL(file)
+    try {
+      await image.decode()
+      if (!image.naturalWidth || image.naturalWidth * image.naturalHeight > 40_000_000)
+        throw Error('Unsupported image dimensions')
+    } finally {
+      URL.revokeObjectURL(image.src)
+    }
+  }
   const id = crypto.randomUUID(),
     db = await open()
   return new Promise<{ url: string; id: string; type: string }>((ok, fail) => {

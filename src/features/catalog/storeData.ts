@@ -70,7 +70,7 @@ export const BK = (() => {
       ? 'bimketha.browser.' + member.scope + '.' + key
       : null
   }
-  function useMember(fresh: MemberSession) {
+  function applyMember(fresh: MemberSession) {
     Object.assign(member, fresh)
     if (isolated) return
     // Only the existing site editor can adopt this browser's earlier owner-only demo data.
@@ -88,7 +88,7 @@ export const BK = (() => {
         }
     } catch {}
   }
-  useMember(member)
+  applyMember(member)
   let remote = published.data || {},
     admin = published.queue || {},
     writing = Promise.resolve(true),
@@ -104,7 +104,10 @@ export const BK = (() => {
       if (syncing() && keys.has(key)) return structuredClone(remote[key]?.value ?? fallback)
       if (!isolated && personal.has(key)) return fallback
       const name = storageKey(key)
-      return name ? (JSON.parse(store.getItem(name) ?? 'null') ?? fallback) : fallback
+      const value = name ? JSON.parse(store.getItem(name) ?? 'null') : null
+      if (Array.isArray(fallback) && !Array.isArray(value)) return fallback
+      if (key === 'lang' && ![0,1,2].includes(value)) return fallback
+      return value ?? fallback
     } catch {
       return fallback
     }
@@ -186,7 +189,7 @@ export const BK = (() => {
     const db = await api('data')
     const guest = get('bag', {})
     remote = db
-    useMember(fresh)
+    applyMember(fresh)
     if (Object.keys(guest).length) {
       const merged = { ...get('bag', {}) }
       for (const [k, q] of Object.entries(guest)) merged[k] = (merged[k] || 0) + q
@@ -219,7 +222,7 @@ export const BK = (() => {
     wait: () => writing,
     providers: published.providers || {},
     member,
-    useMember,
+    useMember: applyMember,
     isolated,
     storageKey,
     items,

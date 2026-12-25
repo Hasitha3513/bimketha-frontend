@@ -4,9 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": ">=22.13.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "scripts": {
+    "lint": "eslint src scripts tests e2e",
     "predev": "tsc -p tsconfig.worker.json",
     "dev": "vite",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.worker.json",
@@ -25,11 +26,14 @@
     "@playwright/test": "1.56.1",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@typescript-eslint/parser": "8.77.0",
     "@vitejs/plugin-react": "6.0.2",
-    "jsdom": "26.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "jsdom": "31.3.0",
     "sharp": "0.35.6",
     "tsx": "4.20.6",
     "typescript": "5.9.3",
-    "vite": "8.0.13"
+    "vite": "8.4.6"
   }
 }
