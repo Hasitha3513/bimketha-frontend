@@ -59,3 +59,19 @@ test('language changes reach the standalone catalog without downloading packages
     await expect.poll(()=>page.locator('#savedItems img').evaluateAll(images=>images.every(el=>(el as HTMLImageElement).naturalWidth>0))).toBe(true)
   }
 })
+
+test('localized offline dialog retains the saved-price notice and product names',async ({page,context})=>{
+  for(const [path,lang,caption] of [['/si/',1,'අවසන් මිල ගණන්'],['/ta/',2,'கடைசி விலைகள்']] as const) {
+    await page.goto(path+'?discover=mobile')
+    await expect.poll(()=>saved(page)).toMatchObject({lang})
+    const record = await saved(page)
+    await context.setOffline(true)
+    try {
+      await page.locator('a[href="/offline.html"]').click()
+      await expect(page.locator('.savedCatalog p')).toContainText(caption)
+      await expect(page.locator('#savedItems b').first()).toHaveText(record.items[0].title[lang])
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.savedCatalog')).toBeHidden()
+    } finally { await context.setOffline(false) }
+  }
+})
