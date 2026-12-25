@@ -17,6 +17,17 @@ const links = new Set()
 const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model)-.*\.(js|css)$/.test(name))
 function prepareLanding(doc,lang,heading) {
   doc.body.className = 'storefront'
+  const fonts = ['DMSans_400Regular']
+  if (lang) fonts.unshift(lang === 1 ? 'NotoSerifSinhala-Regular' : 'NotoSerifTamil-Regular')
+  for (const font of fonts) {
+    const preload = doc.createElement('link')
+    preload.rel = 'preload'
+    preload.setAttribute('as','font')
+    preload.type = 'font/woff'
+    preload.crossOrigin = 'anonymous'
+    preload.href = '/media/'+font+'.woff'
+    doc.head.insertBefore(preload,doc.querySelector('link[as="font"]'))
+  }
   // Retry a failed import with a fresh module URL, without preloading it.
   for (const name of ['SignIn','Kitchen','RefillItems','Checkout','Engagement','Network','MemberTools','Help']) {
     const file = readdirSync('dist/assets').find(asset => asset.startsWith(name+'-') && asset.endsWith('.js'))
@@ -79,6 +90,7 @@ for (const lang of languages.keys()) {
       const preload = doc.createElement('link')
       preload.rel = 'preload'
       preload.setAttribute('as','image')
+      preload.setAttribute('fetchpriority','high')
       preload.href = '/media/cat'+id+'-small.webp'
       doc.head.append(preload)
     }
@@ -86,6 +98,7 @@ for (const lang of languages.keys()) {
       const preload = doc.createElement('link')
       preload.rel = 'preload'
       preload.setAttribute('as','image')
+      preload.setAttribute('fetchpriority','high')
       preload.href = '/' + info.image
       doc.head.append(preload)
     }

@@ -151,12 +151,12 @@ function switchLang(l: number) {
   draw()
   openLocation()
 }
-function draw() {
+function draw(renderCatalog = true) {
   document.documentElement.lang = ['en', 'si', 'ta'][lang]
   $('skipCatalog').textContent = t('Skip to products', 'නිෂ්පාදන වෙත යන්න', 'பொருட்களுக்குச் செல்லவும்')
   header()
   reserveHero()
-  reserveStore()
+  reserveStore(renderCatalog)
   footer()
   applyWebsite()
   Club.drawExtra()
@@ -264,7 +264,9 @@ const storefrontAppState = {
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
-draw()
+// Direct public routes resolve availability and filter before rendering cards.
+const initialRoute = parseRoute(new URL(location.href))
+draw(isPreview || !initialRoute || initialRoute.kind === 'home')
 function openLocation() {
   restore(n => { category = n }, n => { lang = n; draw() })
 }

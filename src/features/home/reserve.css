@@ -1,6 +1,7 @@
 @font-face{font-family:Reserve;src:url(/media/CormorantGaramond_400Regular.woff);font-display:swap}
 @font-face{font-family:Reserve;src:url(/media/CormorantGaramond_400Regular_Italic.woff);font-style:italic;font-display:swap}
 .storefront{--deep:#082a20;--ink:#14392c;--gold:#f8d692;--paper:#fcf8ef;--type:Reserve,SIS,TAS,Georgia,serif;--h:max(660px,100svh);--pad:6vw;--head:clamp(76px,9.8svh,104px);--rule:#f8e6b56b}
+.storefront:lang(ta){--type:Reserve,TAS,SIS,Georgia,serif;font-family:DM,TA,SI,sans-serif}
 .storefront #header{position:fixed;inset:0 0 auto;box-shadow:none;background:transparent;color:#fffcee;transition:background .45s}
 .storefront #header.pinned{background:#06251eeb;backdrop-filter:blur(16px);box-shadow:0 3px 14px #001e1315}
 .storefront #header .wrap{width:91.4%;max-width:1850px;border-bottom:1px solid #fffce538;transition:height .45s;border-color:#fffce540}

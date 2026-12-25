@@ -2,10 +2,10 @@
 @font-face{font-family:DM;src:url(/media/DMSans_700Bold.woff);font-weight:700;font-display:swap}
 @font-face{font-family:Play;src:url(/media/PlayfairDisplay_400Regular.woff);font-display:swap}
 @font-face{font-family:Play;src:url(/media/PlayfairDisplay_400Regular_Italic.woff);font-style:italic;font-display:swap}
-@font-face{font-family:SI;src:url(/media/NotoSansSinhala-Regular.woff);font-display:swap}
-@font-face{font-family:TA;src:url(/media/NotoSansTamil-Regular.woff);font-display:swap}
-@font-face{font-family:SIS;src:url(/media/NotoSerifSinhala-Regular.woff);font-display:swap}
-@font-face{font-family:TAS;src:url(/media/NotoSerifTamil-Regular.woff);font-display:swap}
+@font-face{font-family:SI;src:url(/media/NotoSansSinhala-Regular.woff);font-display:swap;unicode-range:U+0D80-0DFF,U+111E0-111FF}
+@font-face{font-family:TA;src:url(/media/NotoSansTamil-Regular.woff);font-display:swap;unicode-range:U+0B80-0BFF,U+11FC0-11FFF}
+@font-face{font-family:SIS;src:url(/media/NotoSerifSinhala-Regular.woff);font-display:swap;unicode-range:U+0D80-0DFF,U+111E0-111FF}
+@font-face{font-family:TAS;src:url(/media/NotoSerifTamil-Regular.woff);font-display:swap;unicode-range:U+0B80-0BFF,U+11FC0-11FFF}
 :root{--ink:#10351d;--deep:#0d2e20;--paper:#fffbf1;--gold:#ffcf70;--line:#dedbca;--type:Play,SIS,TAS,Georgia,serif;--pad:5.5vw;--head:84px;scroll-behavior:smooth;scroll-padding-top:calc(var(--head) + 15px)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 DM,SI,TA,sans-serif}
@@ -224,7 +224,7 @@ dialog.productZoom{width:min(94vw,1000px);max-width:94vw;margin:auto;padding:0;b
 
 .productZoom .round{z-index:1}
 .productZoom .stack{padding:60px 22px 24px}
-.productZoom [role=status]{position:absolute;inset:45% 0 auto;text-align:center}
+.productZoom [role=status]{position:absolute;inset:45% 0 auto;text-align:center;background:var(--paper);padding:12px}
 .detailInfo{display:grid;gap:13px}
 .detail .stack>h2,.detailPrice{order:-2}
 .detailInfo{order:-1}

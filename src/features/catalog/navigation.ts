@@ -72,6 +72,7 @@ export function switchRouteLanguage(next:number) {
 }
 export function closeRoute() {
   if (dlg.open) return
+  if (!document.getElementById('filters')?.childElementCount) renderShop()
   if (history.state?.panel) remember({panel:null,query:undefined,panelScroll:0})
   const kind = current()?.kind
   if (!dlg.open && (kind === 'product' || kind === 'guide')) visit('category',category,true)
@@ -91,7 +92,13 @@ export function restore(setFilter:(n:number)=>void, changeLanguage:(n:number)=>v
     const filter = kind === 'category' ? id : state.filter ?? (kind === 'guide' ? id : -1)
     setFilter(valid && C[filter] && SiteModel.categoryOn(filter) ? filter : -1)
     if (route.lang !== lang) changeLanguage(route.lang)
-    else if (kind !== 'home' || previousFilter !== category) renderShop()
+    else if (!valid || kind === 'category' || previousFilter !== category || !document.getElementById('filters')?.childElementCount) {
+      // An initial modal does not need an all-products grid behind it.
+      if (!valid || kind === 'category' || kind === 'home' || state.scroll !== undefined) renderShop()
+      else requestAnimationFrame(() => {
+        if (!document.getElementById('filters')?.childElementCount) renderShop()
+      })
+    }
     if (!valid) {
       history.replaceState({},'',href('home',-1,lang))
       updateHead(shopRoute(),false)

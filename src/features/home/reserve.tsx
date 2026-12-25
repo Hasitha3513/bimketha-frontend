@@ -172,7 +172,7 @@ function tasteCard(i: number, k: number) {
   <button class="tpack" aria-label="${tr(p.name)}" data-shop-click="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${smallArt(pack) || pack}" alt="" loading="lazy" fetchpriority="low" decoding="async"></button>
  </article>`
 }
-function reserveStore() {
+function reserveStore(renderCatalog = true) {
   const shortLabels = [tr(C[0]), tr(C[3]), t('Mango', 'අඹ', 'மாம்பழம்'), tr(C[7])]
   const tour = reserveIds
     .map((i, k) =>
@@ -290,7 +290,7 @@ function reserveStore() {
       return null
     }),
   )
-  renderShop()
+  if (renderCatalog) renderShop()
   setupReserve()
 }
 
