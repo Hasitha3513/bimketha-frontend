@@ -266,7 +266,9 @@ window.addEventListener('pageshow', (e) => {
 })
 // Direct public routes resolve availability and filter before rendering cards.
 const initialRoute = parseRoute(new URL(location.href))
-draw(isPreview || !initialRoute || initialRoute.kind === 'home')
+// A fresh home can paint the header and hero before the below-fold grid.
+// Hash navigation and browser history still need synchronous scroll targets.
+draw(isPreview || !initialRoute || (initialRoute.kind === 'home' && !!location.hash))
 function openLocation() {
   restore(n => { category = n }, n => { lang = n; draw() })
 }

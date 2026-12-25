@@ -93,8 +93,10 @@ export function restore(setFilter:(n:number)=>void, changeLanguage:(n:number)=>v
     setFilter(valid && C[filter] && SiteModel.categoryOn(filter) ? filter : -1)
     if (route.lang !== lang) changeLanguage(route.lang)
     else if (!valid || kind === 'category' || previousFilter !== category || !document.getElementById('filters')?.childElementCount) {
-      // An initial modal does not need an all-products grid behind it.
-      if (!valid || kind === 'category' || kind === 'home' || state.scroll !== undefined) renderShop()
+      // A linked guide can select its own category before the next frame.
+      // An early click that already rendered the catalog must not render twice.
+      if (!valid || kind === 'category' || state.scroll !== undefined ||
+          (kind === 'home' && previousFilter !== category)) renderShop()
       else requestAnimationFrame(() => {
         if (!document.getElementById('filters')?.childElementCount) renderShop()
       })
@@ -111,5 +113,8 @@ export function restore(setFilter:(n:number)=>void, changeLanguage:(n:number)=>v
     else if (kind === 'guide') openGuide(id,undefined,new URLSearchParams(location.search).get('photos') === '1')
     if (typeof state.scroll === 'number') window.scrollTo({top:state.scroll,behavior:'instant'})
     else if (kind === 'category') document.getElementById('catalog')?.scrollIntoView({behavior:'instant'})
+    // Match paintReserve before the first frame so the dock and assistant
+    // start in their final position instead of moving in from the hero.
+    if (kind === 'category') document.getElementById('header')?.classList.toggle('pinned',scrollY > 42)
   } finally { restoring = false }
 }

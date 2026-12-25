@@ -74,6 +74,8 @@ h1 em{display:block;font-weight:400;color:var(--tone);padding-bottom:.045em}
 .name small,.muted,small{color:#64725f;font-size:14px}
 .name h3{font-size:clamp(21px,1.8vw,32px);margin-bottom:6px}
 .product .round:hover,.smallbag{color:#fff;background:var(--ink)}
+/* A deep link may scroll while the empty React host is still on screen. */
+#foot:empty{padding:0}
 footer{background:var(--deep);color:#fff8e8;padding-block:46px 26px}
 .columns{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
 footer .logo img{mix-blend-mode:normal}

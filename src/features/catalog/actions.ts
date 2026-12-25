@@ -60,7 +60,9 @@ function shop(c = -1, replace = false) {
   storefrontAppState.category = C[c] && SiteModel.categoryOn(c) ? c : -1
   visit('category',category,replace)
   renderShop()
-  $('catalog').scrollIntoView()
+  // Resolving a linked guide selects its background category. The reader
+  // takes focus immediately, without starting an unrelated smooth scroll.
+  if (!replace) $('catalog').scrollIntoView()
 }
 function like(i: number) {
   if (Member.block('wishlist', () => like(i))) return
