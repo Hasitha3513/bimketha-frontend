@@ -163,9 +163,11 @@ export default function Storefront() {
         if (live) release = shop.bindActions()
       })
       .catch((e) => {
+        if (!live) return
         document.getElementById('firstPaint')?.remove()
         console.error('Shop unavailable',e instanceof Error ? e.name : 'Error')
-        document.getElementById('header')!.textContent = 'Cannot open the shop. Check your connection and reload.'
+        const header = document.getElementById('header')
+        if (header) header.textContent = 'Cannot open the shop. Check your connection and reload.'
       })
     return () => {
       live = false

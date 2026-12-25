@@ -8,6 +8,7 @@ const names: Record<string, string> = {
   inputmode: 'inputMode',
   enterkeyhint: 'enterKeyHint',
   crossorigin: 'crossOrigin',
+  fetchpriority: 'fetchPriority',
   'stroke-width': 'strokeWidth',
   'stroke-linecap': 'strokeLinecap',
   'stroke-linejoin': 'strokeLinejoin',
