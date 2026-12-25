@@ -135,7 +135,12 @@ test('product photo enlarges and Escape returns focus without changing quantity'
   await photo.press('Enter')
   const large = page.locator('dialog.productZoom[open] img')
   await expect(large).toBeVisible()
-  expect(await large.evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0)
+  const original = await photo.locator('img').evaluate((el:HTMLImageElement)=>el.src)
+  expect(original).toMatch(/\/media\/bimketha-2\.svg$/)
+  await expect.poll(()=>large.evaluate(async (el:HTMLImageElement,src)=>{
+    await el.decode()
+    return el.currentSrc === src && el.naturalWidth > 0 && el.naturalHeight > 0
+  },original)).toBe(true)
   await page.keyboard.press('Escape')
   await expect(photo).toBeFocused()
   await expect(page.locator('#productView .quantity span')).toHaveText('2')

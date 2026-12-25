@@ -221,3 +221,19 @@ footer .row{gap:12px}
 .productPhoto svg,.productZoom .round{position:absolute;right:8px;top:8px;background:#fffef8;color:#153629;border-radius:50%;width:44px;height:44px;padding:10px}
 dialog.productZoom{width:min(94vw,1000px);max-width:94vw;margin:auto;padding:0;background:var(--sheet)}
 .detail dialog.productZoom img{display:block;width:100%;height:85dvh;max-height:85dvh;object-fit:contain}
+
+.productZoom .round{z-index:1}
+.productZoom .stack{padding:60px 22px 24px}
+.productZoom [role=status]{position:absolute;inset:45% 0 auto;text-align:center}
+.detailInfo{display:grid;gap:13px}
+.detail .stack>h2,.detailPrice{order:-2}
+.detailInfo{order:-1}
+@media(max-width:700px),(max-height:700px){
+  #productView .detailInfo{order:0}
+  #productView .detail{gap:10px}
+  #productView .productPhoto img{height:clamp(96px,22dvh,180px);object-fit:contain}
+  #productView .stack{gap:10px}
+  #productView .primary{padding:11px 12px;gap:6px;flex-wrap:wrap}
+  #productView .quantity button,#bagView .quantity button{min-width:44px;min-height:44px}
+  #panel:has(#productView){scroll-padding-top:80px}
+}

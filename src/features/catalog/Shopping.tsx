@@ -127,6 +127,8 @@ export type DetailView = Entry & {
 }
 export function ProductDetail(p: DetailView) {
   const zoom = useRef<HTMLDialogElement>(null)
+  const [photo, setPhoto] = useState<'closed'|'loading'|'ready'|'failed'>('closed')
+  const [attempt, retry] = useState(0)
   const [n, set] = useState(p.initial),
     [liked, star] = useState(p.liked)
   const item = p.products[p.i],
@@ -135,22 +137,40 @@ export function ProductDetail(p: DetailView) {
     <div className="detail" data-item={p.i}>
       <button className="productPhoto" aria-haspopup="dialog"
         aria-label={t('Enlarge photo','ඡායාරූපය විශාල කරන්න','படத்தைப் பெரிதாக்கு') + ' · ' + t(...item.name)}
-        onClick={() => zoom.current?.showModal()}>
+        onClick={() => { setPhoto('loading'); zoom.current?.showModal() }}>
         <img src={item.img} srcSet={smallArt(item.img)} alt={t(...item.name)} />
         <ZoomIn aria-hidden="true" />
       </button>
-      <dialog className="productZoom" ref={zoom} aria-label={t(...item.name)}
+      <dialog className="productZoom" ref={zoom} onClose={() => setPhoto('closed')} aria-label={t(...item.name)}
         onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
         <button className="round" onClick={() => zoom.current?.close()} aria-label={t('Close photo','ඡායාරූපය වසන්න','படத்தை மூடு')}><X /></button>
-        <img src={item.img} loading="lazy" alt={t(...item.name)} />
+        {photo === 'loading' && <p role="status">{t('Loading photo…','ඡායාරූපය පූරණය වෙමින්…','படம் ஏற்றப்படுகிறது…')}</p>}
+        {photo === 'failed' && <div className="stack">
+          <p role="alert">{t('Photo unavailable','ඡායාරූපය ලබා ගත නොහැක','படம் கிடைக்கவில்லை')}</p>
+          <button type="button" className="filter" onClick={() => {
+            retry(n => n + 1)
+            setPhoto('loading')
+            zoom.current?.querySelector('button')?.focus()
+          }}>{t('Try again','නැවත උත්සාහ කරන්න','மீண்டும் முயல்க')}</button>
+        </div>}
+        {photo !== 'closed' && photo !== 'failed' && <img key={attempt}
+          src={item.img + (attempt && item.img.startsWith('media/') ? '?zoom='+attempt : '')}
+          style={{visibility:photo === 'ready' ? 'visible' : 'hidden'}}
+          onLoad={async event => {
+            const image = event.currentTarget
+            try {
+              await image.decode()
+              if (!image.naturalWidth || !image.naturalHeight || image.currentSrc !== image.src) throw Error()
+              if (image.isConnected) setPhoto('ready')
+            } catch { if (image.isConnected) setPhoto('failed') }
+          }}
+          onError={() => setPhoto('failed')} alt={t(...item.name)} />}
       </dialog>
       <div className="stack">
         <h2>{t(...item.name)}</h2>
-        <strong>
+        <strong className="detailPrice">
           <Price {...p} full /> · {item.size}
         </strong>
-        <p>{t(...item.desc)}</p>
-        {p.guide}
         <div className="row">
           <div id="units">
             <Counter
@@ -179,6 +199,10 @@ export function ProductDetail(p: DetailView) {
         <button className="filter" onClick={() => p.buy(n, true)}>
           {t('Buy now', 'දැන් මිලදී ගන්න', 'இப்போது வாங்கவும்')}
         </button>
+        <div className="detailInfo">
+          <p>{t(...item.desc)}</p>
+          {p.guide}
+        </div>
         {p.watch && (
           <button className="filter" onClick={p.watch}>
             {p.watching
