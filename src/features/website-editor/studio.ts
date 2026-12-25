@@ -27,6 +27,7 @@ import { activity, manage, feed } from '../community/moderation'
 import { featurePanel, featureCheck } from './settings'
 import { general, styleTab, navTab, homeTab, blocksTab } from './appearance'
 import { catalogTab } from '../catalog/editor'
+import { guideSettings } from '../buying-guides/model'
 import { giftTab } from '../gifting/editor'
 import { promos, quickOffer, addPromotions } from '../promotions/offers-editor'
 // Administration only. Drafts remain local until explicitly published.
@@ -120,8 +121,8 @@ const options = (list: (string | number)[][], v: unknown) =>
       ([i, l]) => `<option value="${E(i)}" ${String(v) === String(i) ? 'selected' : ''}>${E(l)}</option>`,
     )
     .join('')
-const select = (l: string, p: string, list: (string | number)[][]) =>
-  `<label class="cField"><span>${l}</span><select data-path="${p}" ${typeof obj(p) === 'number' ? 'data-number' : ''}>${options(list, obj(p))}</select></label>`
+const select = (l: string, p: string, list: (string | number)[][], fallback?: string) =>
+  `<label class="cField"><span>${l}</span><select data-path="${p}" ${typeof obj(p) === 'number' ? 'data-number' : ''}>${options(list, obj(p) ?? fallback)}</select></label>`
 const switcher = (l: string, id: string, list: (string | number)[][], v: unknown) =>
   `<label class="cField"><span>${l}</span><select data-switch="${id}">${options(list, v)}</select></label>`
 const hint = (s: string) => `<p class="cNote">${s}</p>`
@@ -790,6 +791,7 @@ function action(value: string) {
     catIndex = draft.categories.length
     lang = 0
     draft.categories.push(['New category', '', ''])
+    draft.guides.push(guideSettings(catIndex))
   }
   record(false)
   renderTab()
@@ -938,7 +940,7 @@ fields.addEventListener('change', async (e) => {
     }
     return
   }
-  if (k && /\.(kind|trigger|on)$/.test(k)) {
+  if (k && /\.(kind|trigger|on|topic|cat)$/.test(k)) {
     renderTab()
     return
   }

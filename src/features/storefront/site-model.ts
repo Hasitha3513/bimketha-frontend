@@ -1,6 +1,7 @@
 import { brandName, currentLogo, displayName, logo, shopImage } from '../../shared/brand'
 import { BK } from '../catalog/storeData'
 import { ClubData } from '../explore/club-data'
+import { guideSettings } from '../buying-guides/model'
 import { Sales, type SaleEvent } from '../promotions/sales'
 // Shared, declarative content. Uploaded files and built-in media are the only image sources.
 export const SiteModel = (() => {
@@ -115,6 +116,7 @@ export const SiteModel = (() => {
     tour: [0, 6, 7, 10],
     products: structuredClone(BK.items.slice(0, 12)),
     categories: structuredClone(BK.categories.slice(0, 10)),
+    guides: BK.categories.slice(0, 10).map((_, i) => guideSettings(i)),
     order: [0, 6, 7, 1, 2, 8, 9, 10, 11, 3, 4, 5],
     flashSales: [] as SaleEvent[],
     campaigns: [demo()],
@@ -136,6 +138,7 @@ export const SiteModel = (() => {
     return {
       ...base(),
       ...content,
+      guides: (raw.categories || BK.categories.slice(0, 10)).map((_, i) => guideSettings(i, raw.guides?.[i])),
       brand: displayName(content.brand),
       logo: currentLogo(content.logo),
       ...(content.pageTitle === 'BIM KETHA · Ceylon Reserve' && { pageTitle: 'BIMKETHA · Ceylon Reserve' }),

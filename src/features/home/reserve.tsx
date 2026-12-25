@@ -232,6 +232,7 @@ function reserveStore() {
               </div>
             </div>
             <div className="filters" id="filters" />
+            <div id="categoryGuide" />
             <div className="products" id="products" />
           </section>
         )

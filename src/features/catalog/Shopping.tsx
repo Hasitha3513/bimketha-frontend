@@ -113,6 +113,7 @@ function Counter({
   )
 }
 export type DetailView = Entry & {
+  guide?: import('react').ReactNode
   initial: number
   setUnits: (n: number) => void
   buy: (n: number, now: boolean) => void
@@ -137,6 +138,7 @@ export function ProductDetail(p: DetailView) {
           <Price {...p} full /> · {item.size}
         </strong>
         <p>{t(...item.desc)}</p>
+        {p.guide}
         <div className="row">
           <div id="units">
             <Counter

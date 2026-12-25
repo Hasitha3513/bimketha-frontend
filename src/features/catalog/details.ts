@@ -16,6 +16,7 @@ import {
   demo,
 } from '../storefront/start'
 import { Flash } from '../promotions/flash'
+import { detailGuide } from '../buying-guides/store'
 import { Member } from '../account/membership'
 import { Customer } from '../account/customer'
 import { isPreview } from '../storefront/sections'
@@ -58,6 +59,7 @@ function detail(i: number, initial = 1) {
   window.BimViews.detail({
     ...shopView(),
     i,
+    guide: detailGuide(i, () => units),
     initial,
     setUnits: (n) => (units = n),
     addLabel: addText(),

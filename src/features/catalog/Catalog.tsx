@@ -1,6 +1,7 @@
 import {Heart,ShoppingBag,Zap} from 'lucide-react'
 import type { Product } from '../catalog/types.ts'
 export interface CatalogProps{
+  guide?: import('react').ReactNode
   stock?:number[];products:Product[];categories:string[][];lang:number;order:number[];category:number;likes:number[]
   all:string;wish:string;addLabel:string;empty:string
   choose:(i:number)=>void;like:(i:number)=>void;open:(i:number)=>void;add:(i:number)=>void

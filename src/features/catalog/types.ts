@@ -7,6 +7,7 @@ export type Product = {
   hidden?: boolean
   custom?: boolean
   cat: number
+  teaStyle?: string
 }
 export type Content = {
   products: Product[]

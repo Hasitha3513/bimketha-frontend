@@ -1,6 +1,6 @@
 # BIMKETHA frontend acceptance
 
-Use `feature/bim-ai-greetings` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/product-buying-guides` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -57,6 +57,7 @@ Each branch includes its predecessors. The release branch contains all changes w
 | transparent-bimketha-header | Check the transparent seal at the top of the page and on scroll in both themes, with and without reduced motion. |
 | bim-ai-companion | Open BIM AI from the floating button, check sign-in and recommendations, switch languages, test reduced motion and turn the launcher off in the editor. |
 | bim-ai-greetings | Check the wave and turn, read the bubble in all three languages, tap to chat, dismiss for the session and disable greetings in the editor. |
+| product-buying-guides | Open the guide from Tea and a product, compare grades, review added colour, switch languages and browse all ten categories. Publish a pack grade and extra label checks, then turn off just one guide. |
 
 ## Offline handover
 

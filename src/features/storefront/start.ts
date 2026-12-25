@@ -1,5 +1,7 @@
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
+import type { ReactElement } from 'react'
+import { openLinkedGuide } from '../buying-guides/store'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
 import { reserveHeader, reserveMenu, reserveHero, reserveStore } from '../home/reserve'
@@ -163,7 +165,7 @@ dlg.onclick = (e) => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) shut()
   }
 }
-function show(title: string, body: string, cl = '') {
+function show(title: string, body: string | ReactElement, cl = '') {
   dlg.removeAttribute('aria-label')
   clearInterval(filmTimer)
   dismiss()
@@ -239,6 +241,9 @@ draw()
 if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
 Club.init()
 Flash.init()
+if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
+  openLinkedGuide(params.get('guide')!)
+}
 
 if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
 function reveal() {
