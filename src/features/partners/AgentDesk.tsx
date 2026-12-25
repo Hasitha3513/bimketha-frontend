@@ -1,3 +1,5 @@
+import {payouts} from '../finance/disbursement'
+import {cashRows} from '../finance/adjustments'
 import {useState} from 'react'
 import {agentRequest,requests,reviewAgent,leaders,suggestions,dismiss} from './agent'
 import {today} from '../../shared/storage'
@@ -21,6 +23,7 @@ export function AgentDesk({owner,lang=0}:{owner?:string;lang?:number}){
     </>}
     {requests().filter(r=>!owner||r.agent===owner).map(r=><article key={r.id}>
       <p>{r.id} · {r.agent} · {r.kind} · SKU {r.sku+1} × {r.qty} · {r.note} · {r.state} {r.proof} {r.movement} {r.order}</p>
+      {r.kind==='Expense'&&cashRows().filter(x=>x.ref===r.id).map(x=><p key={x.id}>{x.id} · {x.entry?.status} · {payouts().some(p=>p.voucher===x.id)?t('Reimbursed','ගෙවා ඇත','செலுத்தப்பட்டது'):'—'}</p>)}
       {!owner&&['Pending','Approved','Issued'].includes(r.state)&&(r.state==='Pending'||r.kind==='Sample')&&
         <EditorForm key={r.state} fields={[[ 'step','Decision',r.state==='Pending'?choices('Rejected','Approved'):choices(r.state==='Approved'?'Issued':'Returned')],['proof','Review evidence']]} submit={v=>reviewAgent(r.id,v.step,v.proof)}/>}
     </article>)}

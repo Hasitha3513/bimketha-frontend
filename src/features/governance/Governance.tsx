@@ -69,7 +69,7 @@ export function Governance() {
               {!pending.length && <Empty text="No workspace records awaiting review." />}
               {pending.map(({ screen: s, row: r }) => (
                 <section className="panel" key={r.id}>
-                  <a href={'#records?module=' + s.id}>{s.title}</a>
+                  <a href={'#records?module=' + s.id+'&entry='+encodeURIComponent(r.id)}>{s.title}</a>
                   <p>
                     {r.by} · {r.values.join(' · ')}
                   </p>

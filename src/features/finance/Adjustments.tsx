@@ -1,3 +1,6 @@
+import {payouts,reimbursement,disburse} from './disbursement'
+import {requests} from '../partners/agent'
+import {shifts} from '../pos/register'
 import {EditorForm,choices} from '../admin/controls'
 import {staff} from '../admin/assignments'
 import {canReview} from '../operations/authority'
@@ -11,7 +14,10 @@ export function Adjustments(){
   return <>
     <h2>Petty cash · approved float Rs. {float()}</h2>
     {make&&<EditorForm fields={[[ 'ref','Voucher number'],['category','Expense category or funding source'],['kind','Movement',choices('Expense','Opening / replenishment')],['amount','Amount','count'],['note','Fictional evidence reference']]} label="Submit voucher" submit={v=>voucher(v.ref,v.category,(v.kind==='Expense'?-1:1)*+v.amount,v.note)}/>}
+    {make&&requests().filter(x=>x.kind==='Expense'&&x.state==='Approved'&&!cashRows().some(c=>c.ref===x.id)).map(x=><EditorForm key={x.id} fields={[]} title={x.agent+' · '+x.id+' · '+x.note+' · Rs. '+x.qty} label="Request reimbursement" submit={()=>reimbursement(x.id)}/>)}
     {cashRows().map(r=><section key={r.id} className="panel">{r.ref} · {r.category} · {r.delta} · {r.evidence} · {r.entry?.status} {r.entry?.reason}
+      {payouts().filter(x=>x.voucher===r.id).map(x=><p key={x.shift}>Handed over · {x.shift} · {x.proof}</p>)}
+      {!a&&r.delta<0&&r.entry?.status==='Approved'&&!payouts().some(x=>x.voucher===r.id)&&<EditorForm fields={[[ 'shift','HQ cash drawer',shifts().filter(s=>s.outlet==='HQ'&&!s.end).map(s=>[s.id,s.device+' · '+s.cashier])],['proof','Fictional handover proof']]} label="Record cash out once" submit={v=>disburse(v.shift,r.id,v.proof)}/>}
       {r.entry?.status==='Pending'&&canReview(r.id,r.entry.by)&&<EditorForm fields={[[ 'action','Decision',choices('Reject','Approve')],['reason','Evidence']]} submit={v=>reviewVoucher(r.id,v.action==='Approve',v.reason)}/>}
     </section>)}
     <h2>Settlement disputes · local adjustments</h2>

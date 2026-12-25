@@ -512,3 +512,23 @@ test('consented daily product funnel and executive note preserve figures across 
   assert.equal(followups()[0].report.web,1200)
   assert.throws(()=>follow(r,'stale'))
 })
+import {disburse,payouts,reimbursement} from '../src/features/finance/disbursement.ts'
+import {drawer,shifts} from '../src/features/pos/register.ts'
+test('agent expense reimbursement matches reviewed float and one drawer payment',()=>{
+  partner(0)
+  const id=agentRequest('Expense',0,100,'Travel · DEMO-1')
+  assert.throws(()=>reimbursement(id))
+  reviewAgent(id,'Approved','receipt')
+  const fund=voucher('Open','Funding',400,'cash')
+  save('operator','Reviewer');reviewVoucher(fund,true,'check')
+  const v=reimbursement(id)
+  assert.throws(()=>reimbursement(id))
+  const shift=open('HQ','T1','Staff',400)
+  assert.throws(()=>disburse(shift,v,'early'))
+  save('operator','Manager');reviewVoucher(v,true,'original')
+  disburse(shift,v,'received')
+  assert.equal(payouts()[0].voucher,v)
+  assert.equal(float(),300)
+  assert.equal(drawer(shifts()[0]),300)
+  assert.throws(()=>disburse(shift,v,'again'))
+})

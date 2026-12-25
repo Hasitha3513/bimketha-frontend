@@ -27,9 +27,10 @@ export function Orders() {
   const { run, notice } = useNotice()
   const filters = [...stages, 'Cancelled', 'Cancellation requested', 'Refunded', 'Ready for collection', 'Collected']
   const displayStage = (o: ReturnType<typeof orders>[number]) => filters.indexOf(displayStatus(o))
+  const selected=new URLSearchParams(location.hash.split('?')[1]).get('entry')
   const rows = webOrders().filter(
     ({ user, order }) =>
-      (stage === -1 || stage === displayStage(order)) &&
+      (!selected||order.id===selected) && (stage === -1 || stage === displayStage(order)) &&
       matches([user.name, user.email, order.id, pickText(order.allocations)].join(' ')),
   )
   function change(ref: string, order: ReturnType<typeof orders>[number], reject = false) {
@@ -45,6 +46,7 @@ export function Orders() {
   return (
     <>
       <div className="tools">
+        {selected&&<a href="#orders">Show all orders</a>}
         {input}
         <select aria-label="Filter orders" value={stage} onChange={(e) => filter(+e.target.value)}>
           <option value={-1}>All stages</option>

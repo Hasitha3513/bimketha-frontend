@@ -1,3 +1,5 @@
+import {directory,rows as entries} from '../records/directory'
+import {allOrders} from '../orders/fulfillment'
 import {Insights} from '../analytics/Insights'
 import {Programs} from '../partners/Programs'
 import {Quality} from '../governance/Quality'
@@ -27,6 +29,10 @@ function Approvals(){
   const {notice,run}=useNotice()
   return <>
     <h2>Journal and settlement approvals</h2>
+    {!staff()&&<details className="panel"><summary>Order and workspace queues</summary>
+      {allOrders().filter(({order:o})=>o.stage===0||o.cancellation?.status==='Pending'||o.claim?.state==='Requested').map(({order:o})=><p key={o.id}><a href={'#orders?entry='+encodeURIComponent(o.id)}>Review order {o.id}</a></p>)}
+      {directory.flatMap(s=>entries(s).filter(r=>r.status==='In review').map(r=><p key={r.id}><a href={'#records?module='+s.id+'&entry='+encodeURIComponent(r.id)}>{s.title} · {r.id}</a></p>))}
+    </details>}
     <div className="tools"><label>Show decisions<select value={filter} onChange={e=>set(e.target.value)}>{['Pending','Rejected','Approved','All'].map(s=><option key={s}>{s}</option>)}</select></label>
     <input type="search" aria-label="Filter transactions" value={query} onChange={e=>search(e.target.value)}/></div>
     {!list.length&&<p>No matching transactions.</p>}
