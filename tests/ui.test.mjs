@@ -294,3 +294,52 @@ test('partner application buttons and role titles are localized in all customer 
     assert.equal(index, 0)
   }
 })
+
+test('agent and outlet workspaces follow approval, owner and suspension', async () => {
+  const { shop } = await import('../src/features/account/profiles.ts')
+  const { review } = await import('../src/features/partners/network.ts')
+  const panel = () => renderToStaticMarkup(h(Partner, { lang: 0, apply() {}, qr: () => '' }))
+  for (const role of [0, 1]) {
+    const address = 'partner' + role + '@example.test'
+    enter(address, 'Partner', 'Local')
+    shop('data', { kind: 'applications', value: [{ role, city: 0 }], revision: 0 })
+    const ref = activeUser().ref
+    const heading = role ? /Inventory and staff/ : /Agent workspace/
+    assert.doesNotMatch(panel(), heading)
+    review(ref, 0, 'Approved')
+    assert.match(panel(), heading)
+    enter('other@example.test', 'Other', 'Local')
+    assert.doesNotMatch(panel(), heading)
+    enter(address, 'Partner', 'Local')
+    assert.match(panel(), heading)
+    review(ref, 0, 'Suspended')
+    assert.doesNotMatch(panel(), heading)
+  }
+})
+
+test('simulated reset needs its own code and a fresh sign-in without collecting passwords', async () => {
+  const { SignIn } = await import('../src/features/account/SignIn.tsx')
+  let calls = 0
+  await render(h(SignIn, {
+    title: 'Recovery', reason: 'Demo', lang: 0, complete: async () => { calls++ }, cancel() {},
+  }))
+  await click('Forgot password?')
+  await input('.aForm input[type=email]', 'recover@example.test')
+  await click('Continue')
+  await input('.aForm input', '123456')
+  await click('Continue')
+  assert.match(el.querySelector('[role=alert]').textContent, /Check/)
+  await input('.aForm input', '246810')
+  await click('Continue')
+  assert.match(el.textContent, /Reset simulated/)
+  assert.equal(el.querySelector('input'), null)
+  assert.equal(activeUser(), undefined)
+  await click('Continue')
+  assert.equal(el.querySelector('input[type=email]').value, 'recover@example.test')
+  await click('Continue')
+  assert.equal(el.querySelector('input').value, '')
+  await input('.aForm input', '246810')
+  await click('Continue')
+  assert.equal(calls, 1)
+  assert.equal(activeUser().email, 'recover@example.test')
+})
