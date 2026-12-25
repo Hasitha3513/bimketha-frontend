@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { packs, shopImage } from '../src/shared/brand'
+import { packs, shopImage } from '../src/shared/brand.ts'
 
 // Normalised layout for each photograph. The first two values are the reference
 // viewport. Each seal is positioned by its centre, size and clockwise rotation.
@@ -118,10 +118,15 @@ export function packaging(): Plugin {
             .resize({ width, withoutEnlargement: true }).webp({ quality: 84 })
             .toFile(resolve(dir, '.' + path.replace('.svg', '-small.webp')))
         }
-        for (const name of ['valley', 'moon', 'sprig']) {
+        for (const name of ['valley', 'moon', 'sprig', 'kitchen', 'bim-ai', 'cat0', 'cat1', 'cat2']) {
           await sharp('public/media/' + name + '.webp')
-            .resize({ width: name === 'sprig' ? 300 : 1100, withoutEnlargement: true })
+            .resize({ width: name === 'sprig' ? 300 : name === 'bim-ai' ? 256 : name.startsWith('cat') ? 600 : 1100, withoutEnlargement: true })
             .webp({ quality: 80 }).toFile(resolve(dir, 'media/' + name + '-small.webp'))
+        }
+        for (const name of ['valley','moon']) {
+          await sharp('public/media/' + name + '.webp')
+            .resize(1100).avif({quality:56, effort:4})
+            .toFile(resolve(dir,'media/' + name + '-small.avif'))
         }
       },
     },

@@ -1,3 +1,4 @@
+import { smallArt } from '../../shared/brand'
 import type { Campaign, FlashGroup, SaleEvent, PriceRow, Basket, Deal } from '../storefront/model'
 import { SiteModel, Sales, site, ClubData } from '../storefront/core'
 import {
@@ -193,7 +194,7 @@ const Flash = (() => {
       '<article class="fsCard">' +
       b(
         '<div class="fsPhoto"><img loading="lazy" src="' +
-          p.img +
+          (smallArt(p.img) || p.img) +
           '" alt="">' +
           tag(i) +
           '</div><span class="fsInfo"><strong>' +
@@ -276,7 +277,7 @@ const Flash = (() => {
       '<div class="fsLine">' +
       b(
         '<img src="' +
-          p.img +
+          (smallArt(p.img) || p.img) +
           '" alt=""><span><strong>' +
           tr(p.name) +
           '</strong><small>' +

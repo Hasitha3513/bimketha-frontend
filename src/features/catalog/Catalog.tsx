@@ -25,7 +25,7 @@ export function Products(p:CatalogProps){
     const label=['Out of stock','තොග අවසන්','இருப்பில் இல்லை'][p.lang]
     return <article className="product" key={i}>
       {soldOut?<span className="fsBadge">{label}</span>:offer&&<span className="fsBadge"><Zap className="fsBolt"/>{offer.line.kind==='percent'?'−'+offer.line.amount+'%':'−'+p.money(offer.discount)}</span>}
-      <a href={href('product',i,p.lang)} className="visual" onClick={navigate(()=>p.open(i))}><img src={item.img} srcSet={smallArt(item.img)} alt={title} loading="lazy"/></a>
+      <a href={href('product',i,p.lang)} className="visual" onClick={navigate(()=>p.open(i))}><img src={item.img} srcSet={smallArt(item.img)} alt={title} loading="lazy" decoding="async"/></a>
       <button className={'round heart heart'+i+(liked?' liked':'')} aria-pressed={liked} aria-label={p.wish+' · '+title} onClick={()=>p.like(i)}><Heart/></button>
       <div className="row">
         <a href={href('product',i,p.lang)} className="name" onClick={navigate(()=>p.open(i))}>

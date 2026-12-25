@@ -57,9 +57,11 @@
 #rProgress{position:absolute;bottom:0;left:0;width:100%;height:2px;transform-origin:left center;background:var(--gold);transform:scaleX(0)}
 /* Immersive opening photograph */
 .storefront #hero{overflow:visible;background:#061f18;height:calc(var(--h)*1.14);--tone:#ffdc97}
+#firstPaint{position:absolute;inset:0 0 auto;height:var(--h);background:#0b3024;pointer-events:none}
 #landing{height:var(--h);position:sticky;top:0;overflow:clip;isolation:isolate;--travel:0;--mx:0;--my:0}
 #landing :is(.landscape,.landscape i,.rdawn,.rstars,.rbase){position:absolute;inset:0;pointer-events:none}
 #landing .landscape{transform:scale(calc(1.015 + var(--travel)*.21)) translateY(calc(var(--travel)*4%));transform-origin:48% 61%}
+#landing .landscape picture{display:contents}
 #landing .landscape img{width:100%;height:100%;object-fit:cover;transform:translate3d(calc(var(--mx)*-12px),calc(var(--my)*-9px),0);transition:transform 1.55s ease-out}
 #landing .landscape i{background:linear-gradient(180deg,rgba(0,22,17,.87),rgba(4,28,23,.59) 17%,rgba(0,24,16,.36) 33%,transparent 55%,#061b1245 75%,#03170ef5 100%),radial-gradient(ellipse 38% 38% at 50% 31%,#07241f50,transparent)}
 #landing .rdawn{background:radial-gradient(ellipse 21% 30% at 14% 36%,#ffb5417a,transparent);mix-blend-mode:screen;animation:dawnPulse 6s ease-in-out infinite alternate}
@@ -90,7 +92,7 @@
 .reserveAvailable .reservePhoto{border-radius:50%;width:83%;aspect-ratio:1;object-fit:cover;border:2px solid #f8da97}
 .rstill img{width:100%;height:auto;filter:drop-shadow(0 8px 15px #0b140f70)}
 .rplant{width:min(29vw,48svh);position:absolute;bottom:-10%;z-index:4;pointer-events:none;transform-origin:20% 95%}
-.rplant img{width:100%;transition:transform 1.45s ease-out;transform:translate(calc(var(--mx)*40px),calc(var(--my)*32px)) rotate(calc(var(--mx)*4deg))}
+.rplant img{height:auto;width:100%;transition:transform 1.45s ease-out;transform:translate(calc(var(--mx)*40px),calc(var(--my)*32px)) rotate(calc(var(--mx)*4deg))}
 .rleft{left:-9%;transform:translate(calc(var(--travel)*-43%),calc(var(--travel)*24%)) rotate(-11deg);filter:blur(1.7px) brightness(.8)}
 .rright{right:-9%;bottom:-17%;transform:translate(calc(var(--travel)*55%),calc(var(--travel)*22%)) scaleX(-1) rotate(14deg);filter:blur(2.8px) brightness(.68)}
 #landing .rbase{z-index:4;background:linear-gradient(transparent 81%,#041b1494 96%,#061f18)}
@@ -111,7 +113,9 @@
 [aria-pressed=true] .rwaves i{animation-name:beat;animation-duration:.75s;animation-iteration-count:infinite;animation-direction:alternate}
 @keyframes beat{from{scale:1 .35}to{scale:1 1.28}}
 .rtitle>*{animation:openReserve 1.05s cubic-bezier(.15,.76,.26,1) backwards}
-.rtitle h1{animation-delay:.09s}
+.rtitle h1{animation:none}
+.storefront.resting *, .storefront .resting *{animation-play-state:paused!important}
+.storefront :is(a,button,input,select,textarea):focus-visible{outline:3px solid #ffc956;outline-offset:2px;box-shadow:0 0 0 6px #092f24}
 .rtitle button{animation-delay:.18s}
 .rstill img{animation:openReserve 1.25s .08s cubic-bezier(.15,.76,.26,1) backwards}
 @keyframes openReserve{from{opacity:0;translate:0 32px}to{opacity:1;translate:0 0}}
@@ -119,7 +123,7 @@
 #tasting{height:calc(var(--h)*var(--tour-length,3.35));color:#fff7e6;background:#06281f}
 .tstage{position:sticky;top:0;height:var(--h);overflow:clip;isolation:isolate;background-color:#06281f;--orbit:0deg;--arrive:1;--leave:0;--diameter:min(42vw,60svh)}
 .tstage:before,.tglow{position:absolute;content:'';inset:0;pointer-events:none}
-.tstage:before{background:linear-gradient(140deg,#04140dba,transparent 65%,#180d0988),url(/media/valley.webp) center / cover;opacity:.115;mix-blend-mode:luminosity;transform:scale(calc(1.14 - var(--arrive)*.14))}
+.tstage:before{background:linear-gradient(140deg,#04140dba,transparent 65%,#180d0988),var(--valley-art,url(/media/valley.webp)) center / cover;opacity:.115;mix-blend-mode:luminosity;transform:scale(calc(1.14 - var(--arrive)*.14))}
 .tglow{background:radial-gradient(ellipse 41% 68% at 71% 51%,#fdda7640,transparent 80%),linear-gradient(#011c10ad,transparent 25%,transparent 70%,#0b0a0747)}
 .torbit{position:absolute;width:var(--diameter);aspect-ratio:1;top:50%;left:71%;transform:translate(-50%,-50%) rotate(var(--orbit)) scale(calc(.7 + var(--arrive)*.3));border:1px solid #ffe8a845;border-radius:50%;pointer-events:none}
 .torbit:after,.torbit i{position:absolute;content:"";border-radius:50%;inset:-6%;border:1px solid #ffe8a829}

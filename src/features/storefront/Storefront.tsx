@@ -1,7 +1,7 @@
 import { Wildlife } from '../ambience/Wildlife'
 import { CatalogRoute } from '../mobile/Offline'
-import { RefillItems, type RefillProps } from '../subscriptions/RefillItems'
-import { Shelf, Recipe, type ShelfProps, type RecipeProps } from '../recipes/Kitchen'
+import type { RefillProps } from '../subscriptions/RefillItems'
+import type { ShelfProps, RecipeProps } from '../recipes/Kitchen'
 import {
   Search,
   ProductDetail,
@@ -11,20 +11,28 @@ import {
   type SearchView,
 } from '../catalog/Shopping'
 import { fragment } from '../../shared/markup'
-import { Fragment, useEffect, type ReactNode } from 'react'
+import { lazy, Suspense, Fragment, useEffect, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
 import { Filters, Products, type CatalogProps } from '../catalog/Catalog'
 import { Hero, type HeroProps } from '../home/Hero'
-import { SignIn, type LoginProps } from '../account/SignIn'
+import type { LoginProps } from '../account/SignIn'
 
-import { Checkout, type CheckoutProps } from '../cart/Checkout'
-import { Inbox } from '../engagement/Engagement'
-import { Partner } from '../partners/Network'
+import type { CheckoutProps } from '../cart/Checkout'
+
 import { subscribe } from '../../shared/storage'
-import { MemberTools, type MemberProps } from '../account/MemberTools'
-import { Help } from './Help'
+import type { MemberProps } from '../account/MemberTools'
+
+const SignIn = lazy(async () => ({default:(await import('../account/SignIn')).SignIn}))
+const Shelf = lazy(async () => ({default:(await import('../recipes/Kitchen')).Shelf}))
+const Recipe = lazy(async () => ({default:(await import('../recipes/Kitchen')).Recipe}))
+const RefillItems = lazy(async () => ({default:(await import('../subscriptions/RefillItems')).RefillItems}))
+const Checkout = lazy(async () => ({default:(await import('../cart/Checkout')).Checkout}))
+const Inbox = lazy(async () => ({default:(await import('../engagement/Engagement')).Inbox}))
+const Partner = lazy(async () => ({default:(await import('../partners/Network')).Partner}))
+const MemberTools = lazy(async () => ({default:(await import('../account/MemberTools')).MemberTools}))
+const Help = lazy(async () => ({default:(await import('./Help')).Help}))
 const roots = new WeakMap<Element, Root>()
 function mount(target: Element, view: ReactNode) {
   let root = roots.get(target)
@@ -32,7 +40,7 @@ function mount(target: Element, view: ReactNode) {
     root = createRoot(target)
     roots.set(target, root)
   }
-  flushSync(() => root.render(view))
+  flushSync(() => root.render(<Suspense fallback={<progress aria-label="Loading" />}>{view}</Suspense>))
 }
 function renderAccount(renderView: () => ReactNode) {
   const el = document.getElementById('partnerView')!
@@ -63,7 +71,7 @@ function dialog(target: HTMLDialogElement, title: string, body: ReactNode, label
     dialogRoot!.render(
       <>
         <div className="row dhead">
-          <h3>{fragment(title)}</h3>
+          <h3 id="panelHeading">{fragment(title)}</h3>
           <button type="button" className="round" aria-label={label} onClick={close}>
             <X />
           </button>
@@ -128,7 +136,9 @@ const views = {
     mount(document.getElementById('products')!, <Products {...props} />)
   },
   login(props: LoginProps) {
-    mount(document.querySelector('#memberGate .mBody')!, <SignIn {...props} />)
+    const pending = <><h2 id="mHeading">{props.title}</h2><p id="mWhy">{props.reason}</p></>
+    mount(document.querySelector('#memberGate .mBody')!,
+      <Suspense fallback={pending}><SignIn {...props} /></Suspense>)
   },
   closeLogin() {
     const target = document.querySelector('#memberGate .mBody')
@@ -153,8 +163,9 @@ export default function Storefront() {
         if (live) release = shop.bindActions()
       })
       .catch((e) => {
-        console.error(e)
-        document.getElementById('header')!.textContent = e.message
+        document.getElementById('firstPaint')?.remove()
+        console.error('Shop unavailable',e instanceof Error ? e.name : 'Error')
+        document.getElementById('header')!.textContent = 'Cannot open the shop. Check your connection and reload.'
       })
     return () => {
       live = false

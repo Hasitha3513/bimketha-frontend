@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, Leaf, BookOpen, ListChecks, ExternalLink, ShoppingBag, Columns2 } from 'lucide-react'
 import type { Product } from '../catalog/types'
-import { shopImage } from '../../shared/brand'
+import { shopImage, smallArt } from '../../shared/brand'
 import { relevantProducts, teaStyle, words, type GuideSettings, type TeaStyle } from './model'
 import { lessons } from './lessons'
 import { grades, gradeIntro, spelling } from './tea'
@@ -109,7 +109,7 @@ export function GuideReader(p: GuideProps) {
   return (
     <div className="bgReader">
       <div className="bgHero">
-        <img src={shopImage(lesson.photo)} alt="" />
+        <img src={shopImage(lesson.photo)} srcSet={smallArt(shopImage(lesson.photo))} alt="" />
         <div>
           <select aria-label={say(['Guide category', 'මඟපෙන්වීමේ කාණ්ඩය', 'வழிகாட்டி வகை'])}
             value={category} onChange={e => {
@@ -151,7 +151,7 @@ export function GuideReader(p: GuideProps) {
               {matches.map(i => {
                 const product = p.products[i]
                 return <button type="button" key={i} onClick={() => p.viewProduct(i)}>
-                  <img src={product.img} alt="" />
+                  <img src={product.img} srcSet={smallArt(product.img)} alt="" />
                   <span><strong>{say(product.name)}</strong><small>{product.size}{isTea && ' · ' + teaLabel(teaStyle(product), p.lang)}</small></span>
                   <span className="bgView">{say(['View', 'බලන්න', 'பார்க்க'])}</span>
                 </button>

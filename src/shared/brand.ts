@@ -36,6 +36,6 @@ export function shopImage(src: string) {
 }
 
 export function smallArt(src: string) {
-  if (!import.meta.env?.PROD || !/^media\/(bimketha-\w+\.svg|(valley|moon|sprig)\.webp)$/.test(src)) return
+  if (!import.meta.env?.PROD || !/^media\/(bimketha-\w+\.svg|(valley|moon|sprig|bim-ai|cat[0-2])\.webp)$/.test(src)) return
   return src.replace(/\.\w+$/, '-small.webp')
 }

@@ -1,3 +1,4 @@
+import { smallArt } from '../../shared/brand'
 import { useRef, useState } from 'react'
 import { Heart, Minus, Plus, ShoppingBag, X, Tag, ZoomIn } from 'lucide-react'
 import type { Product } from './types'
@@ -38,7 +39,7 @@ function ProductRow(p: Entry & { original?: boolean }) {
   const item = p.products[p.i]
   return (
     <button className="mini" onClick={() => p.detail(p.i)}>
-      <img src={item.img} alt="" />
+      <img src={item.img} srcSet={smallArt(item.img)} decoding="async" alt="" />
       <div>
         {local(p.lang)(...item.name)}
         <br />
@@ -135,13 +136,13 @@ export function ProductDetail(p: DetailView) {
       <button className="productPhoto" aria-haspopup="dialog"
         aria-label={t('Enlarge photo','ඡායාරූපය විශාල කරන්න','படத்தைப் பெரிதாக்கு') + ' · ' + t(...item.name)}
         onClick={() => zoom.current?.showModal()}>
-        <img src={item.img} alt={t(...item.name)} />
+        <img src={item.img} srcSet={smallArt(item.img)} alt={t(...item.name)} />
         <ZoomIn aria-hidden="true" />
       </button>
       <dialog className="productZoom" ref={zoom} aria-label={t(...item.name)}
         onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
         <button className="round" onClick={() => zoom.current?.close()} aria-label={t('Close photo','ඡායාරූපය වසන්න','படத்தை மூடு')}><X /></button>
-        <img src={item.img} alt={t(...item.name)} />
+        <img src={item.img} loading="lazy" alt={t(...item.name)} />
       </dialog>
       <div className="stack">
         <h2>{t(...item.name)}</h2>

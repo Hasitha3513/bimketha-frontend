@@ -24,7 +24,7 @@ html[data-shop=night]{color-scheme:dark}
 [data-shop=night] #landing .rbase{background:linear-gradient(transparent 80%,#06151a99 95%,#06191e)}
 [data-shop=night] #landing:after{background:var(--deep)}
 [data-shop=night] .storefront #hero,[data-shop=night] .storefront #header.pinned{background:#07191ff2}
-[data-shop=night] .tstage:before{background:url(/media/moon.webp) center / cover;opacity:.23}
+[data-shop=night] .tstage:before{background:var(--moon-art,url(/media/moon.webp)) center / cover;opacity:.23}
 [data-shop=night] .tglow{background:radial-gradient(ellipse 51% 72% at 70% 46%,#ffdb8f29,#040a1659 72%)}
 [data-shop=night] .storefront #header .drop,[data-shop=night] .filter,[data-shop=night] .block,[data-shop=night] dialog,[data-shop=night] .storefront .dhead,[data-shop=night] .dhead{background:var(--sheet);color:var(--ink)}
 [data-shop=night] :is(.rshop .rkicker,.rshop em,.block .eyeline,.textLink,[class*=heart].liked,.mini:hover,.list button:hover,.tools button:hover,nav button:hover,.plain:hover),[data-shop=night] .storefront .filters .filter:is(.active,:hover){color:var(--accent)}

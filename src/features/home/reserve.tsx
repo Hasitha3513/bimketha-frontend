@@ -245,7 +245,7 @@ function reserveStore() {
         return (
           <section key="gifts" className="rgift" hidden={!entry.on || !site.gifts}>
             <div className="rgiftphoto">
-              <img src={artSrc(site.basketPhoto)} alt="" loading="lazy" />
+              <img src={artSrc(site.basketPhoto)} srcSet={smallArt(artSrc(site.basketPhoto))} alt="" loading="lazy" />
             </div>
             <div>
               {fragment(reserveKicker(esc(site.brand)))}
@@ -333,7 +333,7 @@ function toTaste(k: number) {
   requestReserve()
 }
 function requestReserve() {
-  if (!rFrame) rFrame = requestAnimationFrame(paintReserve)
+  if (!document.hidden && !rFrame) rFrame = requestAnimationFrame(paintReserve)
 }
 function paintReserve(time: number) {
   rFrame = 0
@@ -421,10 +421,13 @@ function paintReserve(time: number) {
       String(paused ? 0 : rc((innerHeight - gift.top) / (innerHeight + gift.height)) - 0.5),
     )
 }
+let visibleSections: IntersectionObserver | undefined
 function setupReserve() {
+  clearTimeout(rElements?.settle)
+  visibleSections?.disconnect()
   document.body.classList.toggle('rquiet', paused)
+  document.getElementById('firstPaint')?.remove()
   const theater = $('landing')
-  if (rElements) clearTimeout(rElements.settle)
   rElements = {
     landing: theater,
     still: theater.querySelector<HTMLElement>('.rstill')!,
@@ -460,7 +463,24 @@ function setupReserve() {
       toTaste((rElements.index || 0) - Math.sign(x))
     origin = null
   }
+  if ('IntersectionObserver' in window) {
+    visibleSections = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.classList.toggle('resting', !entry.isIntersecting)
+    })
+    visibleSections.observe(theater)
+    visibleSections.observe(rElements.tour)
+  }
   if (!rMounted) {
+    const visibility = () => {
+      document.body.classList.toggle('resting', document.hidden)
+      if (document.hidden) {
+        cancelAnimationFrame(rFrame)
+        rFrame = 0
+        clearTimeout(rElements.settle)
+      } else requestReserve()
+    }
+    document.addEventListener('visibilitychange', visibility)
+    visibility()
     rMounted = true
     window.addEventListener('scroll', requestReserve, { passive: true })
     window.addEventListener('resize', requestReserve)

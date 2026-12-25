@@ -153,7 +153,7 @@ function applyWebsite() {
     const a = document.createElement('a')
     a.href = scheme + v
     a.textContent = scheme ? v : a.hostname
-    if (!scheme && !a.hostname) continue
+    if (!scheme && (!a.hostname || a.username || a.password)) continue
     if (!scheme) {
       a.target = '_blank'
       a.rel = 'noopener noreferrer'
@@ -270,6 +270,7 @@ function beginPromotions() {
   const due = new Map(),
     displayed = new Set()
   function evaluateCampaigns() {
+    if (document.hidden) return
     offerLauncher()
     const boardOpen = dlg.open && dlg.classList.contains('fsBoard')
     if (
