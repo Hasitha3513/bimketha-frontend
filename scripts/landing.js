@@ -4,8 +4,9 @@
   if (!shell) return
   try {
     const params = new URLSearchParams(location.search)
-    if (window !== top || params.has('preview') || params.has('local') || params.has('discover') ||
-        localStorage.getItem('bimketha.web.1.releases') ||
+    if (location.pathname !== shell.dataset.landing || history.state?.panel ||
+        window !== top || params.has('preview') || params.has('local') || params.has('discover') ||
+        'bimketha.web.1.releases' in localStorage ||
         (location.pathname === '/' && Number(localStorage.getItem('bimketha.browser.lang')))) return
     const title = shell.content.querySelector('.landingHeading')
     const heading = document.createElement('h1')

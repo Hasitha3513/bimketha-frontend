@@ -19,8 +19,20 @@ const early = readFileSync('scripts/landing.js','utf8')
 const boot = '/assets/landing-' + createHash('sha256').update(early).digest('hex').slice(0,16) + '.js'
 writeFileSync('dist'+boot,early)
 const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model|sections)-.*\.(js|css)$/.test(name))
-function prepareLanding(doc,lang,heading) {
+function prepareLanding(doc,route,info,path) {
+  const {lang,kind,id} = route
+  const home = kind === 'home'
   doc.body.className = 'storefront'
+  const image = kind === 'product' ? '/' + info.image :
+    !home && id >= 0 && id <= 2 ? '/media/cat' + id + '-small.webp' : ''
+  if (image) {
+    const art = doc.createElement('link')
+    art.rel = 'preload'
+    art.setAttribute('as','image')
+    art.setAttribute('fetchpriority','high')
+    art.href = image
+    doc.head.append(art)
+  }
   // Keep the shared critical sheet on the first response. Feature styles
   // are fetched separately and applied before any controls are mounted.
   for (const sheet of doc.querySelectorAll('link[rel=stylesheet]')) {
@@ -28,12 +40,16 @@ function prepareLanding(doc,lang,heading) {
     style.textContent = readFileSync('dist'+sheet.getAttribute('href'),'utf8')
     sheet.replaceWith(style)
   }
-  const fonts = [heading && !lang ? 'CormorantGaramond_400Regular_Italic' : 'DMSans_400Regular']
+  // The word on the second line uses the italic face on narrow screens.
+  // Wide navigation also needs DM Sans before the header takes its final size.
+  const fonts = ['DMSans_400Regular']
+  if (home && !lang) fonts.push('CormorantGaramond_400Regular_Italic')
   if (lang) fonts.unshift(lang === 1 ? 'NotoSerifSinhala-Regular' : 'NotoSerifTamil-Regular')
   for (const font of fonts) {
     const preload = doc.createElement('link')
     preload.rel = 'preload'
     preload.setAttribute('as','font')
+    if (home && !lang) preload.media = font.startsWith('DM') ? '(width > 740px)' : '(max-width: 740px)'
     preload.type = 'font/woff'
     preload.crossOrigin = 'anonymous'
     preload.href = '/media/'+font+'.woff'
@@ -48,10 +64,12 @@ function prepareLanding(doc,lang,heading) {
     tag.content = '/assets/'+file
     doc.head.append(tag)
   }
+  // Let the public document, its text and lead artwork take precedence
+  // over parallel feature fetches. Keep the app entry at normal priority.
   for (const asset of storefront) {
     // On the English landing page, let the regular and italic heading faces
     // load before sections compete for bandwidth. main.tsx still imports the sheet.
-    if (heading && !lang && asset.startsWith('sections-')) continue
+    if (home && !lang && asset.startsWith('sections-')) continue
     const link = doc.createElement('link')
     // Vite applies feature CSS when its owning module is requested.
     // Fetch it early without blocking the first paint of the shared hero.
@@ -60,6 +78,7 @@ function prepareLanding(doc,lang,heading) {
       link.setAttribute('as','style')
       link.crossOrigin = 'anonymous'
     }
+    link.setAttribute('fetchpriority','low')
     link.href = '/assets/' + asset
     doc.head.append(link)
   }
@@ -68,7 +87,6 @@ function prepareLanding(doc,lang,heading) {
       'image-set(url(/media/'+name+'-small.avif) type("image/avif"),url(/media/'+name+'-small.webp) type("image/webp"))'
     doc.documentElement.style.setProperty('--'+name+'-art',art)
   }
-  if (!heading) return
   const preload = doc.createElement('link')
   preload.rel = 'preload'
   preload.setAttribute('as','script')
@@ -76,15 +94,33 @@ function prepareLanding(doc,lang,heading) {
   doc.head.insertBefore(preload,doc.querySelector('link[as=font]'))
   const shell = doc.createElement('div')
   shell.id = 'firstPaint'
-  const prefix = ['Flavours of','ලක්දිව','இலங்கையின்'][lang]
-  shell.innerHTML = '<div class="rtitle"><div class="rkicker">&nbsp;</div><span class="landingHeading"></span></div>'
-  const title = shell.querySelector('.landingHeading')
-  title.textContent = prefix+' '
-  const accent = doc.createElement('em')
-  accent.textContent = heading.slice(prefix.length+1)
-  title.append(accent)
+  if (home) {
+    const prefix = ['Flavours of','ලක්දිව','இலங்கையின்'][lang]
+    shell.innerHTML = '<div class="rtitle"><div class="rkicker">&nbsp;</div><span class="landingHeading"></span></div>'
+    const title = shell.querySelector('.landingHeading')
+    title.textContent = prefix+' '
+    const accent = doc.createElement('em')
+    accent.textContent = info.heading.slice(prefix.length+1)
+    title.append(accent)
+  } else {
+    // These fields also supply the public, no-script description. Stock and
+    // commercial terms are resolved only by the live catalog.
+    shell.className = 'routeIntro'
+    const heading = doc.createElement('span')
+    heading.className = 'landingHeading'
+    heading.textContent = info.heading
+    const summary = doc.createElement('p')
+    summary.textContent = info.description
+    shell.append(heading,summary)
+    if (image) {
+      const photo = doc.createElement('img')
+      photo.alt = ''
+      photo.src = image
+      shell.append(photo)
+    }
+  }
   const frame = doc.createElement('template')
-  frame.dataset.landing = ''
+  frame.dataset.landing = path
   frame.content.append(shell)
   const script = doc.createElement('script')
   script.src = boot
@@ -107,22 +143,6 @@ for (const lang of languages.keys()) {
     if (!existsSync('dist/'+info.image)) throw Error('Missing sharing image at '+path)
     doc.documentElement.dataset.origin = origin
     setHead(doc, route, info, origin, true)
-    if ((kind === 'guide' || kind === 'category') && id >= 0 && id <= 2) {
-      const preload = doc.createElement('link')
-      preload.rel = 'preload'
-      preload.setAttribute('as','image')
-      preload.setAttribute('fetchpriority','high')
-      preload.href = '/media/cat'+id+'-small.webp'
-      doc.head.append(preload)
-    }
-    if (kind === 'product') {
-      const preload = doc.createElement('link')
-      preload.rel = 'preload'
-      preload.setAttribute('as','image')
-      preload.setAttribute('fetchpriority','high')
-      preload.href = '/' + info.image
-      doc.head.append(preload)
-    }
     const main = doc.createElement('main')
     const add = (tag,text) => {
       const el = doc.createElement(tag)
@@ -130,7 +150,7 @@ for (const lang of languages.keys()) {
       main.append(el)
       return el
     }
-    prepareLanding(doc,lang,kind === 'home' && info.heading)
+    prepareLanding(doc,route,info,path)
     add('h1',info.heading)
     add('p',info.description)
     const img = add('img','')
