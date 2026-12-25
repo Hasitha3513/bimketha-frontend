@@ -53,6 +53,7 @@ function ProductRow(p: Entry & { original?: boolean }) {
 export type SearchView = ShopView & { categories: string[][]; query: string }
 export function Search(p: SearchView) {
   const [query, set] = useState(p.query)
+  const composing = useRef(false)
   const t = local(p.lang),
     term = query.trim().toLowerCase()
   const matches = p.products.flatMap((item, i) =>
@@ -72,11 +73,14 @@ export function Search(p: SearchView) {
         autoFocus
         autoComplete="off"
         id="q"
+        onCompositionStart={() => { composing.current = true }}
+        onCompositionEnd={() => { composing.current = false }}
         onKeyDown={event => {
-          if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-            event.preventDefault()
+          if (event.key !== 'Escape') return
+          // A composing Escape must not also invoke the dialog's native cancel.
+          event.preventDefault()
+          if (!composing.current && !event.nativeEvent.isComposing)
             event.currentTarget.closest('dialog')?.close()
-          }
         }}
         value={query}
         placeholder={prompt}
