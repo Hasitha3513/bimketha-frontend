@@ -1,4 +1,5 @@
 // Only immutable shipped catalog data enters the public build.
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
 import { items, categories } from '../src/features/catalog/defaults.ts'
@@ -14,9 +15,19 @@ const urls = new Set()
 const titles = new Set()
 const descriptions = new Set()
 const links = new Set()
+const early = readFileSync('scripts/landing.js','utf8')
+const boot = '/assets/landing-' + createHash('sha256').update(early).digest('hex').slice(0,16) + '.js'
+writeFileSync('dist'+boot,early)
 const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model)-.*\.(js|css)$/.test(name))
 function prepareLanding(doc,lang,heading) {
   doc.body.className = 'storefront'
+  // Keep the shared critical sheet on the first response. Feature styles
+  // are fetched separately and applied before any controls are mounted.
+  for (const sheet of doc.querySelectorAll('link[rel=stylesheet]')) {
+    const style = doc.createElement('style')
+    style.textContent = readFileSync('dist'+sheet.getAttribute('href'),'utf8')
+    sheet.replaceWith(style)
+  }
   const fonts = ['DMSans_400Regular']
   if (lang) fonts.unshift(lang === 1 ? 'NotoSerifSinhala-Regular' : 'NotoSerifTamil-Regular')
   for (const font of fonts) {
@@ -26,7 +37,7 @@ function prepareLanding(doc,lang,heading) {
     preload.type = 'font/woff'
     preload.crossOrigin = 'anonymous'
     preload.href = '/media/'+font+'.woff'
-    doc.head.insertBefore(preload,doc.querySelector('link[as="font"]'))
+    doc.head.insertBefore(preload,doc.querySelector('link[as="font"],script[type="module"]'))
   }
   // Retry a failed import with a fresh module URL, without preloading it.
   for (const name of ['SignIn','Kitchen','RefillItems','Checkout','Engagement','Network','MemberTools','Help']) {
@@ -55,19 +66,26 @@ function prepareLanding(doc,lang,heading) {
     doc.documentElement.style.setProperty('--'+name+'-art',art)
   }
   if (!heading) return
+  const preload = doc.createElement('link')
+  preload.rel = 'preload'
+  preload.setAttribute('as','script')
+  preload.href = boot
+  doc.head.insertBefore(preload,doc.querySelector('link[as=font]'))
   const shell = doc.createElement('div')
   shell.id = 'firstPaint'
-  const fallback = doc.createElement('noscript')
-  fallback.innerHTML = '<style>#firstPaint{position:relative;height:55svh}#firstPaint .rtitle{top:10%}</style>'
-  doc.head.append(fallback)
   const prefix = ['Flavours of','ලක්දිව','இலங்கையின்'][lang]
-  shell.innerHTML = '<div class="rtitle"><div class="rkicker">&nbsp;</div><h1></h1></div>'
-  const title = shell.querySelector('h1')
+  shell.innerHTML = '<div class="rtitle"><div class="rkicker">&nbsp;</div><span class="landingHeading"></span></div>'
+  const title = shell.querySelector('.landingHeading')
   title.textContent = prefix+' '
   const accent = doc.createElement('em')
   accent.textContent = heading.slice(prefix.length+1)
   title.append(accent)
-  doc.body.prepend(shell)
+  const frame = doc.createElement('template')
+  frame.dataset.landing = ''
+  frame.content.append(shell)
+  const script = doc.createElement('script')
+  script.src = boot
+  doc.body.prepend(frame,script)
 }
 for (const lang of languages.keys()) {
   const say = words(lang)
@@ -110,7 +128,7 @@ for (const lang of languages.keys()) {
       return el
     }
     prepareLanding(doc,lang,kind === 'home' && info.heading)
-    if (kind !== 'home') add('h1',info.heading)
+    add('h1',info.heading)
     add('p',info.description)
     const img = add('img','')
     img.src = '/' + info.image

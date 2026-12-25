@@ -25,7 +25,8 @@ async function start() {
   if (url.href !== location.href) history.replaceState(history.state, '', url)
   const editing = admin && url.searchParams.has('studio')
   document.body.className = admin ? (editing ? 'studio' : 'operations') : 'storefront'
-  await bootstrap()
+  if (admin) await bootstrap()
+  else await Promise.all([bootstrap(), import('./features/storefront/sections.css')])
   if (editing) {
     const { default: Editor } = await import('./features/website-editor/Editor')
     root.render(<Editor />)

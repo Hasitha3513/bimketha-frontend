@@ -58,6 +58,13 @@
 #rProgress{position:absolute;bottom:0;left:0;width:100%;height:2px;transform-origin:left center;background:var(--gold);transform:scaleX(0)}
 /* Immersive opening photograph */
 .storefront #hero{overflow:visible;background:#061f18;height:calc(var(--h)*1.14);--tone:#ffdc97}
+/* Match the default mobile dock before the storefront mounts. */
+@media(max-width:740px){
+  #firstPaint .rtitle{top:13.5%}
+  #firstPaint .rtitle h1{font-size:min(16.5vw,8.25svh)}
+  #firstPaint .rtitle h1 em{line-height:1}
+  html:not([lang=en]) #firstPaint .rtitle h1{font-size:min(11.6vw,6.25svh)}
+}
 #firstPaint{position:absolute;inset:0 0 auto;height:var(--h);background:#0b3024;pointer-events:none}
 #landing{height:var(--h);position:sticky;top:0;overflow:clip;isolation:isolate;--travel:0;--mx:0;--my:0}
 #landing :is(.landscape,.landscape i,.rdawn,.rstars,.rbase){position:absolute;inset:0;pointer-events:none}

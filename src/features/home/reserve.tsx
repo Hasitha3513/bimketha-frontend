@@ -117,6 +117,7 @@ function reserveMenu() {
   )
 }
 function reserveHero() {
+  document.getElementById('firstPaint')?.remove()
   window.BimViews.hero({
     lang,
     site,
@@ -426,7 +427,6 @@ function setupReserve() {
   clearTimeout(rElements?.settle)
   visibleSections?.disconnect()
   document.body.classList.toggle('rquiet', paused)
-  document.getElementById('firstPaint')?.remove()
   const theater = $('landing')
   rElements = {
     landing: theater,
