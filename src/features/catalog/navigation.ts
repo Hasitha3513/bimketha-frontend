@@ -4,7 +4,8 @@ import {categories,items} from './defaults'
 import {site,SiteModel,defaultDescription,defaultPageTitle} from '../storefront/site-model'
 import {P,C,lang,category,dlg,shut} from '../storefront/start'
 import {renderShop} from './actions'
-import {detail} from './details'
+import {detail, searchBox} from './details'
+import {cart} from '../cart/checkout'
 import {openGuide} from '../buying-guides/store'
 import {forShop} from '../buying-guides/model'
 
@@ -34,6 +35,13 @@ function updateHead(route:Route, valid = true) {
 export function remember(data: Record<string,unknown>) {
   if (!SiteModel.preview) history.replaceState({...history.state,...data},'')
 }
+// Private views belong to this tab's history entry. Never encode a query
+// or mutating action in a link, and never snapshot prices or bag contents.
+export function overlay(panel: 'bag' | 'search') {
+  if (restoring || SiteModel.preview || history.state?.panel === panel) return
+  remember({scroll:scrollY,lang})
+  history.pushState({panel,filter:category,scroll:scrollY,lang},'')
+}
 export function visit(kind:Kind,id:number,replace=false,landing?:URL) {
   if (SiteModel.preview || restoring) return
   if (id < 0) kind = 'home'
@@ -46,9 +54,10 @@ export function visit(kind:Kind,id:number,replace=false,landing?:URL) {
   }
   const path = destination.pathname + destination.search + destination.hash
   const same = path === location.pathname + location.search + location.hash
-  if (!same && !replace) remember({scroll:scrollY,lang})
+  const push = !same || !!history.state?.panel
+  if (push && !replace) remember({scroll:scrollY,lang})
   const state = {filter:category,scroll:scrollY,lang}
-  if (!same) {
+  if (push) {
     if (replace) history.replaceState(state,'',path)
     else history.pushState(state,'',path)
   }
@@ -62,6 +71,8 @@ export function switchRouteLanguage(next:number) {
   history.replaceState({...history.state,lang:next,filter:category},'',url)
 }
 export function closeRoute() {
+  if (dlg.open) return
+  if (history.state?.panel) remember({panel:null,query:undefined,panelScroll:0})
   const kind = current()?.kind
   if (!dlg.open && (kind === 'product' || kind === 'guide')) visit('category',category,true)
 }
@@ -87,9 +98,11 @@ export function restore(setFilter:(n:number)=>void, changeLanguage:(n:number)=>v
       return
     }
     updateHead(route)
-    if (kind === 'product') detail(id,state.quantity || 1)
-    if (kind === 'guide') openGuide(id,undefined,new URLSearchParams(location.search).get('photos') === '1')
+    if (state.panel === 'bag') cart()
+    else if (state.panel === 'search') searchBox(state.query || '',state.panelScroll || 0)
+    else if (kind === 'product') detail(id,state.quantity || 1)
+    else if (kind === 'guide') openGuide(id,undefined,new URLSearchParams(location.search).get('photos') === '1')
     if (typeof state.scroll === 'number') window.scrollTo({top:state.scroll,behavior:'instant'})
-    else if (kind !== 'home') document.getElementById('catalog')?.scrollIntoView({behavior:'instant'})
+    else if (kind === 'category') document.getElementById('catalog')?.scrollIntoView({behavior:'instant'})
   } finally { restoring = false }
 }

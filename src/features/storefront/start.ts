@@ -154,6 +154,7 @@ function draw() {
 }
 
 const dlg = $('panel')
+let opener: HTMLElement | null
 function shut() {
   clearInterval(filmTimer)
   dlg.close()
@@ -164,6 +165,8 @@ dlg.onclose = () => {
   if (!dlg.open) {
     clearInterval(filmTimer)
     Customer.clear()
+    if (!document.querySelector('dialog[open]') && document.activeElement === document.body)
+      (opener?.isConnected ? opener : document.querySelector<HTMLElement>('#filters .active, #skipCatalog'))?.focus({preventScroll:true})
     if (dlg.matches('.aAccount,.cuHome,.cuPage')) {
       window.BimViews.closeDialog()
       dlg.replaceChildren()
@@ -177,6 +180,7 @@ dlg.onclick = (e) => {
   }
 }
 function show(title: string, body: string | ReactElement, cl = '') {
+  if (!dlg.open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) opener = document.activeElement
   dlg.removeAttribute('aria-label')
   clearInterval(filmTimer)
   dismiss()
@@ -186,6 +190,7 @@ function show(title: string, body: string | ReactElement, cl = '') {
   const menu = dlg.querySelector<HTMLElement>('.list')
   if (menu) customMenu(menu, true)
   if (!dlg.open) dlg.showModal()
+  else dlg.querySelector<HTMLElement>('.dhead button')?.focus({preventScroll:true})
   dlg.scrollTop = 0
 }
 function toast(s: string) {

@@ -16,7 +16,7 @@ import {
   demo,
 } from '../storefront/start'
 import { Flash } from '../promotions/flash'
-import { visit, remember } from './navigation'
+import { visit, remember, overlay } from './navigation'
 import { detailGuide } from '../buying-guides/store'
 import { Member } from '../account/membership'
 import { Customer } from '../account/customer'
@@ -34,13 +34,19 @@ function mini(i: number, original = false) {
   )
 }
 const shopView = () => ({ lang, products: P, price: (i: number) => Flash.unit(i), money, detail })
-function searchBox() {
+function searchBox(query = '', scroll = 0) {
+  overlay('search')
   show(N()[5], '<div id="searchView"></div>')
-  results('')
-  $('q').focus()
+  results(query)
+  $('q').focus({preventScroll:true})
+  $('panel').scrollTop = scroll
 }
 function results(query: string) {
-  window.BimViews.search({ ...shopView(), query, categories: C })
+  window.BimViews.search({ ...shopView(), query, categories: C,
+    detail: i => {
+      remember({query:$('q').value, panelScroll:$('panel').scrollTop})
+      detail(i)
+    } })
 }
 function saved() {
   if (Member.block('wishlist', saved)) return

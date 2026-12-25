@@ -20,6 +20,7 @@ import {
 } from '../storefront/start'
 import { Club } from '../explore/club'
 import { giftCartEntry } from '../gifting/hamper'
+import { overlay } from '../catalog/navigation'
 import { shopView } from '../catalog/details'
 import { Member } from '../account/membership'
 import { site, BK } from '../storefront/core'
@@ -44,6 +45,7 @@ const bagDiscount = () => {
 }
 const check = () => t('Checkout', 'ඇණවුම සකසන්න', 'கட்டணம் செலுத்த')
 function cart() {
+  overlay('bag')
   show(
     N()[7],
     '<div class="fsCart"></div><div id="bagView"></div>' +
@@ -60,8 +62,22 @@ function cart() {
     deal: discountFor(sum()),
     subtotal: sum(),
     adjust: (sku, n) => {
+      const rows = Array.from(dlg.querySelectorAll('.cartrow'))
+      const index = Object.keys(bag).indexOf(String(sku))
+      const button = Array.from(rows[index].querySelectorAll('button')).indexOf(document.activeElement as HTMLButtonElement)
+      const before = count()
+      const scroll = dlg.scrollTop
       add(sku, n)
+      if (count() === before) return
       cart()
+      dlg.scrollTop = scroll
+      const updated = dlg.querySelectorAll('.cartrow')
+      const row = updated[Math.min(index, updated.length - 1)]
+      const controls = row?.querySelectorAll('button')
+      const target = controls?.[bag[sku] ? (button >= 0 ? button : n > 0 ? 2 : 1) : 0]
+      target?.focus()
+      const total = dlg.querySelector('.total')?.textContent || $('bagView').textContent
+      if (total) toast(total)
     },
     checkout,
     buyLabel: check(),
