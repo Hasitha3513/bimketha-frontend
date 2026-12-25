@@ -259,6 +259,13 @@ function beginPromotions() {
     history.replaceState(null, '', u)
     offerShow()
   }
+  // An automatic welcome is only for an idle landing. Never take focus back
+  // after navigation, even if a theme menu or form has just closed.
+  let interacting = !/^\/(?:si\/|ta\/)?$/.test(location.pathname) || params.has('guide') || params.has('local') || !!location.hash
+  const engage = () => { interacting = true }
+  for (const event of ['pointerdown', 'keydown', 'click', 'popstate']) {
+    window.addEventListener(event, engage, { capture: true, once: true })
+  }
   // Group eligible popups in one closable panel. Respect each trigger and delay.
   const due = new Map(),
     displayed = new Set()
@@ -266,6 +273,9 @@ function beginPromotions() {
     offerLauncher()
     const boardOpen = dlg.open && dlg.classList.contains('fsBoard')
     if (
+      interacting ||
+      document.activeElement?.matches('input,textarea,select,[contenteditable=true]') ||
+      document.querySelector('dialog[open]:not(.fsBoard)') ||
       get('hideOffers', false) ||
       !site.popup ||
       params.get('gift') === '1' ||
@@ -280,6 +290,7 @@ function beginPromotions() {
     for (const c of available()) {
       const key = campaignKey(c)
       if (
+        (c.trigger === 'timer' && scrollY > 20) ||
         c.trigger === 'manual' ||
         displayed.has(key) ||
         dismissed(c) ||

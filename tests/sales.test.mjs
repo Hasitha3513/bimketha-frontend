@@ -81,13 +81,21 @@ function popupRun(visible=true){
   {id:'F',frequency:'once',delay:0}
  ].map(c=>({version:1,on:true,trigger:'timer',frequency:'always',...c}))
  const dialog={open:!visible,classList:{contains:()=>shown.length>0}}
- const sim={Sales:S,params:new URLSearchParams(),SiteModel:{preview:false},site:{campaigns,popup:true},scrollY:0,innerHeight:700,
+ const events = new Map()
+ const sim={location:{pathname:'/'},window:{addEventListener:(name,callback)=>events.set(name,callback)},Sales:S,params:new URLSearchParams(),SiteModel:{preview:false},site:{campaigns,popup:true},scrollY:0,innerHeight:700,
   t:(...a)=>a[0],get:(k,f)=>k==='offer.F-1'?500:store.get(k)??f,dlg:dialog,
   $:k=>k==='offersBtn'?{dataset:{},setAttribute(){}}:{open:false},setInterval:fn=>callbacks.push(fn),
   document:{hidden:false,querySelector:()=>null,addEventListener(){}},
   Flash:{now:()=>time,groups:()=>[],board:list=>{shown.push(list.map(x=>x.id).join(''));dialog.open=true},append:list=>shown.push(list.map(x=>x.id).join(''))}}
  runInNewContext(read('storefront')+';beginPromotions()',sim)
- return {tick:(v,y=0)=>{time=v;sim.scrollY=y;callbacks[0]()},shown,dialog}
+ return {events,tick:(v,y=0)=>{time=v;sim.scrollY=y;callbacks[0]()},shown,dialog}
+}
+for (const action of ['pointerdown','keydown','popstate']) {
+ const landing=popupRun()
+ landing.tick(2999)
+ landing.events.get(action)()
+ landing.tick(3000)
+ assert.deepEqual(landing.shown,[])
 }
 const panel=popupRun()
 panel.tick(2999);assert.equal(panel.shown.length,0)

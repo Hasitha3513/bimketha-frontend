@@ -147,7 +147,7 @@ html:not([lang=en]) header nav{font-size:14px;gap:1.6vw}
   .detail{gap:16px}
   .detail h2{font-size:28px}
   .filters{flex-wrap:nowrap;overflow:auto;padding-bottom:7px;scrollbar-width:thin}
-  .filters button{white-space:nowrap}}
+  .filters .filter{white-space:nowrap}}
 @media(max-width:740px){
   :root{--head:66px;--pad:5vw}
   header .wrap{gap:8px;width:92%}
@@ -216,3 +216,8 @@ footer .row{gap:12px}
 .savedCatalog #savedItems{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr));gap:18px}
 .savedCatalog article{display:grid;gap:6px;overflow-wrap:anywhere}
 .savedCatalog article img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+
+.productPhoto{position:relative;cursor:zoom-in}
+.productPhoto svg,.productZoom .round{position:absolute;right:8px;top:8px;background:#fffef8;color:#153629;border-radius:50%;width:44px;height:44px;padding:10px}
+dialog.productZoom{width:min(94vw,1000px);max-width:94vw;margin:auto;padding:0;background:var(--sheet)}
+.detail dialog.productZoom img{display:block;width:100%;height:85dvh;max-height:85dvh;object-fit:contain}

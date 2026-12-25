@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Heart, Minus, Plus, ShoppingBag, X, Tag } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Heart, Minus, Plus, ShoppingBag, X, Tag, ZoomIn } from 'lucide-react'
 import type { Product } from './types'
 export type ShopView = {
   lang: number
@@ -125,13 +125,24 @@ export type DetailView = Entry & {
   addLabel: string
 }
 export function ProductDetail(p: DetailView) {
+  const zoom = useRef<HTMLDialogElement>(null)
   const [n, set] = useState(p.initial),
     [liked, star] = useState(p.liked)
   const item = p.products[p.i],
     t = local(p.lang)
   return (
     <div className="detail" data-item={p.i}>
-      <img src={item.img} alt={t(...item.name)} />
+      <button className="productPhoto" aria-haspopup="dialog"
+        aria-label={t('Enlarge photo','ඡායාරූපය විශාල කරන්න','படத்தைப் பெரிதாக்கு') + ' · ' + t(...item.name)}
+        onClick={() => zoom.current?.showModal()}>
+        <img src={item.img} alt={t(...item.name)} />
+        <ZoomIn aria-hidden="true" />
+      </button>
+      <dialog className="productZoom" ref={zoom} aria-label={t(...item.name)}
+        onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+        <button className="round" onClick={() => zoom.current?.close()} aria-label={t('Close photo','ඡායාරූපය වසන්න','படத்தை மூடு')}><X /></button>
+        <img src={item.img} alt={t(...item.name)} />
+      </dialog>
       <div className="stack">
         <h2>{t(...item.name)}</h2>
         <strong>
