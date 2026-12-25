@@ -12,7 +12,7 @@ import {
   field,
   formula,
   hours,
-  limit,
+  limit, remainder,
   match,
   max,
   percent,
@@ -77,7 +77,7 @@ export const agent: Record<string, Policy> = {
       result('Net commission', ((a * n - r) * p) / 100, 'LKR', r <= a * n, 'Returns exceed sales'),
   ),
   // My sales
-  'UX-05-010': limit('Eligible value', 'Refunded portion', 'Net attributed sales'),
+  'UX-05-010': remainder('Eligible value', 'Refunded portion', 'Net attributed sales'),
   // Assisted orders
   'UX-05-011': stock('Free stock', 'Units', 'Stock after assisted order'),
   // Customers

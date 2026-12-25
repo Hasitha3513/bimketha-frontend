@@ -192,6 +192,9 @@ test('workspace paging, reference search and sort apply to the filtered set',asy
   await page.getByLabel('Search entries').fill('SAMPLE-22')
   await expect(rows).toHaveCount(1)
   await expect(rows).toContainText('SAMPLE-22')
+  await rows.getByText('Review evidence').click()
+  await expect(rows.getByText('No posting from this entry')).toBeVisible()
+  await expect(rows.getByText('Attributed sales',{exact:true})).toBeVisible()
 })
 
 test('submitted review stays with its product through moderation and reply', async ({page}) => {

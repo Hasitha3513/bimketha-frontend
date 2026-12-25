@@ -188,6 +188,7 @@ export function outletExpense(id:string, ref:string, amount:number, note:string)
     {outlet:id,ref,amount,note:note.trim(),at:Date.now()},...expenses()
   ]),owner)
 }
+export const outletCosts=(id:string)=>expenses().filter(x=>x.outlet===id).reduce((n,x)=>n+x.amount,0)
 export function outletStatement(id:string) {
   ownOutlet(id)
   const costs=expenses().filter(x=>x.outlet===id)

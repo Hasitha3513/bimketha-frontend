@@ -32,7 +32,7 @@ export function obligations() {
   }
 }
 
-type Statement={id:string;outlet:string;refs:string[];net:number;deduction:number;note:string;
+type Statement={id:string;outlet:string;refs:string[];net:number;reversals?:number;deduction:number;note:string;
   by:string;at:number;state:'Pending'|'Approved'|'Rejected';reviewer?:string;reason?:string;reviewed?:number}
 export const statements=()=>read<Statement[]>('franchiseStatements',[])
 export function unsettled(outlet:string) {
@@ -49,7 +49,7 @@ export function propose(outlet:string,refs:string[],deduction:number,note:string
   ensure(integer(deduction,0) && deduction<=Math.max(net,0) && note.trim(),'Check sample deduction and explanation.')
   const id=uid('ST')
   perform('Propose outlet statement',id,()=>save('franchiseStatements',[
-    {id,outlet,refs,net,deduction,note:note.trim(),by:actor?.id||operator(),at:Date.now(),state:'Pending'},...statements()
+    {id,outlet,refs,net,reversals:list.reduce((n,x)=>n+Math.max(0,-x.sale!),0),deduction,note:note.trim(),by:actor?.id||operator(),at:Date.now(),state:'Pending'},...statements()
   ]),actor?.id)
   return id
 }

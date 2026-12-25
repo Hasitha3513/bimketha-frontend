@@ -22,6 +22,7 @@ export type Payment = {
 }
 import { credits, giftCards } from '../account/services.ts'
 export type Benefits = {
+  eligible?: number
   credit?: number
   giftCard?: { id: string; amount: number }
   earned: number
@@ -195,6 +196,7 @@ export function capture(user: Account, order: Order, points = 0, code = '', cred
   order.amount -= points + credit + cardAmount
   order.at = Date.now()
   order.benefits = {
+    eligible: net,
     giftCard: cardAmount ? { id: cardId, amount: cardAmount } : undefined,
     earned: Math.floor(net / plan.perPoint),
     points,

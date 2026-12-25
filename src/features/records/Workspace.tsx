@@ -123,6 +123,29 @@ export function Workspace() {
   )
 }
 type Row = ReturnType<typeof rows>[number]
+function SourceComparison({screen, entry}: {screen:Screen; entry:Row}) {
+  const [opened, setOpened] = useState(false)
+  const names = labels(screen)
+  const current = opened && entry.reference ? sources(screen).find(item => item.id === entry.reference) : undefined
+  return <details onToggle={event=>setOpened(event.currentTarget.open)}>
+    <summary>Review evidence</summary>
+    {opened && <>
+      <p>{screen.task} · {entry.id}</p>
+      {entry.reference && <p role="status">{current?.label || 'Source no longer eligible'} · {entry.reference}</p>}
+      <dl>{names.map((name,i)=>{
+        const live = current?.values[name]
+        const saved = entry.values[i]
+        const changed = typeof live === 'number' ? !saved?.trim() || +saved !== live : live !== undefined && saved !== live
+        return <div key={i}>
+          <dt>{name}</dt><dd>{saved || '—'}{changed && <strong> · Current value {live}</strong>}</dd>
+        </div>
+      })}</dl>
+      <p>{screen.proof} · {entry.proof || 'No proof recorded'}</p>
+      <p>{entry.posting ? entry.posting.label+' · '+entry.posting.ref : 'No posting from this entry'}</p>
+      <a href={route(screen)}>Open {screen.tool}</a>
+    </>}
+  </details>
+}
 function Register({ s }: { s: Screen }) {
   const [source, link] = useState('')
   const [draft, edit] = useState<Row | null | undefined>(undefined),
@@ -351,6 +374,7 @@ function Register({ s }: { s: Screen }) {
                       {s.proof} · {r.proof}
                     </small>
                   )}
+                  <SourceComparison screen={s} entry={r} />
                   <details>
                     <summary>History</summary>
                     {r.history?.map((entry, i) => (
