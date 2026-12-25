@@ -22,7 +22,10 @@ function prepareLanding(doc,lang,heading) {
     // Vite applies feature CSS when its owning module is requested.
     // Fetch it early without blocking the first paint of the shared hero.
     link.rel = asset.endsWith('.css') ? 'preload' : 'modulepreload'
-    if (asset.endsWith('.css')) link.setAttribute('as','style')
+    if (asset.endsWith('.css')) {
+      link.setAttribute('as','style')
+      link.crossOrigin = 'anonymous'
+    }
     link.href = '/assets/' + asset
     doc.head.append(link)
   }
