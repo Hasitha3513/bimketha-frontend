@@ -16,6 +16,7 @@ import {
   lang,
   money,
   orderCaptions,
+  params,
   storefrontAppState,
 } from '../storefront/start'
 import { Club } from '../explore/club'
@@ -115,6 +116,7 @@ function checkout() {
   window.BimViews.checkout({
     lang,
     addresses,
+    referral: params.get('ref') || '',
     slots: [c.slot1, c.slot2, c.slot3].filter(Boolean),
     earliest: Club.day(c.sameday ? 0 : 1),
     zone: c.zone?.[lang] || c.zone?.[0] || site.brand,

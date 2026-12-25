@@ -3,7 +3,7 @@ import { activeUser, shop } from '../account/profiles.ts'
 import type { Content } from '../catalog/types.ts'
 import { availableUnits } from '../inventory/stock.ts'
 import { perform } from '../../shared/storage.ts'
-import { capture, orders, type Order } from '../orders/fulfillment.ts'
+import { allOrders, capture, orders, type Order } from '../orders/fulfillment.ts'
 
 /** Rescheduling an existing order must not consume stock again. */
 export function validateOrders(content: Content, before: Order[], after: Order[]) {
@@ -27,6 +27,10 @@ export function validateOrders(content: Content, before: Order[], after: Order[]
     }
     if (
       ![0, 1].includes(order.stage) ||
+      order.claim || order.cancellation || order.issue || order.proof || order.tracking ||
+      allOrders().some(({order: saved}) => saved.id === order.id) ||
+      (order.delivery?.fee !== undefined && (!Number.isSafeInteger(order.delivery.fee) ||
+        order.delivery.fee < 0 || order.delivery.fee > order.amount)) ||
       !Number.isFinite(order.amount) ||
       order.amount < 0 ||
       !Object.keys(order.items).length

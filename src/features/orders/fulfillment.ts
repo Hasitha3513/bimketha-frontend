@@ -63,6 +63,7 @@ export interface Order {
     state: 'Requested' | 'Declined' | 'Approved' | 'Refunded'
     reason: string
     at: number
+    refundedAt?: number
     restock?: boolean
   }
 }
@@ -189,7 +190,7 @@ export function capture(user: Account, order: Order, points = 0, code = '', cred
     commission: agent ? Math.floor((net * plan.commission) / 100) : 0,
   }
   if (order.stage === 0) {
-    const ref = order.payment?.reference || uid('BANK')
+    const ref = order.payment?.reference ?? uid('BANK')
     checkReference(ref)
     order.payment = { method: 'Transfer', reference: ref.toUpperCase(), slip: order.payment?.slip }
   } else order.payment = { method: 'Online' }
@@ -199,7 +200,7 @@ export function capture(user: Account, order: Order, points = 0, code = '', cred
 function checkReference(ref: string) {
   ensure(
     /^[a-z0-9-]{4,40}$/i.test(ref) &&
-      !allOrders().some((x) => x.order.payment?.reference === ref.toUpperCase()),
+      !allOrders().some((x) => x.order.payment?.reference?.toUpperCase() === ref.toUpperCase()),
     'Enter a unique bank reference, 4–40 letters, digits or dashes.',
   )
 }
@@ -317,6 +318,7 @@ export function resolveClaim(
       o.claim?.state === (decision === 'Refunded' ? 'Approved' : 'Requested'),
       'Return already updated.',
     )
+    if (decision === 'Refunded') o.claim.refundedAt = Date.now()
     o.claim.state = decision
     o.claim.restock = decision === 'Refunded' && restock
   })

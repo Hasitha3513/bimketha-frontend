@@ -17,6 +17,7 @@ type Submission = {
 }
 export interface CheckoutProps {
   lang: number
+  referral?: string
   addresses: string[]
   slots: string[]
   earliest: string
@@ -73,6 +74,8 @@ export function Checkout(p: CheckoutProps) {
           const payment: Payment = bank
             ? { method: 'Transfer', reference: text('reference') }
             : { method: 'Online' }
+          if (bank && !/^[a-z0-9-]{4,40}$/i.test(text('reference')))
+            throw Error(t('Check the demo bank reference.', 'ආදර්ශ බැංකු යොමුව පරීක්ෂා කරන්න.', 'மாதிரி வங்கி குறிப்பைச் சரிபார்க்கவும்.'))
           const file = d.get('slip')
           if (bank && file instanceof File && file.size)
             payment.slip = ((await upload(file)) as { id: string }).id
@@ -171,7 +174,7 @@ export function Checkout(p: CheckoutProps) {
         <>
           <label>
             {t('Sample bank reference', 'ආදර්ශ බැංකු යොමුව', 'மாதிரி வங்கி குறிப்பு')}
-            <input name="reference" defaultValue={ref} required minLength={4} maxLength={40} />
+            <input name="reference" pattern="(?:[A-Za-z0-9]|-){4,40}" defaultValue={ref} required minLength={4} maxLength={40} />
           </label>
           <label>
             {t('Sample slip image · optional', 'ආදර්ශ රිසිට්පත · අවශ්‍ය නම්', 'மாதிரி ரசீது · விருப்பம்')}
@@ -188,7 +191,7 @@ export function Checkout(p: CheckoutProps) {
         <input
           name="referral"
           maxLength={36}
-          defaultValue={new URLSearchParams(location.search).get('ref') || ''}
+          defaultValue={p.referral || ''}
         />
       </label>
       {!bank && (
@@ -208,7 +211,7 @@ export function Checkout(p: CheckoutProps) {
             min={0}
             max={Math.max(0, Math.min(available, p.total - points))}
             value={credit}
-            onChange={(e) => setCredit(+e.target.value)}
+            onChange={(e) => setCredit(Math.max(0, Math.min(available, p.total - points, +e.target.value)))}
           />
         </label>
       )}
@@ -220,7 +223,11 @@ export function Checkout(p: CheckoutProps) {
             min={0}
             max={max}
             value={points}
-            onChange={(e) => setPoints(+e.target.value)}
+            onChange={(e) => {
+              const next = Math.min(max, Math.max(0, +e.target.value))
+              setPoints(next)
+              setCredit(Math.min(credit, p.total - next))
+            }}
           />
         </label>
       )}
@@ -228,7 +235,7 @@ export function Checkout(p: CheckoutProps) {
         <span>{t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}</span>
         {p.currency(fee)}
       </div>
-      <div className="row total">
+      <div className="row total" aria-live="polite">
         <strong>{t('Total', 'මුළු මුදල', 'மொத்தம்')}</strong>
         <strong>{p.currency(p.total + fee - points - credit)}</strong>
       </div>

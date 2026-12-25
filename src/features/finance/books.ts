@@ -113,13 +113,13 @@ export function book() {
       add(o.id + '-COM', 'Commission', time, 'Commissions', 'Commission payable', commission)
     if (o.claim?.state === 'Refunded') {
       if (o.benefits?.credit)
-        add(o.id + '-RET', 'Credit restored', o.claim.at, 'Web sales', 'Store credit', o.benefits.credit)
-      add(o.id + '-REF', 'Web refund', o.claim.at, 'Web sales', 'Bank', o.amount)
+        add(o.id + '-RET', 'Credit restored', o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Store credit', o.benefits.credit)
+      add(o.id + '-REF', 'Web refund', o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Bank', o.amount)
       if (o.stage === 3)
         add(
           o.id + '-REV',
           'Reverse commission',
-          o.claim.at,
+          o.claim.refundedAt ?? o.claim.at,
           'Commission payable',
           'Commissions',
           commission,
