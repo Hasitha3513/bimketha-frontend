@@ -253,3 +253,25 @@ export function registerMember(id: string, alias: string) {
   }]), shift.cashier)
   return ref
 }
+
+// This draft never reserves inventory. The cashier still verifies payment and stock at charge.
+export function checkScans(id:string, items:Bill, packed:number) {
+  const {shift}=current(id)
+  const c=window.BimContent
+  const available=availableUnits(c,shift.outlet)
+  let units=0, total=0
+  for(const [key,n] of Object.entries(items)){
+    const product=c.products[+key]
+    ensure(String(+key)===key && product && !product.hidden && integer(n) && n<=available[+key],
+      'Check stock and remove unavailable scans.')
+    units+=n
+    total+=product.price*n
+  }
+  ensure(units && packed===units,'Bag count must match scanned units.')
+  return total
+}
+export function handover(id:string,items:Bill,packed:number) {
+  checkScans(id,items,packed)
+  ensure(!Object.keys(basket(id)).length,'Hold or clear the current bill first.')
+  perform('Self scan handover',id,()=>save('basket.'+id,items))
+}

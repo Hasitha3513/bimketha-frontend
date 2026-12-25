@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {beforeEach,test} from 'node:test'
 import {activate, allowed, assign, presets, staff} from '../src/features/admin/assignments.ts'
 import {save} from '../src/shared/storage.ts'
-import {open,close,charge,refund,drawer,shifts} from '../src/features/pos/register.ts'
+import {basket,checkScans,handover,open,close,charge,refund,drawer,shifts} from '../src/features/pos/register.ts'
 import {raise,decide,trial,journals} from '../src/features/finance/books.ts'
 
 const data=new Map()
@@ -97,4 +97,21 @@ test('partial estimate uses sold price and live replacement price, four balances
   refund(id,sale.id,'Sample')
   assert.throws(()=>estimate(1,1))
   assert.deepEqual(snapshot().slice(0,4),[40,0,0,1000])
+})
+
+test('practice is isolated and self scan cannot replace an active bill or bypass checkout',()=>{
+  const id=open('HQ','Mobile','Counter',1000)
+  const before=new Map(data)
+  assert.throws(()=>checkScans(id,{0:1},2))
+  assert.throws(()=>handover(id,{0:41},41))
+  assert.equal(checkScans(id,{0:2},2),1200)
+  assert.deepEqual(data,before)
+  handover(id,{0:2},2)
+  assert.throws(()=>handover(id,{0:1},1))
+  assert.deepEqual(basket(id),{0:2})
+  assert.equal(drawer(shifts()[0]),1000)
+  charge(id,{customer:'',discount:0,points:0,method:'Cash',cash:1200,electronic:0})
+  assert.equal(drawer(shifts()[0]),2200)
+  close(id,2200)
+  assert.throws(()=>handover(id,{0:1},1))
 })

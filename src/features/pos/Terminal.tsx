@@ -1,3 +1,4 @@
+import { ScanBasket } from './ScanBasket'
 import { PartialQuote } from './PartialQuote'
 import { staff, shiftAccess } from '../admin/assignments'
 import { BrandSeal } from '../../shared/BrandSeal'
@@ -84,6 +85,8 @@ export function Terminal() {
           key={shift.id}
           items={{
             Billing: <Billing id={shift.id} outlet={location} />,
+            'Self scan': <ScanBasket id={shift.id} outlet={location} practice={false} />,
+            Training: <ScanBasket id={shift.id} outlet={location} practice />,
             Drawer: (
               <>
                 <div className="line">

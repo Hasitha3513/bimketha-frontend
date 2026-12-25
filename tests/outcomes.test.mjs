@@ -79,6 +79,10 @@ test('outlet catalog, net report and drawer snapshots invalidate changed records
   for(const state of ['Quoted','Accepted','Sent','Received'])routeStock(transfers()[0].id,state,3000)
   assert.equal(lookup('06-011')[0].values['Outlet stock'],5)
   assert.equal(lookup('05-007')[0].values['Available inventory'],35)
+  const [hq,shelf]=lookup('07-024')
+  assert.deepEqual([hq.id,hq.values['Shelf quantity'],shelf.id,shelf.values['Shelf quantity']],
+    ['SKU-1',35,branch+'/SKU-1',5])
+  const availability=validateSource('07-024',shelf,{'Requested units':2})
   const stock=validateSource('06-011',lookup('06-011')[0],{'Order quantity':2})
   const shift=open(branch,'T1','Counter',1000)
   const expected=validateSource('06-024',lookup('06-024')[0])
@@ -87,6 +91,7 @@ test('outlet catalog, net report and drawer snapshots invalidate changed records
   save('basket.'+shift,{0:2})
   const receipt=charge(shift,{customer:'',discount:0,points:0,method:'QR',cash:0,electronic:1200})
   assert.throws(stock,/changed/)
+  assert.throws(availability,/changed/)
   const sales=validateSource('06-031',lookup('06-031')[0])
   assert.equal(lookup('06-033')[0].values['Net sales'],1200)
   refund(shift,receipt.id,'Demo')

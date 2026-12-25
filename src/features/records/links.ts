@@ -2,7 +2,7 @@ import { outlets, outletCosts } from '../partners/network.ts'
 import { journal } from '../inventory/stock.ts'
 import { credits, giftCards } from '../account/services.ts'
 import { statements } from '../finance/reconciliation.ts'
-import { customers } from '../account/profiles.ts'
+import { customers, inactive } from '../account/profiles.ts'
 import { approved, allOrders, balance, paid, withdrawals, settings } from '../orders/fulfillment.ts'
 import { drawer, shifts } from '../pos/register.ts'
 import { availableUnits } from '../inventory/stock.ts'
@@ -135,8 +135,16 @@ export function sources(s: Screen): Source[] {
             Batch: p.lot,
           },
         }))
+    case 'UX-07-024': {
+      const c=window.BimContent
+      const locations=[{id:'HQ',name:'Head office'},...outlets().filter(x=>x.active && !inactive(x.owner))]
+      return locations.flatMap(branch=>availableUnits(c,branch.id).map((qty,i)=>{
+        const sku='SKU-'+(i+1)
+        return {id:branch.id==='HQ'?sku:branch.id+'/'+sku,label:branch.name+' · '+c.products[i].name[0],
+          values:{SKU:sku,'Shelf quantity':qty}}
+      }))
+    }
     case 'UX-05-007':
-    case 'UX-07-024':
     case 'UX-09-011':
     case 'UX-09-012':
     case 'UX-09-014':
