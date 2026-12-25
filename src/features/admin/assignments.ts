@@ -1,5 +1,5 @@
 import { ensure, perform, read, save, uid } from '../../shared/storage.ts'
-import { outlets } from '../partners/network.ts'
+import { outlets } from '../partners/directory.ts'
 import { inactive } from '../account/profiles.ts'
 
 // Optional demo navigation presets. No production authorization is implied.

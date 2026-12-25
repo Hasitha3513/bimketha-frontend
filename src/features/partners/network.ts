@@ -1,10 +1,11 @@
+import {leads,outlets} from './directory.ts'
+export {leads,outlets,type Outlet} from './directory.ts'
 import {rateFor} from './contracts.ts'
 import { allocate, type Allocation } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { customers, activeUser, inactive } from '../account/profiles.ts'
 import { applications, approved } from '../orders/fulfillment.ts'
 import { record, journal, availableUnits } from '../inventory/stock.ts'
-export type Outlet = { id: string; owner: string; name: string; active: boolean; paused?: boolean; staff: string[] }
 export type Transfer = {
   contract?:string
   allocations?: Allocation[]
@@ -16,7 +17,6 @@ export type Transfer = {
   total: number
   state: 'Requested' | 'Quoted' | 'Accepted' | 'Sent' | 'Received' | 'Declined'
 }
-export const outlets = () => read<Outlet[]>('outlets', [])
 export const transfers = () => read<Transfer[]>('transfers', [])
 export const status = () => read<Record<string, string>>('applications', {})
 export function review(ref: string, index: number, decision: string) {
@@ -148,9 +148,6 @@ export function routeStock(id: string, next: Transfer['state'], amount = 0) {
     member ? item.owner : undefined,
   )
 }
-type FollowUp = { at:number; due:string; phase:string; note:string }
-type Lead = { history?:FollowUp[]; id: string; name: string; due: string; phase: string; note: string }
-export const leads = (owner: string) => read<Lead[]>('leads.' + owner, [])
 export function lead(id: string, name: string, due: string, phase: string, note: string, revision?:number) {
   const user = activeUser()
   name = name.trim()

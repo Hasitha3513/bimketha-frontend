@@ -28,7 +28,7 @@ function prepareLanding(doc,lang,heading) {
     style.textContent = readFileSync('dist'+sheet.getAttribute('href'),'utf8')
     sheet.replaceWith(style)
   }
-  const fonts = ['DMSans_400Regular']
+  const fonts = [heading && !lang ? 'CormorantGaramond_400Regular_Italic' : 'DMSans_400Regular']
   if (lang) fonts.unshift(lang === 1 ? 'NotoSerifSinhala-Regular' : 'NotoSerifTamil-Regular')
   for (const font of fonts) {
     const preload = doc.createElement('link')
