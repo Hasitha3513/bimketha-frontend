@@ -1,7 +1,21 @@
 type TerminalBuild = { version: string; paths: string[]; catalog: string[] }
 const worker = self as unknown as ServiceWorkerGlobalScope & { terminal?: TerminalBuild }
 const shelf = 'bk-offline-v1'
-worker.addEventListener('install', (e) => e.waitUntil(worker.skipWaiting()))
+const reload = (path:string) => new Request(path,{cache:'reload'})
+worker.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const build = worker.terminal
+    // Refresh an existing opt-in shelf atomically. A failed update leaves the
+    // previous worker and offline shell usable, including their hashed chunks.
+    if (build && await caches.match('/offline-bag',{cacheName:shelf})) {
+      const cache = await caches.open(shelf)
+      const saved = (await cache.keys()).map(req => new URL(req.url).pathname)
+      const art = saved.filter(path => path.startsWith('/media/') && build.paths.includes(path))
+      await cache.addAll([...new Set([...build.catalog,...art])].map(reload))
+    }
+    await worker.skipWaiting()
+  })())
+})
 worker.addEventListener('activate', (e) => e.waitUntil(worker.clients.claim()))
 worker.addEventListener('message', (e) => {
   const d = e.data as { mode: string; items?: { img: string }[] }
@@ -14,7 +28,7 @@ worker.addEventListener('message', (e) => {
     (async () => {
       const cache = await caches.open(shelf)
       const resources = worker.terminal?.catalog || ['/offline.html']
-      await cache.addAll(resources)
+      await cache.addAll(resources.map(reload))
       const images = new Set(
         (d.items || [])
           .map((p) => new URL(p.img, worker.location.origin + '/').href)
@@ -26,7 +40,7 @@ worker.addEventListener('message', (e) => {
       )
       await Promise.allSettled(
         [...images].map(async (src) => {
-          if (!(await cache.match(src))) await cache.add(src)
+          if (!resources.includes(new URL(src).pathname)) await cache.add(reload(src))
         }),
       )
       for (const key of await cache.keys())
@@ -41,7 +55,7 @@ worker.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   if (url.origin !== location.origin) return
   if (url.pathname === '/offline-bag') {
-    e.respondWith(caches.match('/offline-bag').then((r) => r || Response.json({})))
+    e.respondWith(caches.match('/offline-bag',{cacheName:shelf}).then((r) => r || Response.json({})))
     return
   }
   if (url.pathname === '/offline.html' || worker.terminal?.catalog.includes(url.pathname)) {
@@ -62,13 +76,13 @@ worker.addEventListener('fetch', (e) => {
   if (e.request.mode === 'navigate' && (url.pathname === '/index.html' || shopPage.test(url.pathname))) {
     e.respondWith(
       fetch(e.request).catch(
-        async () => (await caches.match('/offline.html')) || new Response('Offline', { status: 503 }),
+        async () => (await caches.match('/offline.html',{cacheName:shelf})) || new Response('Offline', { status: 503 }),
       ),
     )
     return
   }
   if (e.request.destination === 'image' && /^\/(media|bk-image)\//.test(url.pathname))
-    e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request)) || Response.error()))
+    e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request,{cacheName:shelf})) || Response.error()))
 })
 
 // The POS cache is installed on request. It contains only immutable release files and the admin shell.
