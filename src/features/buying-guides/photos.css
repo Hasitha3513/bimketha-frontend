@@ -1,0 +1,74 @@
+/* Four crops of the same tea factory display share an exposure adjustment. */
+.bgTray {filter:brightness(2.6)}
+.bgPeek {
+  width:100%;display:flex;align-items:center;gap:12px;text-align:left;
+  font-weight:700;color:var(--leaf);border:1px solid var(--edge);
+  padding:10px 17px 10px 12px;margin:0 0 20px;border-radius:14px;
+  font-size:15px;line-height:1.4;
+}
+.bgPeek:hover {background:var(--wash)}
+.bgPeek > span {display:flex;flex:none}
+.bgPeek img {border:2px solid var(--paper);border-radius:50%;width:39px;height:39px;object-fit:cover}
+.bgPeek img + img {margin-left:-12px;z-index:1}
+.bgPeek > svg {margin-left:auto}
+.bgPair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,2vw,18px)}
+.bgSample {
+  min-width:0;display:grid;background:color-mix(in srgb,var(--paper),var(--wash) 35%);
+  border:1px solid var(--edge);border-radius:16px;overflow:hidden;
+  grid-row:span 3;grid-template-rows:subgrid;row-gap:0;
+}
+.bgSamplePicker {position:relative;align-self:stretch;display:grid;min-width:0}
+#panel .bgSamplePicker select,.bgSampleTitle {
+  width:100%;min-width:0;max-width:100%;height:100%;padding:12px 15px;
+  background:var(--wash);color:var(--leaf);font-size:17px;font-weight:700;
+  display:block;line-height:1.4;
+}
+#panel .bgSamplePicker select {
+  text-overflow:ellipsis;cursor:pointer;appearance:none;-webkit-appearance:none;border:0;
+  padding-right:40px;border-radius:0;margin:0;
+}
+.bgSamplePicker svg {position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--leaf)}
+.bgSamplePhoto {
+  display:block;position:relative;overflow:hidden;isolation:isolate;
+  background:#eee9dc;width:100%;aspect-ratio:1.75;cursor:zoom-in;
+}
+.bgSamplePhoto img {object-fit:cover;width:100%;height:100%;display:block}
+.bgSamplePhoto span {
+  display:grid;place-items:center;background:#08281ddd;color:#fff;border:1px solid #fff7;
+  border-radius:50%;height:36px;width:36px;position:absolute;bottom:10px;right:10px;
+}
+.bgSamplePhoto:focus-visible,#panel .bgSamplePicker select:focus-visible {outline:3px solid #edb44e;outline-offset:-4px}
+.bgSampleText {padding:15px 17px;font-size:16px;line-height:1.5;min-width:0}
+.bgSampleText b {display:block;margin-bottom:5px;color:var(--leaf)}
+.bgBody .bgCaution {font-size:14px;margin-top:15px;line-height:1.5}
+.bgCredits {font-size:14px;border-bottom:1px solid var(--edge);padding:12px 0 16px;margin-bottom:20px}
+.bgCredits summary {font-weight:700;cursor:pointer;color:var(--leaf)}
+.bgCredits > div {margin-top:12px}
+.bgCredits[open] p {margin:12px 0 0}
+.bgCredit {font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.bgCredit a {text-decoration:underline;text-underline-offset:3px}
+.bgZoom {width:min(92vw,780px);padding:0;max-height:92dvh;border-radius:18px;overscroll-behavior:contain}
+.bgZoom > div {display:grid;min-width:0;padding:16px 20px 20px;gap:14px}
+.bgZoomHead {display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:19px}
+.bgZoomHead button {display:grid;place-items:center;border:1px solid var(--line);width:40px;height:40px;border-radius:50%;flex:none}
+.bgZoom img {max-height:56dvh;display:block;width:100%;object-fit:contain;border-radius:10px}
+.bgGrades dt:has(img) {padding:0 0 3px;overflow:hidden}
+.bgGrades dt img {display:block;width:100%;aspect-ratio:1.45;object-fit:cover;margin-bottom:3px}
+@media (prefers-reduced-motion:no-preference) {
+  .bgSamplePhoto img {transition:transform .42s ease}
+  .bgSamplePhoto:hover img {transform:scale(1.055)}
+}
+@media (max-width:580px) {
+  .bgSample {border-radius:12px}
+  .bgSampleText {padding:11px;font-size:14px;line-height:1.5}
+  .bgPeek {font-size:14px;gap:9px}
+  .bgPeek img {width:34px;height:34px}
+  .bgSamplePhoto {aspect-ratio:1.19}
+  .bgSamplePhoto span {height:29px;width:29px;bottom:5px;right:5px}
+  .bgSamplePhoto span svg {width:15px;height:15px}
+  #panel .bgSamplePicker select,.bgSampleTitle {font-size:16px;padding:11px 9px}
+  .bgSampleTitle:not(:lang(en)) {font-size:14px}
+  #panel .bgSamplePicker select {padding-right:27px}
+  .bgSamplePicker svg {right:8px}
+  .bgZoom > div {padding:12px;gap:11px}
+}

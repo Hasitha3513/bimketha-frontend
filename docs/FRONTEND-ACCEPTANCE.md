@@ -1,6 +1,6 @@
 # BIMKETHA frontend acceptance
 
-Use `feature/category-availability` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/visual-comparisons` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -58,6 +58,7 @@ Each branch includes its predecessors. The release branch contains all changes w
 | bim-ai-companion | Open BIM AI from the floating button, check sign-in and recommendations, switch languages, test reduced motion and turn the launcher off in the editor. |
 | bim-ai-greetings | Check the wave and turn, read the bubble in all three languages, tap to chat, dismiss for the session and disable greetings in the editor. |
 | category-availability | Pause a category, check filters, tour, search, bag, guides and sales, then re-enable it. Publish a new product while paused and check visibility on release. |
+| visual-comparisons | Compare two tea samples, change sides, enlarge and close. Browse photos in all ten guides. Add and remove a labeled upload in Catalog. |
 | product-buying-guides | Open the guide from Tea and a product, compare grades, review added colour, switch languages and browse all ten categories. Publish a pack grade and extra label checks, then turn off just one guide. |
 
 ## Offline handover

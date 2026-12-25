@@ -11,11 +11,13 @@ import './guides.css'
 const settings = () => forShop(C.length, site.guides, SiteModel.cat)
   .map((g, i) => SiteModel.categoryOn(i) ? g : { ...g, on: false })
 const title = () => t('Buying guide', 'තෝරාගැනීමේ මඟපෙන්වීම', 'வாங்கும் வழிகாட்டி')
-function openGuide(category: number, from?: { product: number; quantity: number }) {
+function openGuide(category: number, from?: { product: number; quantity: number }, compare = false) {
   const guides = settings()
   if (!guides[category]?.on) return
   show(title(), <GuideReader
     initial={category}
+    photo={src => SiteModel.photo(src, '')}
+    compare={compare}
     initialProduct={from?.product}
     guides={guides}
     categories={C}
@@ -32,7 +34,7 @@ export function openLinkedGuide(slug: string) {
   const category = settings().findIndex(g => g.on && g.topic === slug)
   if (category < 0) return
   shop(category)
-  openGuide(category)
+  openGuide(category, undefined, new URLSearchParams(location.search).get('photos') === '1')
 }
 
 export function guideEntry(category: number) {

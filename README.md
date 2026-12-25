@@ -1,6 +1,6 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/category-availability`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/visual-comparisons`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
@@ -34,6 +34,14 @@ Choose a collection in the shop and select **Read guide**. Customers can also op
 The tea guide distinguishes leaf grades from tea styles, suggests options by preparation and explains the limits of visual checks for added colour. Where the pack gives no grade the shop keeps it unspecified. The guide only lists visible products and uses their recorded tea types to narrow the suggestions.
 
 In **Website editor → Catalog**, choose a product to set its tea type or the grade confirmed on the pack. Under **Categories → Edit category → Buying guide**, select a topic, toggle visibility and add advice or extra label checks in each language. New categories start with general advice. Publish to update this browser's local storefront.
+
+### Photo comparisons
+
+Open `/?guide=tea&photos=1` or select **Compare photos** in a guide. Pick a sample on each side when more than two are available. Select either image to enlarge it. These images illustrate differences in appearance and do not certify the stock for sale.
+
+In **Catalog → Edit category → Photo comparison**, use **+ Add comparison photo** to supply a photo, label and description. Publish the draft. The general guide also uses distinct visible product photos. It needs at least two examples to show the comparison. Uploaded images stay in this browser.
+
+The 24 WebP examples in `public/media/compare/` are resized or cropped from Wikimedia Commons. [Photo credits](src/features/buying-guides/credits.ts) lists the sources, authors and licences shown in the guide. Derivatives retain the respective licences. The BOPF, BOP, OP and PEKOE crops share the same display brightness adjustment.
 
 ## BIM AI
 
