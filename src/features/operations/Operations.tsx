@@ -1,3 +1,4 @@
+import {Quality} from '../governance/Quality'
 import {Recovery} from '../governance/Recovery'
 import {Policies} from '../governance/Policies'
 import {Campaigns} from '../engagement/Campaigns'
@@ -46,7 +47,7 @@ export function Operations(){
     {hq&&<label>Review as <select value={operator()} onChange={e=>save('operator',e.target.value)}>{['Manager','Accounts','Reviewer'].map(s=><option key={s}>{s}</option>)}</select></label>}
     <Tabs items={{
       ...(finance?{Approvals:<Approvals/>,Reconciliation:<Adjustments/>}:{}),
-      ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>,Campaigns:<Campaigns/>,Policies:<Policies/>,Recovery:<Recovery/>}:{}),
+      ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>,Campaigns:<Campaigns/>,Policies:<Policies/>,Recovery:<Recovery/>,Quality:<Quality/>}:{}),
       ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>,Branches:<Branches/>}:{}),
     }}/>
   </>

@@ -424,3 +424,28 @@ test('INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax'
   assert.deepEqual(orders(activeUser()),old)
   assert.equal(journals().length,0)
 })
+import {repair,issues,merges,archive,fileDemo,material} from '../src/features/governance/quality.ts'
+import {leads} from '../src/features/partners/network.ts'
+test('INT-59 merge duplicate legacy lead, preserve source, revalidate and deny replay',()=>{
+  const owner=partner(0)
+  lead('','Sample',today(),'New','test')
+  save('leads.'+owner,[...leads(owner),{...leads(owner)[0],name:' SAMPLE ',id:'other'}])
+  const [row]=issues()
+  assert.equal(row.error,'Duplicate lead')
+  const fix=()=>repair(owner,'other',JSON.stringify(row.lead),'','','merged')
+  fix()
+  assert.equal(merges()[0].prior.name,' SAMPLE ')
+  assert.deepEqual(issues(),[])
+  assert.throws(fix)
+})
+test('versioned outlet material is restricted, archived and restored',()=>{
+  const o=branch()
+  fileDemo('Tea','Ad',today(),'DEMO original',o)
+  const id=fileDemo('Tea','Ad',today(),'DEMO revision',o)
+  assert.equal(material(o)[0].id,id)
+  archive(id,true);assert.deepEqual(material(o),[])
+  archive(id,false);assert.equal(material(o).length,1)
+  login('other');assert.throws(()=>material(o))
+  preview(assign('Assistant','Support',''))
+  assert.throws(()=>archive(id,true))
+})

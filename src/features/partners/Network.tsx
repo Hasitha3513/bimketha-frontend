@@ -1,3 +1,4 @@
+import {material} from '../governance/quality'
 import {Royalty} from '../governance/Policies'
 import {moderated,submissions,moderate,toggleModeration} from './network'
 import {AgentDesk} from './AgentDesk'
@@ -317,6 +318,7 @@ export function Partner({
             {x.name} · {t('Inventory and staff')}
           </summary>
           <Royalty outlet={x.id}/>
+          {material(x.id).map(d=><details key={d.id}><summary>{d.title} · {d.expiry}</summary><p>{d.body}</p></details>)}
           <OutletLedger id={x.id} lang={lang} />
           <p>{x.staff.join(', ')}</p>
           <EditorForm
