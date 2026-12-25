@@ -17,6 +17,7 @@ import {
   status,
   review,
   newOutlet,
+  pauseOutlet,
   newStaff,
   requestStock,
   routeStock,
@@ -132,6 +133,17 @@ export function Network() {
         ]}
         submit={(v) => newOutlet(v.owner, v.name)}
       />
+      <h2>Outlet access</h2>
+      {outlets().map(o => {
+        const owner = customers().find(u => u.ref === o.owner)
+        return <section className="line" key={o.id}>
+          <span>{o.name} · {o.active ? 'Active' : o.paused ? 'Paused' : 'Membership inactive'}</span>
+          <button disabled={!owner || !approved(owner, 1)} onClick={() => {
+            const reason = prompt('Reason for changing access · ' + o.name)
+            if (reason !== null) run(() => pauseOutlet(o.id, !o.paused, reason))
+          }}>{o.paused ? 'Resume outlet' : 'Pause outlet'}</button>
+        </section>
+      })}
       <Requests />
     </>
   )

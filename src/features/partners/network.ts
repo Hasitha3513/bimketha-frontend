@@ -1,9 +1,9 @@
 import { allocate, type Allocation } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
-import { customers, activeUser } from '../account/profiles.ts'
+import { customers, activeUser, inactive } from '../account/profiles.ts'
 import { applications, approved } from '../orders/fulfillment.ts'
 import { record, availableUnits } from '../inventory/stock.ts'
-export type Outlet = { id: string; owner: string; name: string; active: boolean; staff: string[] }
+export type Outlet = { id: string; owner: string; name: string; active: boolean; paused?: boolean; staff: string[] }
 export type Transfer = {
   allocations?: Allocation[]
   id: string
@@ -22,6 +22,8 @@ export function review(ref: string, index: number, decision: string) {
   ensure(
     user &&
       applications(user)[index] &&
+      status()[ref + index] !== decision &&
+      (decision !== 'Approved' || !inactive(ref)) &&
       ['Approved', 'Rejected', 'Suspended', 'Pending'].includes(decision),
     'Unknown application.',
   )
@@ -30,7 +32,7 @@ export function review(ref: string, index: number, decision: string) {
     save('applications', { ...status(), [ref + index]: decision })
     if (role === 1) {
       const list = outlets()
-      for (const row of list.filter((x) => x.owner === ref)) row.active = decision === 'Approved'
+      for (const row of list.filter((x) => x.owner === ref)) row.active = decision === 'Approved' && !row.paused
       if (decision === 'Approved' && !list.some((x) => x.owner === ref))
         list.push({
           owner: ref,
@@ -44,20 +46,32 @@ export function review(ref: string, index: number, decision: string) {
   })
 }
 export function newOutlet(owner: string, name: string) {
+  name = name.trim()
   const p = customers().find((x) => x.ref === owner)
   ensure(
-    p && approved(p, 1) && name.trim() && !outlets().some((x) => x.name === name),
+    p && approved(p, 1) && name.trim() && !outlets().some((x) => x.name.trim().toLowerCase() === name.toLowerCase()),
     'Check outlet name and franchise approval.',
   )
   perform('New outlet', name, () =>
     save('outlets', [...outlets(), { owner, id: uid('OUT'), name, active: true, staff: ['Counter'] }]),
   )
 }
+export function pauseOutlet(id: string, paused: boolean, reason: string) {
+  const list = outlets()
+  const outlet = list.find(o => o.id === id)
+  const owner = customers().find(u => u.ref === outlet?.owner)
+  ensure(outlet && owner && approved(owner, 1) && !!outlet.paused !== paused && reason.trim(),
+    'Check membership, current outlet status and reason.')
+  outlet.paused = paused
+  outlet.active = !paused
+  perform(paused ? 'Outlet paused' : 'Outlet resumed', id + ' · ' + reason.trim(), () => save('outlets', list))
+}
 export function newStaff(id: string, name: string) {
+  name = name.trim()
   const list = outlets(),
     outlet = list.find((x) => x.id === id)
   ensure(
-    outlet?.active && outlet.owner === activeUser()?.ref && name.trim() && !outlet.staff.includes(name),
+    outlet?.active && outlet.owner === activeUser()?.ref && name.trim() && !outlet.staff.some(x => x.trim().toLowerCase() === name.toLowerCase()),
     'Check outlet access and staff name.',
   )
   outlet.staff.push(name)
@@ -131,6 +145,10 @@ type Lead = { id: string; name: string; due: string; phase: string; note: string
 export const leads = (owner: string) => read<Lead[]>('leads.' + owner, [])
 export function lead(id: string, name: string, due: string, phase: string, note: string) {
   const user = activeUser()
+  name = name.trim()
+  ensure(['New','Contacted','Won','Lost'].includes(phase) && /^\d{4}-\d{2}-\d{2}$/.test(due) &&
+    Number.isFinite(Date.parse(due)) && new Date(due).toISOString().slice(0,10) === due,
+    'Check follow-up date and stage.')
   ensure(user && approved(user, 0) && name && due, 'Check access and contact details.')
   const list = leads(user.ref)
   ensure(!id || list.some((x) => x.id === id), 'Unknown lead.')

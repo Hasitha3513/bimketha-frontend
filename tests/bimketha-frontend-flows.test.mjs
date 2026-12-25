@@ -232,3 +232,93 @@ test('receiving through release, adjustment, quarantine, outlet transfer and rec
   assert.equal(stock(outlet), 0)
   assert.throws(() => allocate(window.BimContent, {0:1}, outlet))
 })
+
+import { exchange, registerMember, basket } from '../src/features/pos/register.ts'
+import { customers } from '../src/features/account/profiles.ts'
+
+test('counter registration leaves shop session intact and exchanges roll back atomically', () => {
+  const id = open('HQ','T1','Counter',1000)
+  const member = registerMember(id,'Demo84')
+  assert.equal(activeUser().ref, owner)
+  assert.throws(() => registerMember(id,'demo84'))
+  assert.equal(customers().length,2)
+  save('basket.' + id,{0:2})
+  const receipt = charge(id,{...cash, customer:member})
+  save('basket.' + id,{0:1})
+  assert.throws(() => exchange(id,receipt.id,'Wrong member',cash))
+  assert.throws(() => exchange(id,receipt.id,'Short tender',{...cash,customer:member,cash:10}))
+  assert.equal(journal().length,1)
+  assert.equal(balance(member).loyalty,12)
+  assert.deepEqual(basket(id),{0:1})
+  assert.equal(stock(),38)
+  const sale = exchange(id,receipt.id,'Replace',{...cash,customer:member,cash:600})
+  assert.equal(sale.sale,600)
+  assert.equal(drawer(shifts()[0]),1600)
+  assert.equal(stock(),39)
+  assert.equal(balance(member).loyalty,6)
+  assert.equal(journal().length,3)
+  assert.throws(() => refund(id,receipt.id,'Again'))
+})
+
+import { pauseOutlet, newStaff, lead } from '../src/features/partners/network.ts'
+import { payout, policy, withdraw, withdrawals } from '../src/features/orders/fulfillment.ts'
+
+test('individual outlet pauses survive reapproval and prevent trading until resumed', () => {
+  approve(1)
+  const outlet = outlets()[0].id
+  newStaff(outlet, 'Clerk')
+  assert.throws(() => newStaff(outlet, ' clerk '))
+  const id = open(outlet, 'T1', 'Clerk', 0)
+  pauseOutlet(outlet,true,'Sample inspection')
+  assert.throws(() => close(id,0))
+  assert.throws(() => open(outlet,'T2','Clerk',0))
+  review(owner,0,'Suspended')
+  assert.throws(() => pauseOutlet(outlet,false,'Suspended'))
+  review(owner,0,'Approved')
+  assert.equal(outlets()[0].active,false)
+  pauseOutlet(outlet,false,'Checked')
+  close(id,0)
+  assert.ok(shifts()[0].end)
+})
+
+test('agent suspension blocks withdrawals and approvals, historical rates remain fixed', () => {
+  const agent = login('agent')
+  approve(0)
+  assert.throws(() => lead('', 'Test', '2099-02-30', 'New', ''))
+  login('shopper')
+  assert.throws(() => submit(1,owner))
+  submit(1,agent)
+  policy(200,20,10,3000)
+  advance(owner,'BK-A',1)
+  advance(owner,'BK-A',2)
+  assert.equal(balance().loyalty,12)
+  assert.equal(balance(agent).commission,60)
+  login('agent')
+  withdraw(30)
+  const id = withdrawals()[0].id
+  review(agent,0,'Suspended')
+  assert.throws(() => payout(id,true))
+  assert.throws(() => withdraw(30))
+  review(agent,0,'Approved')
+  payout(id,true)
+  assert.equal(balance().withdrawable,30)
+})
+
+test('offline queue enforces limits, cash only, and exactly ten pending receipts', t => {
+  const id = open('HQ','T1','Counter',0)
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{onLine:false}})
+  t.after(() => original ? Object.defineProperty(globalThis,'navigator',original) : delete globalThis.navigator)
+  window.BimContent.products[0].price=25000
+  save('basket.' + id,{0:2})
+  assert.throws(()=>charge(id,{...cash,cash:50000}),/Offline/)
+  for(let i=0;i<10;i++){
+    save('basket.'+id,{0:1})
+    assert.throws(()=>charge(id,{...cash,cash:25000,discount:1}),/Offline/)
+    charge(id,{...cash,cash:25000})
+  }
+  save('basket.'+id,{0:1})
+  assert.throws(()=>charge(id,{...cash,cash:25000}),/Offline/)
+  assert.equal(pendingSales().length,10)
+  assert.equal(stock(),30)
+})

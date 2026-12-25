@@ -133,8 +133,9 @@ export function balance(ref = activeUser()?.ref) {
   }
 }
 export function withdraw(amount: number) {
-  const owner = activeUser()?.ref
-  ensure(owner && integer(amount) && balance(owner).withdrawable >= amount, 'Check available commission.')
+  const member = activeUser()
+  const owner = member?.ref
+  ensure(member && approved(member, 0) && owner && integer(amount) && balance(owner).withdrawable >= amount, 'Check available commission.')
   perform(
     'Withdrawal request',
     String(amount),
@@ -150,6 +151,8 @@ export function payout(id: string, approve: boolean) {
   const list = withdrawals(),
     row = list.find((w) => w.id === id)
   ensure(row?.status === 'Pending', 'Request is no longer open.')
+  const agent = customers().find(u => u.ref === row.owner)
+  ensure(!approve || (agent && approved(agent, 0)), 'Check agent approval before payout.')
   ensure(!approve || balance(row.owner).withdrawable >= 0, 'A reversal reduced the available balance.')
   row.status = approve ? 'Paid' : 'Declined'
   perform('Withdrawal ' + row.status, id, () => save('withdrawals', list))
