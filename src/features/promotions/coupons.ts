@@ -5,7 +5,7 @@ import {allOrders,type Order} from '../orders/fulfillment.ts'
 import {consent} from '../engagement/service.ts'
 import {validDate} from '../operations/authority.ts'
 import {staff} from '../admin/assignments.ts'
-type Offer={code:string;sku:number;category:boolean;amount:number;minimum:number;limit:number;start:string;end:string;active:boolean}
+type Offer={audience?:string;code:string;sku:number;category:boolean;amount:number;minimum:number;limit:number;start:string;end:string;active:boolean}
 type Coupon=Offer&{id:string}
 export const versions=()=>read<Coupon[]>('couponCalendar',[])
 export const calendar=()=>versions().filter((x,i,a)=>a.findIndex(y=>y.code===x.code)===i)
@@ -23,6 +23,7 @@ export function campaign(input:Offer,previous=''){
 export function coupon(code:string,items:Record<string,number>,subtotal:number,best:number){
   const o=calendar().find(c=>c.code===code.trim().toUpperCase())
   if(!o||!o.active||o.start>today()||o.end<today()||!activeUser()||!enabled(activeUser()!.ref)||subtotal<o.minimum||uses(o.code).length>=o.limit)return
+  if(o.audience==='Opt-in'&&!consent()[activeUser()!.ref])return
   const eligible=Object.entries(items).reduce((n,[key,qty])=>{
     const p=window.BimContent.products[+key]
     return n+(p&&(o.category?p.cat===o.sku:+key===o.sku)?p.price*qty:0)

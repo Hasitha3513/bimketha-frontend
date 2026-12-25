@@ -1,3 +1,4 @@
+import {localTime} from '../operations/settings'
 import {useState} from 'react'
 import {outlets} from './network'
 import {attendance,branchSummary,correct,rates,reviewRate,proposeRate} from './contracts'
@@ -29,11 +30,11 @@ export function Branches(){
     {s&&<>
       <EditorForm fields={[[ 'from','From','date',period[0]],['until','Through','date',period[1]]]} label="Review period" submit={v=>{branchSummary(id,v.from,v.until);set([v.from,v.until])}}/>
       <h3>Net sales Rs. {s.net}</h3>
-      {s.rows.map(r=><p key={r.id}>{r.id} · {r.customer||'Guest'} · {new Date(r.at).toLocaleString()} · {r.sale} · {r.reversed?'Reversal':'Sale'}</p>)}
+      {s.rows.map(r=><p key={r.id}>{r.id} · {r.customer||'Guest'} · {localTime(r.at)} · {r.sale} · {r.reversed?'Reversal':'Sale'}</p>)}
       <p>Local demand suggestion · {s.review.length?'Compare recent net units with available stock':'No items with period demand above stock'}</p>
       {s.review.map(r=><p key={r.sku}>SKU {r.sku+1} · sold {r.sold} · remaining {r.left}</p>)}
       <h3>Attendance from shifts</h3>
-      {attendance(id).map(r=><details key={r.id}><summary>{r.cashier} · {new Date(r.start).toLocaleString()} · {r.end?(r.corrections[0]?.minutes??Math.round((r.end-r.start)/60000))+' min':'Open'}</summary>
+      {attendance(id).map(r=><details key={r.id}><summary>{r.cashier} · {localTime(r.start)} · {r.end?(r.corrections[0]?.minutes??Math.round((r.end-r.start)/60000))+' min':'Open'}</summary>
         {r.corrections.map((c,i)=><p key={i}>{c.by} · {c.minutes} · {c.reason}</p>)}
         {r.end&&<EditorForm fields={[[ 'minutes','Correct minutes','zero'],['reason','Reason']]} submit={v=>correct(id,r.id,+v.minutes,v.reason)}/>}
       </details>)}

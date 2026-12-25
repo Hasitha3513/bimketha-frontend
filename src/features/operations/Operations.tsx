@@ -1,3 +1,5 @@
+import {clockDraft,clockDecision,reportZone,settingsHistory} from './settings'
+import {disputes,investigate} from '../finance/adjustments'
 import {directory,rows as entries} from '../records/directory'
 import {allOrders} from '../orders/fulfillment'
 import {Insights} from '../analytics/Insights'
@@ -22,6 +24,8 @@ import {grants,delegate,revoke,canReview,identity} from './authority'
 function Approvals(){
   const [filter,set]=useState('Pending'),[query,search]=useState('')
   const rows=[
+    ...settingsHistory().filter(r=>r.status!=='Draft').map(r=>({id:r.id,by:r.by,status:r.status,detail:'Report zone · '+r.zone+' · '+r.from,review:r.reviewer,reason:r.reason})),
+    ...disputes().map(r=>({id:r.id,by:r.by,status:['Open','Investigating'].includes(r.state)?'Pending':r.state,detail:r.state+' · '+r.statement+' · '+r.amount,review:r.history.at(-1),reason:r.note})),
     ...journals().map(r=>({id:r.id,by:r.by,status:r.status,detail:r.detail+' · '+r.debit+' / '+r.credit+' · '+r.amount,review:r.checked,reason:r.reason})),
     ...statements().map(r=>({id:r.id,by:r.by,status:r.state,detail:r.outlet+' · '+r.note+' · '+(r.net-r.deduction),review:r.reviewer,reason:r.reason})),
   ]
@@ -29,6 +33,13 @@ function Approvals(){
   const {notice,run}=useNotice()
   return <>
     <h2>Journal and settlement approvals</h2>
+    {!staff()&&<details className="panel"><summary>Reporting settings · {reportZone()}</summary>
+      <p>Applies to outlet attendance, sales and customer activity display. Commercial dates remain on the original clock. Restored copies require fresh review.</p>
+      <EditorForm fields={[[ 'zone','IANA time zone','text',reportZone()],['from','Effective from','date',today()]]} label="Save clock draft" submit={v=>clockDraft(v.zone,v.from)}/>
+      {settingsHistory().map(x=><section key={x.id}>{x.zone} · {x.from} · {x.status} · {x.reason}
+        {x.status==='Draft'&&x.by===identity()?<EditorForm fields={[[ 'note','Change reason']]} label="Submit clock" submit={v=>clockDecision(x.id,'Pending',v.note)}/>:<button onClick={()=>run(()=>clockDraft(x.zone,today()))}>Restore clock draft</button>}
+      </section>)}
+    </details>}
     {!staff()&&<details className="panel"><summary>Order and workspace queues</summary>
       {allOrders().filter(({order:o})=>o.stage===0||o.cancellation?.status==='Pending'||o.claim?.state==='Requested').map(({order:o})=><p key={o.id}><a href={'#orders?entry='+encodeURIComponent(o.id)}>Review order {o.id}</a></p>)}
       {directory.flatMap(s=>entries(s).filter(r=>r.status==='In review').map(r=><p key={r.id}><a href={'#records?module='+s.id+'&entry='+encodeURIComponent(r.id)}>{s.title} · {r.id}</a></p>))}
@@ -39,7 +50,7 @@ function Approvals(){
     {list.map(r=><details className="panel" key={r.id}>
       <summary>{r.id} · {r.status} · {r.detail}</summary>
       <p>Maker {r.by} · {r.review||'Awaiting review'} {r.reason}</p>
-      {r.status==='Pending'&&canReview(r.id,r.by)&&<EditorForm fields={[[ 'action','Decision',choices('Reject','Approve')],['note','Evidence or correction required']]} label="Confirm decision" submit={v=>r.id.startsWith('JE-')?decide(r.id,v.action==='Approve',v.note):reviewStatement(r.id,v.action==='Approve',v.note)}/>}
+      {r.status==='Pending'&&canReview(r.id,r.by)&&<EditorForm fields={[[ 'action','Decision',r.id.startsWith('CASE-')&&r.detail.startsWith('Open')?choices('Investigate'):choices('Reject','Approve')],['note','Evidence or correction required']]} label="Confirm decision" submit={v=>r.id.startsWith('CLK-')?clockDecision(r.id,v.action==='Approve'?'Approved':'Rejected',v.note):r.id.startsWith('CASE-')?investigate(r.id,v.action==='Investigate'?'Investigating':v.action==='Approve'?'Approved':'Rejected',v.note):r.id.startsWith('JE-')?decide(r.id,v.action==='Approve',v.note):reviewStatement(r.id,v.action==='Approve',v.note)}/>}
       {r.status==='Pending'&&!staff()&&<EditorForm title="Delegate this review" fields={[[ 'who','Reviewer',assignments().filter(a=>a.active&&a.role==='Finance reviewer').map(a=>[a.id,a.alias])],['start','From','date',today()],['end','Through','date',today()],['note','Assignment basis']]} submit={v=>delegate(r.id,v.who,v.start,v.end,v.note)}/>}
       {grants().filter(g=>g.ref===r.id).map(g=><p key={g.id}>{g.reviewer} · {g.from} – {g.until} · {g.reason} · {g.revoked?'Revoked':g.until<today()?'Expired':g.from>today()?'Scheduled':'Assigned'}
       {!staff()&&!g.revoked&&<button onClick={()=>run(()=>revoke(g.id))}>Revoke</button>}</p>)}

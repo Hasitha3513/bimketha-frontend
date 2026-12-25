@@ -14,13 +14,13 @@ export function Campaigns(){
     <h2>Coupon calendar · local orders</h2>
     <p>Codes compete with existing offers. Only a larger discount replaces the current best. Usage counts submitted orders. Sales reports use consent and exclude refunds.</p>
     <EditorForm key={id} fields={[
-      ['code','Code','text',o?.code],['target','Eligible products',[
+      ['code','Code','text',o?.code],['audience','Audience',choices('All members','Opt-in'),o?.audience],['target','Eligible products',[
         ...window.BimContent.products.map((p,i)=>['p'+i,p.name[0]] as [string,string]),
         ...window.BimContent.categories.map((c,i)=>['c'+i,'Category · '+c[0]] as [string,string])
       ],o?(o.category?'c':'p')+o.sku:undefined],['amount','Fixed saving','count',o?.amount],['min','Minimum subtotal','zero',o?.minimum||0],['limit','Submission limit','count',o?.limit||1],
       ['from','Start','date',o?.start||today()],['to','End','date',o?.end||today()]
     ]} label={o?'Revise and activate':'Activate code'} submit={v=>{
-      campaign({code:v.code,sku:+v.target.slice(1),category:v.target.startsWith('c'),amount:+v.amount,minimum:+v.min,limit:+v.limit,start:v.from,end:v.to,active:true},id)
+      campaign({code:v.code,audience:v.audience,sku:+v.target.slice(1),category:v.target.startsWith('c'),amount:+v.amount,minimum:+v.min,limit:+v.limit,start:v.from,end:v.to,active:true},id)
       edit('')
     }}/>
     <label>Review month<input type="month" value={month} onChange={e=>set(e.target.value)}/></label>

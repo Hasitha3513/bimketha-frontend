@@ -11,6 +11,8 @@ export function delegate(ref:string,reviewer:string,from:string,until:string,rea
   const rows=grants()
   ensure(staff()===undefined && ref.trim() && reason.trim(),'Head office must provide a reference and evidence.')
   ensure(validDate(from)&&validDate(until)&&until>=from&&until>=today(),'Check assignment dates.')
+  const records=['journals','franchiseStatements','disputes','reportClock'].flatMap(key=>read<{id:string;by:string;state?:string;status?:string}[]>(key,[]))
+  ensure(records.some(x=>x.id===ref&&x.by!==reviewer&&['Pending','Open','Investigating'].includes(x.state||x.status||'')),'Choose a pending transaction and independent reviewer.')
   ensure(assignments().some(x=>x.active&&x.id===reviewer&&x.role==='Finance reviewer'),'Choose an active reviewer.')
   ensure(!rows.some(x=>x.ref===ref&&!x.revoked&&x.until>=from&&x.from<=until),'Overlapping delegation.')
   const id=uid('DEL')
