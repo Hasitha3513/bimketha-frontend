@@ -1,8 +1,10 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. This local V8.4 candidate uses `feature/v8.4-frontend-business-logic-audit` based on `feature/v8.3-mobile-performance-stabilization`. Both pages share local browser storage at the same origin. The sync script still targets published V8.3 and can switch branches. Leave it unused when testing local V8.4.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. This local V8.5 candidate uses `feature/v8.5-frontend-functional-completion` based on local `feature/v8.4-frontend-business-logic-audit` at `01c30456bad7aae28036a4994735c6134cfae186`. Both pages share local browser storage at the same origin. The sync script still targets published V8.3 and can switch branches. Leave it unused when testing local V8.5.
 
-See [V8.4 acceptance](docs/V8.4-FINAL-ACCEPTANCE.md), [requirements](docs/V8.4-FRONTEND-REQUIREMENTS-MATRIX.csv), [functional gaps](docs/V8.4-FUNCTIONAL-GAP-ANALYSIS.md), [integration scenarios](docs/V8.4-CROSS-MODULE-INTEGRATION.md), [test evidence](docs/V8.4-TEST-EVIDENCE.md) and [performance](docs/V8.4-PERFORMANCE-ACCEPTANCE.md). Use a separate browser profile with fictional data. Identity, codes, payment, gift cards and payouts are local simulations. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+See [V8.5 local acceptance](docs/V8.5-FINAL-ACCEPTANCE.md), the [requirements matrix](docs/V8.5-FRONTEND-REQUIREMENTS-MATRIX.csv), [open work](docs/V8.5-REMAINING-ISSUES.md), [owner decisions](docs/V8.5-BUSINESS-DECISIONS.md), [test evidence](docs/V8.5-TEST-EVIDENCE.md) and [performance](docs/V8.5-PERFORMANCE-ACCEPTANCE.md). Use the V8.5 status column for current results. This feature branch is local and only partially accepted.
+
+Earlier reports include [V8.4 acceptance](docs/V8.4-FINAL-ACCEPTANCE.md), [requirements](docs/V8.4-FRONTEND-REQUIREMENTS-MATRIX.csv), [functional gaps](docs/V8.4-FUNCTIONAL-GAP-ANALYSIS.md), [integration scenarios](docs/V8.4-CROSS-MODULE-INTEGRATION.md), [test evidence](docs/V8.4-TEST-EVIDENCE.md) and [performance](docs/V8.4-PERFORMANCE-ACCEPTANCE.md). Use a separate browser profile with fictional data. Identity, codes, payment, gift cards and payouts are local simulations. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
@@ -26,6 +28,15 @@ npm audit --omit=dev
 git diff --check
 npm run preview -- --host localhost --strictPort --port 4310
 ```
+
+With the local production preview running on port 4310, use a second terminal for the additional review checks.
+
+```sh
+node --import tsx scripts/verify-review-decisions.mjs
+node --import tsx scripts/verify-workspace-evidence.mjs
+```
+
+Use [Workspaces](http://localhost:4310/admin.html#records) for decision evidence, [Finance](http://localhost:4310/admin.html#finance) for local statements and [Point of sale](http://localhost:4310/admin.html#pos) for Training, Self scan and central collection after opening a shift. Staff access is a reversible local simulation. See [role limits](docs/V8.5-ROLE-PERMISSION-ACCEPTANCE.md).
 
 With the development server running, open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. Serve the entire build at the domain root on one origin. The shop, admin and offline catalog use `index.html`, `admin.html` and `offline.html` respectively.
 
