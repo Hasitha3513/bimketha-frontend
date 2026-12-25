@@ -74,13 +74,21 @@ export function community(path: string, body?: Record<string, unknown>) {
       .trim()
       .slice(0, 600)
     if (!comment) throw Error('Add your message')
+    const { item, kind, score } = body
+    if (typeof item !== 'number' || !Number.isSafeInteger(item) || item < 0 ||
+        !window.BimContent.products[item] || window.BimContent.products[item].hidden)
+      throw Error('Select an available product.')
+    if (typeof kind !== 'string' || !['review', 'idea', 'question', 'recipe'].includes(kind))
+      throw Error('Check the submission type.')
+    if (kind === 'review' && (typeof score !== 'number' || !Number.isInteger(score) || score < 1 || score > 5))
+      throw Error('Choose a rating between one and five.')
     save('posts', [
       {
         id: crypto.randomUUID(),
         owner,
-        kind: String(body.kind),
-        item: Number(body.item),
-        score: Math.max(0, Math.min(5, Number(body.score) || 0)),
+        kind,
+        item,
+        score: kind === 'review' ? Number(score) : 0,
         comment,
         media: body.media || '',
         state: 'pending',

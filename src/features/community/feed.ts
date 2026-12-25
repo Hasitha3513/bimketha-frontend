@@ -94,11 +94,16 @@ async function vote(choice: number, i: number) {
 async function post(form: HTMLFormElement) {
   if (Member.block('post', () => community())) return
   if (isPreview) return toast(msg())
+  // The collection's item() method shadows the select named "item".
+  const product = form.elements.namedItem('item')
+  if (!(product instanceof HTMLSelectElement) || !product.value || !items().includes(Number(product.value)))
+    return toast(s('Select an available product.', 'ලබාගත හැකි භාණ්ඩයක් තෝරන්න.', 'கிடைக்கும் பொருளைத் தேர்ந்தெடுக்கவும்.'))
   const f = form.elements as HTMLFormControlsCollection &
-      Record<'photo' | 'message' | 'kind' | 'score' | 'item', HTMLInputElement>,
+      Record<'photo' | 'message' | 'kind' | 'score', HTMLInputElement>,
     btn = form.querySelector<HTMLButtonElement>('button')!,
-    i = +f.item.value,
+    i = Number(product.value),
     kind = f.kind.value
+  if (btn.disabled) return
   btn.disabled = true
   try {
     const photo = f.photo?.files?.[0]
