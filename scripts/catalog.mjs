@@ -17,6 +17,15 @@ const links = new Set()
 const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model)-.*\.(js|css)$/.test(name))
 function prepareLanding(doc,lang,heading) {
   doc.body.className = 'storefront'
+  // Retry a failed import with a fresh module URL, without preloading it.
+  for (const name of ['SignIn','Kitchen','RefillItems','Checkout','Engagement','Network','MemberTools','Help']) {
+    const file = readdirSync('dist/assets').find(asset => asset.startsWith(name+'-') && asset.endsWith('.js'))
+    if (!file) throw Error('Missing deferred chunk '+name)
+    const tag = doc.createElement('meta')
+    tag.name = 'bk-'+name
+    tag.content = '/assets/'+file
+    doc.head.append(tag)
+  }
   for (const asset of storefront) {
     const link = doc.createElement('link')
     // Vite applies feature CSS when its owning module is requested.
