@@ -15,7 +15,7 @@ import { availableUnits, journal } from '../inventory/stock'
 import { money, photo, useSearch, Grid } from '../admin/ui'
 import { EditorForm, choices, useNotice, Tabs } from '../admin/controls'
 import {
-  exchange,
+  collectOrder, exchange,
   registerMember,
   activeShift,
   shifts,
@@ -87,6 +87,12 @@ export function Terminal() {
             Billing: <Billing id={shift.id} outlet={location} />,
             'Self scan': <ScanBasket id={shift.id} outlet={location} practice={false} />,
             Training: <ScanBasket id={shift.id} outlet={location} practice />,
+            ...(location==='HQ' ? {'Collect order': <EditorForm
+              title="Collect a prepaid shop order · demo"
+              fields={[[ 'order','Ready order ID' ],[ 'proof','Collection reference' ]]}
+              label="Confirm collection"
+              submit={v=>collectOrder(shift.id,v.order,v.proof)}
+            />} : {}),
             Drawer: (
               <>
                 <div className="line">

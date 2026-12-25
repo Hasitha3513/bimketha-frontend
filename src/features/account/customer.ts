@@ -221,7 +221,7 @@ const Customer = (() => {
               '<span><b>' +
               esc(list[active].id) +
               '</b> · ' +
-              stages()[list[active].stage] +
+              stages(!!list[active].shipping)[list[active].stage] +
               '</span>' +
               icon('next'),
             'Customer.delivery(' + active + ')',
@@ -341,9 +341,9 @@ const Customer = (() => {
           )
           .join('')
         body += `<section class="cuOrder"><div class="row"><strong>${esc(o.id)}</strong><b>${money(o.amount)}</b></div>
-    <small>${o.cancellation?.status === 'Cancelled' ? T('Cancelled', 'අවලංගු කළා', 'ரத்து செய்யப்பட்டது') : stages()[o.stage]} · ${o.gift ? giftKind(o.gift.kind) : o.shipping ? T('Pickup', 'ලබාගැනීම', 'கடையில் பெறுதல்') : gCostLabel()}</small>
+    <small>${o.cancellation?.status === 'Cancelled' ? T('Cancelled', 'අවලංගු කළා', 'ரத்து செய்யப்பட்டது') : stages(!!o.shipping)[o.stage]} · ${o.gift ? giftKind(o.gift.kind) : o.shipping ? T('Pickup', 'ලබාගැනීම', 'கடையில் பெறுதல்') : gCostLabel()}</small>
     ${items}${o.promo ? dealLine({ ...o.promo, name: esc(o.promo.label) }) : ''}${o.gift ? giftTracking(o) : ''}
-    ${o.stage < 4 ? '<ol class="trackingSteps">' + stages().slice(0,4).map((label,step) =>
+    ${o.stage < 4 ? '<ol class="trackingSteps">' + stages(!!o.shipping).slice(0,4).map((label,step) =>
       '<li' + (step === o.stage ? ' aria-current="step"' : '') + '>' +
       (step < o.stage ? '✓ ' : '') + (step === o.stage ? '<strong>'+esc(label)+'</strong>' : esc(label)) + '</li>').join('')+'</ol>' : ''}
     ${o.tracking ? '<p>' + esc(o.courier) + ' · ' + esc(o.tracking) + '</p>' : ''}

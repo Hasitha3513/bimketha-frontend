@@ -85,11 +85,11 @@ function cart() {
   })
   if ($('deliveryGoal')) $('deliveryGoal').innerHTML = Club.progress(sum())
 }
-const stages = () => [
+const stages = (pickup = false) => [
   t('Payment under review', 'ගෙවීම පරීක්ෂා කරමින්', 'கட்டணம் ஆய்வில்'),
   t('Confirmed', 'තහවුරු කළා', 'உறுதி செய்யப்பட்டது'),
-  t('Dispatched', 'පිටත් කළා', 'அனுப்பப்பட்டது'),
-  t('Delivered', 'ලබා දුන්නා', 'வழங்கப்பட்டது'),
+  pickup ? t('Ready for pickup', 'ලබාගත හැක', 'பெறத் தயார்') : t('Dispatched', 'පිටත් කළා', 'அனுப்பப்பட்டது'),
+  pickup ? t('Collected', 'ලබා ගත්තා', 'பெறப்பட்டது') : t('Delivered', 'ලබා දුන්නා', 'வழங்கப்பட்டது'),
   t('Payment rejected', 'ගෙවීම ප්‍රතික්ෂේප විය', 'கட்டணம் நிராகரிக்கப்பட்டது'),
 ]
 function pricesUpdated() {

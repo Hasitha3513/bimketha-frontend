@@ -3,7 +3,7 @@ import { customers, inactive } from '../account/profiles.ts'
 import { allocate } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { availableUnits, record, journal } from '../inventory/stock.ts'
-import { balance, settings } from '../orders/fulfillment.ts'
+import { advance, allOrders, balance, settings } from '../orders/fulfillment.ts'
 import { outlets } from '../partners/network.ts'
 export type Bill = Record<string, number>
 type Shift = {
@@ -274,4 +274,14 @@ export function handover(id:string,items:Bill,packed:number) {
   checkScans(id,items,packed)
   ensure(!Object.keys(basket(id)).length,'Hold or clear the current bill first.')
   perform('Self scan handover',id,()=>save('basket.'+id,items))
+}
+
+// Website checkout allocates HQ inventory. Handing it over must never charge the drawer.
+export function collectOrder(id:string, reference:string, proof:string){
+  const {shift}=current(id)
+  const rows=allOrders().filter(x=>x.order.id===reference.trim())
+  ensure(shift.outlet==='HQ' && rows.length===1 && rows[0].order.shipping && rows[0].order.stage===2,
+    'Enter a ready collection order at the head office counter.')
+  advance(rows[0].user.ref,rows[0].order.id,2,false,proof)
+  return 'Collected · '+rows[0].order.id
 }

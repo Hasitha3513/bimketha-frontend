@@ -526,7 +526,7 @@ async function gPlace() {
     t('Gift order saved', 'තෑගි ඇණවුම සුරැකුණා', 'பரிசு ஆர்டர் சேமிக்கப்பட்டது'),
     `<div class="stack gdone">
  <img src="${wrapArt(kind)}" alt=""><h3>${esc(o.id)} · ${giftKind(kind)}</h3>
- <div class="grow"><strong>${stages()[o.stage]}</strong>${money(o.amount)}</div>
+ <div class="grow"><strong>${stages(!!o.shipping)[o.stage]}</strong>${money(o.amount)}</div>
  ${gRecipient(recipient)}<small>${demo()}</small>
  ${b(t('View my orders', 'මගේ ඇණවුම් බලන්න', 'என் ஆர்டர்கள்'), "Customer.open('orders')", 'primary')}${b(giftTitle(), 'openGift()', 'filter')}</div>`,
   )

@@ -3,10 +3,10 @@ import {test,beforeEach} from 'node:test'
 import {enter,shop,activeUser} from '../src/features/account/profiles.ts'
 import {issueCredit,issueGiftCard} from '../src/features/account/services.ts'
 import {storefrontRequest} from '../src/features/cart/submit.ts'
-import {advance,customerAction} from '../src/features/orders/fulfillment.ts'
+import {advance,customerAction,balance,orders} from '../src/features/orders/fulfillment.ts'
 import {save} from '../src/shared/storage.ts'
 import {featureProduct,spotlight,review,newOutlet,outlets,requestStock,routeStock,transfers,moveBetween,outletStatement,outletExpense,lead,leads} from '../src/features/partners/network.ts'
-import {open,charge,refund} from '../src/features/pos/register.ts'
+import {open,charge,refund,collectOrder,drawer,shifts,receipts} from '../src/features/pos/register.ts'
 import {availableUnits,journal} from '../src/features/inventory/stock.ts'
 import {obligations,propose,reviewStatement,statements,unsettled} from '../src/features/finance/reconciliation.ts'
 import {trial} from '../src/features/finance/books.ts'
@@ -110,4 +110,48 @@ test('agent storefront link selection respects owner, publication, version and s
   review(owner,0,'Suspended')
   assert.equal(spotlight(),undefined)
   assert.throws(()=>featureProduct(owner,-1,1))
+})
+
+test('sales totals and register rows reconcile card and credit across payment and refund',async()=>{
+  const {renderToStaticMarkup}=await import('react-dom/server')
+  const {createElement}=await import('react')
+  const {Reports}=await import('../src/features/finance/Reports.tsx')
+  const {decideCancellation}=await import('../src/features/orders/fulfillment.ts')
+  const check=expected=>{
+    const html=renderToStaticMarkup(createElement(Reports))
+    const value='Rs. '+expected.toLocaleString('en-US')
+    assert.equal(trial().sales,expected)
+    assert.equal(html.split('Web · confirmed or later')[1].split('</strong>')[0].includes(value),true,'web total '+value)
+    assert.equal(html.split('MIXED-85</td>')[1].split('</tr>')[0].endsWith('<td>'+value+'</td>'),true,'sales register '+value)
+  }
+  issueCredit(owner,200,'Example credit')
+  issueGiftCard(owner,'DEMO-MIXED85',800)
+  storefrontRequest('data',{kind:'orders',revision:0,value:[
+    {id:'MIXED-85',stage:0,amount:1200,items:{0:2},credit:100,cardId:'DEMO-MIXED85',cardAmount:700}
+  ]})
+  check(0)
+  advance(owner,'MIXED-85',0)
+  check(1200)
+  customerAction('MIXED-85','Cancel','Demo')
+  decideCancellation(owner,'MIXED-85',true)
+  check(0)
+})
+
+test('collection earns once with proof and no second reservation or drawer movement',()=>{
+  const id=open('HQ','T1','Counter',1000)
+  storefrontRequest('data',{kind:'orders',revision:0,value:[
+    {id:'COLLECT-85',stage:1,shipping:1,amount:1200,items:{0:2}}
+  ]})
+  assert.throws(()=>collectOrder(id,'COLLECT-85','Sample'))
+  advance(owner,'COLLECT-85',1)
+  assert.equal(balance().available,0)
+  assert.throws(()=>collectOrder(id,'COLLECT-85',' '))
+  assert.throws(()=>collectOrder(id,'OTHER','Sample'))
+  collectOrder(id,'COLLECT-85','PICKUP-85')
+  assert.throws(()=>collectOrder(id,'COLLECT-85','Duplicate'))
+  assert.equal(orders(activeUser())[0].proof,'PICKUP-85')
+  assert.equal(balance().available,12)
+  assert.equal(availableUnits(window.BimContent)[0],38)
+  assert.equal(drawer(shifts()[0]),1000)
+  assert.equal(receipts(id).length,0)
 })

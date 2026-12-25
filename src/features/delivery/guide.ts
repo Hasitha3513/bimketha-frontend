@@ -103,11 +103,7 @@ function track(o: Order, orders: Order[], i: number) {
   const r = o.gift?.recipient || o.delivery || {},
     slot = o.gift?.slot || r.slot || '',
     p = [4, 28, 72, 97, 0][o.stage] || 0
-  const labels = stages().slice(0, 4)
-  if (o.shipping) {
-    labels[2] = s('Ready for pickup', 'ලබාගත හැක', 'பெறத் தயார்')
-    labels[3] = collect()
-  }
+  const labels = stages(!!o.shipping).slice(0, 4)
   const place = o.gift ? gAddressText(r) : esc(r.address || places()[o.shipping ?? 0] || '')
   openBox(
     L('delivery'),
@@ -115,7 +111,7 @@ function track(o: Order, orders: Order[], i: number) {
    ${
      i >= 0
        ? `<select aria-label="${L('delivery')}" data-shop-change="track">${opts(
-           orders.map((x, n) => [n, esc(x.id) + ' · ' + stages()[x.stage]]),
+           orders.map((x, n) => [n, esc(x.id) + ' · ' + stages(!!x.shipping)[x.stage]]),
            i,
          )}</select>`
        : '<b>BK-DEMO</b>'

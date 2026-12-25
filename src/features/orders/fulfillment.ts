@@ -240,10 +240,12 @@ function update(ref: string, id: string, note: string, action: (o: Order) => voi
   } catch {}
 }
 export function advance(ref: string, id: string, from: number, reject = false, proof = '') {
+  const owner=from>0 && customers().find(x=>x.ref===ref)
+  const pickup=owner && orders(owner).find(o=>o.id===id)?.shipping
   update(
     ref,
     id,
-    reject ? 'Payment rejected' : ['Payment approved', 'Dispatched', 'Delivered'][from],
+    reject ? 'Payment rejected' : ['Payment approved', pickup?'Ready for collection':'Dispatched', pickup?'Collected':'Delivered'][from],
     (o) => {
       ensure(
         o.stage === from &&
@@ -255,11 +257,12 @@ export function advance(ref: string, id: string, from: number, reject = false, p
           o.cancellation?.status !== 'Cancelled',
         'Order already updated or requires attention.',
       )
-      if (!reject && from < 2 && o.allocations)
+      if (!reject && (from < 2 || o.shipping) && o.allocations)
         ensure(
           canDispatch(o.allocations, window.BimContent),
           'Batch expired, hidden or on hold. Review the affected order.',
         )
+      if (from===2 && o.shipping) ensure(proof.trim(),'Enter a collection reference.')
       if (from === 2) o.proof = proof.trim() || 'Demo handover'
       o.stage = reject ? 4 : from + 1
     },
