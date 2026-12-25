@@ -1,3 +1,4 @@
+import {confirmHandoff} from '../partners/agent.ts'
 import {pickupSites} from '../delivery/routes.ts'
 import { allocate } from '../inventory/lots.ts'
 import { activeUser, shop } from '../account/profiles.ts'
@@ -95,6 +96,8 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
         additions.length ? 'Checkout' : 'Reschedule',
         additions[0]?.id || user.ref,
         () => {
+          const order=additions[0] as Order & {assist?:string}
+          if(order?.assist)confirmHandoff(order.assist,order)
           if (revision !== undefined)
             shop('data', { kind: 'bag', revision, value: {} }, user.ref)
           return shop(path, body, user.ref)

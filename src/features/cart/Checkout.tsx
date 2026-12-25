@@ -1,3 +1,4 @@
+import {handoffs} from '../partners/agent'
 import {pickupSites} from '../delivery/routes'
 import { useState } from 'react'
 import { uid } from '../../shared/storage'
@@ -17,6 +18,7 @@ type Submission = {
   cardAmount: number
   credit: number
   redeem: number
+  assist?:string
   referral: string
 }
 export interface CheckoutProps {
@@ -102,6 +104,7 @@ export function Checkout(p: CheckoutProps) {
               pickupSite:pickup?text('pickupSite'):'',
               save: d.has('keep'),
               redeem: points,
+              assist:text('assist')||undefined,
               referral: text('referral'),
             }))
           )
@@ -194,7 +197,9 @@ export function Checkout(p: CheckoutProps) {
           </label>
         </>
       )}
-      <label>
+      {!!handoffs().length&&<label>{t('Confirm assisted order and enter agent ID below','සහාය තහවුරු කර නියෝජිත අංකය ඇතුළත් කරන්න','உதவியை உறுதிசெய்து முகவர் எண்ணை இடவும்')}
+          <select name="assist"><option value="">—</option>{handoffs().map(r=><option key={r.id} value={r.id}>{r.agent} · SKU {r.sku+1} × {r.qty}</option>)}</select></label>}
+        <label>
         {t(
           'Agent or referral ID · optional',
           'නියෝජිත හෝ යොමු අංකය · අවශ්‍ය නම්',

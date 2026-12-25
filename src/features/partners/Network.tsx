@@ -1,3 +1,4 @@
+import {AgentDesk} from './AgentDesk'
 import {rates} from './contracts'
 import { customerLabel } from '../account/labels'
 import { useState } from 'react'
@@ -146,6 +147,7 @@ export function Network() {
           }}>{o.paused ? 'Resume outlet' : 'Pause outlet'}</button>
         </section>
       })}
+      <AgentDesk/>
       <Requests />
     </>
   )
@@ -192,6 +194,7 @@ export function Partner({
       {approved(u, 0) && (
         <>
           <h2>{t('Agent workspace')}</h2>
+          <AgentDesk owner={u.ref} lang={lang}/>
           {journal().filter(m=>m.attribution?.agent===u.ref).map(m=><p key={m.id}>POS · {m.id} · {money(m.attribution!.estimate)} · {["Preview only","ආදර්ශය පමණි","முன்னோட்டம் மட்டும்"][lang]}</p>)}
           <p>{u.name} · {u.ref} · {t('Approved')}</p>
           <p>{t('Earned')} · {money(b.commission)} · {t('Commission rate')} · {settings().commission}%</p>

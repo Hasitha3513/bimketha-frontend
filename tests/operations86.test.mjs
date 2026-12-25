@@ -240,3 +240,35 @@ test('Trade rates are private, with minimum, quote snapshot and credit statement
   save('operator','Reviewer');decide(p,true)
   assert.equal(statement(owner).remaining,500)
 })
+import {agentRequest,reviewAgent,leaders,handoffs,suggestions,dismiss} from '../src/features/partners/agent.ts'
+import {lead} from '../src/features/partners/network.ts'
+import {customerAction,resolveClaim} from '../src/features/orders/fulfillment.ts'
+test('INT-41 scoped agent handoff posts one buyer order, ranking drops after refund',()=>{
+  const buyer=login('buyer'),agent=partner(0)
+  const id=agentRequest('Assist',0,2,'consent',buyer)
+  reviewAgent(id,'Approved','approved')
+  assert.equal(handoffs().length,0)
+  login('buyer')
+  assert.equal(handoffs()[0].id,id)
+  const order={id:'A',assist:id,items:{0:2},amount:1200,referral:agent,stage:1,payment:{method:'Online'}}
+  storefrontRequest('data',{kind:'orders',revision:0,value:[{...order}]},buyer)
+  assert.equal(handoffs().length,0)
+  assert.throws(()=>storefrontRequest('data',{kind:'orders',revision:1,value:[{...order,id:'B'},...orders(activeUser())]},buyer))
+  advance(buyer,'A',1);advance(buyer,'A',2)
+  assert.deepEqual(leaders(today(),today()),[{agent,sales:1200,rank:1}])
+  customerAction('A','Return','bad');resolveClaim(buyer,'A','Approved');resolveClaim(buyer,'A','Refunded')
+  assert.deepEqual(leaders(today(),today()),[])
+})
+test('INT-42 sample lot issuance and reversal once, scoped follow-up dismissal',()=>{
+  partner(0)
+  const id=agentRequest('Sample',0,2,'event')
+  assert.throws(()=>reviewAgent(id,'Issued','early'))
+  reviewAgent(id,'Approved','ok');reviewAgent(id,'Issued','desk')
+  assert.equal(units(),38);assert.equal(journal()[0].allocations[0].code,'DEMO')
+  reviewAgent(id,'Returned','sealed')
+  assert.equal(units(),40);assert.throws(()=>reviewAgent(id,'Returned','duplicate'))
+  lead('','Demo',today(),'New','test')
+  dismiss(suggestions()[0].id)
+  assert.equal(suggestions().length,0)
+  login('other');assert.throws(suggestions)
+})
