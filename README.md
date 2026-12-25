@@ -1,6 +1,8 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local branch `feature/v8.7-mobile-paint-recovery` starts at V8.6 `eb1d9aa50fd15f7cb9ef17c6a0d60af6096e77d2`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused for local V8.7.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local branch `feature/v8.8-product-lcp-mobile-tbt` starts at V8.7 `ffb679b4c83f76651ca87d0fe2089f68e9321514`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused for local V8.8.
+
+See the [V8.8 product LCP and mobile TBT report](docs/V8.8-PERFORMANCE-ACCEPTANCE.md) and the [V8.8 comparison data](docs/V8.8-COLD-RUNS.csv).
 
 See the [V8.7 paint recovery report](docs/V8.7-PERFORMANCE-ACCEPTANCE.md) for regression results, mobile and desktop comparisons and the [96 cold measurements](docs/V8.7-COLD-RUNS.csv).
 
