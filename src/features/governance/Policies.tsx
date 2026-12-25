@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { today } from '../../shared/storage'
 import { choices, EditorForm, useNotice } from '../admin/controls'
-import { policies, draft, modes, previewPlan, type Plan } from './policy'
+import { guidance, reviseGuidance, policies, draft, modes, previewPlan, type Plan } from './policy'
 import { leaders } from '../partners/agent'
 import { journal } from '../inventory/stock'
 import { outlets } from '../partners/network'
@@ -29,6 +29,7 @@ export function Policies() {
     [revision, load] = useState('')
   const [summary, show] = useState('')
   const r = policies().find((p) => p.id === revision)
+  const instructions = guidance()
   const { notice, run } = useNotice()
   return (
     <>
@@ -113,6 +114,23 @@ export function Policies() {
             <Royalty outlet={o.id} />
           </section>
         ))}
+      <details>
+        <summary>Delivery and refund guidance · unpublished</summary>
+        <EditorForm
+          key={instructions[0]?.id || 'new'}
+          fields={[
+            ['delivery', 'Delivery guidance', 'text', instructions[0]?.delivery],
+            ['refund', 'Refund guidance', 'text', instructions[0]?.refund],
+          ]}
+          label="Save guidance draft"
+          submit={(v) => reviseGuidance(instructions[0]?.id || '', v.delivery, v.refund)}
+        />
+        {instructions.map((row) => (
+          <p key={row.id}>
+            {row.id} · {row.delivery} · {row.refund}
+          </p>
+        ))}
+      </details>
     </>
   )
 }

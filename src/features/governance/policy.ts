@@ -76,3 +76,18 @@ export function draft(p: Plan, pending = false) {
   )
   return id
 }
+
+type Guidance = { id: string; delivery: string; refund: string; at: number }
+export const guidance = () => read<Guidance[]>('guidanceDrafts', [])
+export function reviseGuidance(previous: string, delivery: string, refund: string) {
+  const list = guidance()
+  ensure(staff() === undefined && previous === (list[0]?.id || ''), 'Refresh the draft as head office.')
+  ensure(delivery.trim() && refund.trim(), 'Both draft instructions are required.')
+  const id = uid('GUIDE')
+  perform('Draft delivery and refund guidance', id, () =>
+    save('guidanceDrafts', [
+      { id, delivery: delivery.trim(), refund: refund.trim(), at: Date.now() },
+      ...list,
+    ]),
+  )
+}
