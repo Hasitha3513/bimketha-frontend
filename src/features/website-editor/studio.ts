@@ -1,3 +1,4 @@
+import {addVariant} from '../catalog/variants'
 import { logo } from '../../shared/brand'
 import { renderInspector } from './Inspector'
 import { BK, SiteModel, RecipeBook, ClubData, SeasonCalendar, createQR, Sales } from '../storefront/core'
@@ -801,6 +802,12 @@ function action(value: string) {
       j = n + (key === 'later' ? 1 : -1)
     if (j < 0 || j >= seq.length) return
     seq.splice(j, 0, seq.splice(n, 1)[0])
+  }
+  if(key==='packVariant'){
+    const size=prompt('New pack size · starts hidden with zero stock')
+    if(!size)return
+    try{pick=addVariant(draft.products,pick,size,Number(prompt('Unit price LKR')));draft.order.unshift(pick)}
+    catch(e){alert((e as Error).message);return}
   }
   if (key === 'addProduct') {
     pick = draft.products.length

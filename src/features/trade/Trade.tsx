@@ -27,6 +27,8 @@ export function Quotes() {
         label="Prepare quote"
         fields={[
           ['buyer', 'Buyer alias'],
+          ['recipients','Corporate gifts · fictional recipient codes, one per pack separated by commas','text','',true],
+          ['dispatch','Gift delivery date','date','',true],
           ['sku', 'Product', skuOptions()],
           ['units', 'Units', 'count', 1],
           ['discount', 'Discount %', 'zero', 0],
@@ -36,7 +38,7 @@ export function Quotes() {
         ]}
         submit={(v) =>
           prepare({
-            buyer: v.buyer,
+            buyer: v.buyer,recipients:v.recipients,dispatch:v.dispatch,
             sku: +v.sku,
             units: +v.units,
             discount: +v.discount,
@@ -55,7 +57,7 @@ export function Quotes() {
         {list.map((q) => (
           <tr key={q.id}>
             <td>
-              {q.buyer}
+              {q.buyer}{q.recipients&&<small>{q.dispatch} · {q.recipients} · {q.invoice}</small>}
               <small>{q.id}</small>
             </td>
             <td>

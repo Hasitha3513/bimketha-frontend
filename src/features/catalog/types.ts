@@ -1,4 +1,5 @@
 export type Product = {
+  variantOf?:number
   name: string[]
   desc: string[]
   size: string

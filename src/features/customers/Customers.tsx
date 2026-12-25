@@ -1,3 +1,5 @@
+import {History} from './History'
+import {useState} from 'react'
 import { requests, reviewClosure } from '../account/privacy'
 import { consent } from '../engagement/service'
 import { inactive } from '../account/profiles'
@@ -7,6 +9,7 @@ import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
 import { Empty, Grid, useSearch } from '../admin/ui'
 export function Customers() {
+  const [owner,select]=useState('')
   const { run, notice } = useNotice()
   const { input, matches } = useSearch('Search by name, email or phone')
   const latest = requests().filter((x, i, a) => a.findIndex((y) => y.owner === x.owner) === i)
@@ -30,11 +33,11 @@ export function Customers() {
             </td>
             <td>{new Date(u.joined).toLocaleDateString('en-GB')}</td>
             <td>{u.factor ? 'On' : 'Off'}</td>
-            <td>{orders(u).length}</td>
+            <td>{orders(u).length} <button onClick={()=>select(owner===u.ref?"":u.ref)}>History · {u.ref}</button></td>
           </tr>
         ))}
       </Grid>
-      {notice}
+      {owner&&customers().some(u=>u.ref===owner)&&<History owner={owner}/>}{notice}
       {latest
         .filter((x) => x.state === 'Requested' || x.state === 'Closed')
         .map((x) => (

@@ -31,6 +31,7 @@ export const journal = () => read<Movement[]>('journal', [])
 export function balances(length: number, outlet = 'HQ') {
   // Opening quantity is a fixture. A rejected web order releases its reservation.
   const qty = Array<number>(length).fill(outlet === 'HQ' ? 40 : 0)
+  if(outlet==='HQ')for(let i=0;i<length;i++)if(window.BimContent?.products[i]?.variantOf!==undefined)qty[i]=0
   function apply(items: Record<string, number>, factor: number) {
     for (const [id, n] of Object.entries(items)) if (+id < length) qty[+id] += n * factor
   }

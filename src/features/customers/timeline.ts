@@ -1,0 +1,18 @@
+import {customers} from '../account/profiles.ts'
+import {balance,orders,applications} from '../orders/fulfillment.ts'
+import {tickets} from '../engagement/service.ts'
+import {journal} from '../inventory/stock.ts'
+import {status} from '../partners/network.ts'
+import {ensure} from '../../shared/storage.ts'
+import {staff} from '../admin/assignments.ts'
+export function timeline(ref:string){
+  const u=customers().find(x=>x.ref===ref)
+  ensure(staff()===undefined&&u,'Choose a member at head office.')
+  const wallet=balance(ref)
+  return {wallet,memberships:applications(u).map((a,i)=>({role:a.role,state:status()[ref+i]||'Pending'})),
+    support:tickets().filter(t=>t.owner===ref),
+    events:[
+      ...orders(u).map(o=>({at:o.at||0,id:o.id,detail:[o.payment?.method,o.amount,o.claim?.state||o.cancellation?.status||'Stage '+o.stage,'Loyalty estimate '+(o.benefits?.earned||0)].join(' · '),page:'orders'})),
+      ...journal().filter(m=>m.sale&&m.customer===ref).map(m=>({at:m.at,id:m.id,detail:m.method+' · '+m.sale,page:'pos'}))
+    ].sort((a,b)=>b.at-a.at)}
+}

@@ -300,3 +300,47 @@ test('INT-43/44 versioned source, combined capacity, staff and machine reservati
   finish(r,'Cancelled');schedule(s,'M1',one,today(),20,30)
   assert.equal(occupancy('B'),1000)
 })
+import {timeline} from '../src/features/customers/timeline.ts'
+import {addVariant} from '../src/features/catalog/variants.ts'
+import {adjustStock} from '../src/features/inventory/stock.ts'
+import {moderate,toggleModeration,spotlight,featureProduct,submissions} from '../src/features/partners/network.ts'
+import {prepare,decideQuote,quotes} from '../src/features/trade/trade.ts'
+test('INT-51 account links order and payment, separate shopper sees no shared event',()=>{
+  const buyer=checkout()
+  assert.match(timeline(buyer).events[0].detail,/Online.*1200/)
+  assert.deepEqual(timeline(login('other')).events,[])
+})
+test('INT-52 pack variants inherit independently, start empty and sell from their own balance',()=>{
+  const c=window.BimContent
+  c.products[0].img='sample'
+  const i=addVariant(c.products,0,'50g',300)
+  assert.equal(c.products[i].img,'sample')
+  assert.throws(()=>addVariant(c.products,0,'50g',400))
+  adjustStock(i,5,'received')
+  assert.equal(availableUnits(c)[i],0)
+  c.products[i].hidden=false
+  const id=open('HQ','T1','A',0)
+  save('basket.'+id,{[i]:2})
+  assert.equal(charge(id,tender).sale,600)
+  assert.deepEqual(availableUnits(c),[40,3])
+})
+test('INT-53 optional review preserves prior link through rejection and publishes once',()=>{
+  const ref=partner(0)
+  toggleModeration()
+  featureProduct(ref,0,0)
+  assert.equal(spotlight().sku,-1)
+  moderate(submissions()[0].id,false,'correct')
+  featureProduct(ref,0,0)
+  const id=submissions()[0].id
+  moderate(id,true,'verified')
+  assert.equal(spotlight().sku,0)
+  assert.throws(()=>moderate(id,true,'again'))
+})
+test('corporate gift recipient validation and linked invoice',()=>{
+  const q={buyer:'Demo',sku:0,units:2,discount:0,fee:10,valid:today(),consent:true,dispatch:today(),recipients:'A,A'}
+  assert.throws(()=>prepare(q))
+  const id=prepare({...q,recipients:'A,B'})
+  save('operator','Reviewer');decideQuote(id,'Approve');decideQuote(id,'Invoice')
+  assert.equal(statement('Demo').docs[0].id,quotes()[0].invoice)
+  assert.equal(statement('Demo').pending,1210)
+})

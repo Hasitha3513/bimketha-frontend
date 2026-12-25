@@ -3,6 +3,8 @@ import { allOrders, logistics, advance } from '../orders/fulfillment'
 import { saleable, availableUnits } from '../inventory/stock'
 import { issue } from '../finance/operations'
 export type Offer = {
+  recipients?:string
+  dispatch?:string
   buyer: string
   sku: number
   units: number
@@ -39,6 +41,10 @@ export function prepare(o: Offer) {
   const amount = estimate(o),
     p = window.BimContent.products[o.sku]
   ensure(o.buyer.trim() && o.consent && o.valid >= today(), 'Confirm buyer consent and expiry.')
+  if(o.recipients||o.dispatch){
+    const recipients=o.recipients?.split(',').map(x=>x.trim().toLowerCase())||[]
+    ensure(recipients.length===o.units&&recipients.every(Boolean)&&new Set(recipients).size===o.units&&o.dispatch&&o.dispatch>=today()&&Number.isFinite(Date.parse(o.dispatch)),'Supply one distinct fictional recipient per pack and a dispatch date.')
+  }
   const quote: Quote = {
     ...o,
     amount,

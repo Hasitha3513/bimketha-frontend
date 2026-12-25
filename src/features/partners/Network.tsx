@@ -1,3 +1,4 @@
+import {moderated,submissions,moderate,toggleModeration} from './network'
 import {AgentDesk} from './AgentDesk'
 import {rates} from './contracts'
 import { customerLabel } from '../account/labels'
@@ -147,6 +148,12 @@ export function Network() {
           }}>{o.paused ? 'Resume outlet' : 'Pause outlet'}</button>
         </section>
       })}
+      <details className="panel"><summary>Storefront moderation</summary>
+        <button onClick={()=>run(toggleModeration)}>{moderated()?'Disable':'Enable'} review for new links</button>
+        {submissions().map(r=><article key={r.id}>{r.owner} · {r.sku===-1?'Shop':window.BimContent.products[r.sku]?.name[0]} · {r.status} {r.reason}
+          {r.status==='Pending'&&<EditorForm fields={[[ 'action','Decision',choices('Reject','Publish')],['reason','Review note']]} submit={v=>moderate(r.id,v.action==='Publish',v.reason)}/>}
+        </article>)}
+      </details>
       <AgentDesk/>
       <Requests />
     </>
@@ -206,13 +213,14 @@ export function Partner({
           />
           <details className="panel">
             <summary>{t('My storefront and QR')}</summary>
+            {submissions().filter(r=>r.owner===u.ref).map(r=><p key={r.id}>{r.status} · {r.reason}</p>)}
             {featured && <label>{t('Featured product')}
               <select value={featured.sku} onChange={event=>{
                 const sku=Number(event.target.value)
                 run(()=>{
                   try{ featureProduct(u.ref,sku,featured.revision) }
                   catch{ throw Error(t('Refresh this storefront.')) }
-                },t('Link and QR updated'))
+                },moderated()?t('Pending'):t('Link and QR updated'))
               }}>
                 <option value={-1}>{t('Shop home')}</option>
                 {window.BimContent.products.map((p,i)=>!p.hidden &&

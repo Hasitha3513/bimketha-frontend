@@ -235,5 +235,31 @@ export function featureProduct(ref:string,sku:number,revision:number){
   ensure(prior && activeUser()?.ref===ref && prior.revision===revision,'Refresh this storefront.')
   ensure(sku===-1 || (integer(sku,0) && product && !product.hidden),'Choose a visible product.')
   ensure(prior.sku!==sku,'No change to storefront.')
+  if(moderated()){
+    ensure(!submissions().some(x=>x.owner===ref&&x.status==='Pending'),'Pending review.')
+    return perform('Submit storefront',ref,()=>save('featuredSubmissions',[{id:uid('LINK'),owner:ref,sku,revision,status:'Pending',reason:''},...submissions()]))
+  }
   perform('Update agent storefront',ref,()=>save('spotlight.'+ref,{sku,revision:revision+1}))
+}
+
+import {staff} from '../admin/assignments.ts'
+type Submission={id:string;owner:string;sku:number;revision:number;status:string;reason:string}
+export const submissions=()=>read<Submission[]>('featuredSubmissions',[])
+export const moderated=()=>read('reviewFeatured',false)
+export function toggleModeration(){
+  ensure(staff()===undefined&&!submissions().some(x=>x.status==='Pending'),'Review pending changes first.')
+  perform('Storefront review mode',String(!moderated()),()=>save('reviewFeatured',!moderated()))
+}
+export function moderate(id:string,accept:boolean,reason:string){
+  const list=submissions(),r=list.find(x=>x.id===id)
+  ensure(staff()===undefined&&r?.status==='Pending'&&reason.trim(),'Check pending proposal and evidence.')
+  const current=read<Spotlight>('spotlight.'+r.owner,{sku:-1,revision:0})
+  const product=window.BimContent.products[r.sku]
+  if(accept)ensure(current.revision===r.revision&&customers().some(u=>u.ref===r.owner&&approved(u,0))&&(r.sku===-1||product&&!product.hidden),'Refresh member and product.')
+  r.status=accept?'Published':'Rejected'
+  r.reason=reason
+  perform('Featured product '+r.status,id,()=>{
+    if(accept)save('spotlight.'+r.owner,{sku:r.sku,revision:r.revision+1})
+    save('featuredSubmissions',list)
+  })
 }
