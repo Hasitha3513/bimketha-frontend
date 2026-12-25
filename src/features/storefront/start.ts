@@ -112,6 +112,17 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') dismiss()
+  if (e.key === 'Tab' && dlg.open && !$('memberGate').open) {
+    const scope = dlg.querySelector('dialog[open]') || dlg
+    const controls = Array.from(scope.querySelectorAll<HTMLElement>(
+      'a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex]',
+    )).filter(el => el.tabIndex >= 0 && el.getClientRects().length)
+    const first = controls[0], last = controls.at(-1)
+    if (first && last && document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault()
+      ;(e.shiftKey ? last : first).focus()
+    }
+  }
 })
 function header() {
   reserveHeader()

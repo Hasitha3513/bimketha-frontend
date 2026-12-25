@@ -72,6 +72,12 @@ export function Search(p: SearchView) {
         autoFocus
         autoComplete="off"
         id="q"
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+            event.preventDefault()
+            event.currentTarget.closest('dialog')?.close()
+          }
+        }}
         value={query}
         placeholder={prompt}
         aria-label={prompt}
@@ -138,10 +144,15 @@ export function ProductDetail(p: DetailView) {
       <button className="productPhoto" aria-haspopup="dialog"
         aria-label={t('Enlarge photo','ඡායාරූපය විශාල කරන්න','படத்தைப் பெரிதாக்கு') + ' · ' + t(...item.name)}
         onClick={() => { setPhoto('loading'); zoom.current?.showModal() }}>
-        <img src={item.img} srcSet={smallArt(item.img)} alt={t(...item.name)} />
+        <img fetchPriority="high" src={item.img} srcSet={smallArt(item.img)} alt={t(...item.name)} />
         <ZoomIn aria-hidden="true" />
       </button>
-      <dialog className="productZoom" ref={zoom} onClose={() => setPhoto('closed')} aria-label={t(...item.name)}
+      <dialog className="productZoom"
+        style={photo === 'loading' && smallArt(item.img) ? {
+          backgroundImage:'url("'+smallArt(item.img)+'")', backgroundSize:'contain',
+          backgroundPosition:'center', backgroundRepeat:'no-repeat',
+        } : undefined}
+        ref={zoom} onClose={() => setPhoto('closed')} aria-label={t(...item.name)}
         onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
         <button className="round" onClick={() => zoom.current?.close()} aria-label={t('Close photo','ඡායාරූපය වසන්න','படத்தை மூடு')}><X /></button>
         {photo === 'loading' && <p role="status">{t('Loading photo…','ඡායාරූපය පූරණය වෙමින්…','படம் ஏற்றப்படுகிறது…')}</p>}
