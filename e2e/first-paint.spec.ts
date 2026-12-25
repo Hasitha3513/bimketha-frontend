@@ -47,3 +47,45 @@ test('existing release history suppresses the static product introduction', asyn
   })
   await expect(page.locator('#productView .primary')).toBeVisible()
 })
+
+test('wide product introduction keeps the scene title stable above the requested pack', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  let top = 0
+  await beforeStore(page, '/product/ceylon-black-tea/', async () => {
+    const brand = page.locator('#firstPaint .brandLine')
+    await expect(brand).toHaveText('Flavours of Ceylon')
+    await expect(page.locator('h1')).toHaveText('Ceylon Black Tea')
+    await page.evaluate(() => document.fonts.ready)
+    const box = (await brand.boundingBox())!
+    top = box.y
+    expect(box.y + box.height).toBeLessThan((await page.locator('#firstPaint h1').boundingBox())!.y)
+    await expect(page.locator('#firstPaint img')).toBeInViewport({ ratio: 0.99 })
+  })
+  await expect(page.locator('#productView .primary')).toBeVisible()
+  await expect(page.locator('.brandLine')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  const title = page.locator('#shopHeading')
+  await expect(title).toHaveText('Flavours of Ceylon')
+  expect(Math.abs((await title.boundingBox())!.y - top)).toBeLessThan(4)
+})
+
+for (const lang of ['si', 'ta']) {
+  test(lang + ' first hero action opens a single interactive grid during startup', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const shop = document.querySelector<HTMLButtonElement>('#landing .rcta')
+        if (shop) {
+          observer.disconnect()
+          shop.click()
+        }
+      })
+      observer.observe(document, { childList: true, subtree: true })
+    })
+    await page.goto('/' + lang + '/')
+    await expect(page.locator('#filters .active')).toBeInViewport()
+    await expect(page.locator('#products .product')).toHaveCount(12)
+    await page.locator('#products .smallbag').first().click()
+    await expect(page.locator('#count')).toHaveText('1')
+  })
+}
