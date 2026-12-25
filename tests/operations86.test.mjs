@@ -384,3 +384,43 @@ test('INT-49 localized templates require consent, valid placeholders and unique 
   assert.equal(messages()[0].body,'வணக்கம் buyer')
   assert.throws(()=>deliver(id,2,ref))
 })
+import {draft,policies,previewPlan} from '../src/features/governance/policy.ts'
+import {exportPlan,inspectPlan,restore,rollback} from '../src/features/governance/restore.ts'
+const policy={kind:'Royalty',mode:'Percent',value:5,upper:10,threshold:1000,start:today(),end:today()}
+test('INT-50 safe settings export, tamper, conflict, quota interruption, rollback',async()=>{
+  login('Private')
+  draft(policy,true)
+  const file=await exportPlan()
+  assert.ok(!file.includes('Private'))
+  assert.equal((await inspectPlan(file)).conflicts,1)
+  await assert.rejects(restore(file,'[]'))
+  await assert.rejects(inspectPlan(file.replace('Percent','Fixed')))
+  data.clear()
+  const original=localStorage.setItem
+  try{localStorage.setItem=()=>{throw Error('quota')};await assert.rejects(restore(file,'[]'))}finally{localStorage.setItem=original}
+  assert.equal(policies().length,0)
+  await restore(file,'[]')
+  assert.equal(policies()[0].status,'Draft')
+  assert.equal(previewPlan(policies()[0],2000).amount,100)
+  rollback();assert.deepEqual(policies(),[])
+  await restore(file,'[]');draft(policy)
+  assert.throws(rollback)
+})
+test('INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax',()=>{
+  const ref=checkout(),old=orders(activeUser())
+  draft(policy,true)
+  const snapshot=policies()[0]
+  assert.equal(previewPlan(snapshot,1200).amount,60)
+  draft({...policy,value:9})
+  assert.equal(previewPlan(policies()[1],1200).amount,60)
+  assert.equal(previewPlan({...policy,kind:'Bonus',mode:'Threshold'},900).amount,0)
+  assert.equal(previewPlan({...policy,kind:'Bonus',mode:'Progressive'},1200).amount,70)
+  assert.equal(previewPlan({...policy,kind:'Tax',mode:'Inclusive'},1050).net,1000)
+  assert.equal(previewPlan({...policy,kind:'Tax',mode:'Exclusive'},1000).total,1050)
+  assert.equal(previewPlan({...policy,kind:'Tax',mode:'Exempt'},1000).amount,0)
+  assert.equal(previewPlan(policy,1200,'2000-01-01').amount,0)
+  assert.throws(()=>draft({...policy,value:101}))
+  assert.equal(balance(ref).loyalty,0)
+  assert.deepEqual(orders(activeUser()),old)
+  assert.equal(journals().length,0)
+})
