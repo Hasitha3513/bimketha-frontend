@@ -175,6 +175,10 @@ export function upsert(
     ['Reviewer', 'Manager', 'Accounts'].includes(owner) && (!due || /^\d{4}-\d{2}-\d{2}$/.test(due)),
     'Check owner and due date.',
   )
+  ensure(!list.some(other => other.id !== prior?.id && other.status === flow(s)[0] &&
+    other.reference === reference && other.owner === owner && (other.due || '') === due &&
+    JSON.stringify(other.values) === JSON.stringify(values)),
+    'An identical open entry exists. Edit it or review its history.')
   const row: Row = {
     reference,
     policyVersion: 1,

@@ -128,6 +128,8 @@ function Register({ s }: { s: Screen }) {
   const [draft, edit] = useState<Row | null | undefined>(undefined),
     [text, query] = useState(''),
     [filter, status] = useState('Active'),
+    [sort, order] = useState('latest'),
+    [page, turn] = useState(0),
     [checks, check] = useState<Record<string, string>>({}),
     [mine, own] = useState(false)
   const { run, notice } = useNotice(),
@@ -144,9 +146,13 @@ function Register({ s }: { s: Screen }) {
     (r) =>
       (!focus || r.id === focus) &&
       (!mine || r.owner === operator()) &&
-      (filter === 'Active' ? r.status !== 'Archived' : r.status === filter) &&
-      r.values.join(' ').toLowerCase().includes(text.toLowerCase()),
-  )
+      (focus || (filter === 'Active' ? r.status !== 'Archived' : r.status === filter)) &&
+      [r.id, r.owner, r.reference, r.posting?.ref, ...r.values].join(' ').toLowerCase().includes(text.trim().toLowerCase()),
+  ).sort((a, b) => sort === 'due' ? (a.due || '9999').localeCompare(b.due || '9999')
+    : sort === 'first' ? a.values[0].localeCompare(b.values[0], 'en', {numeric: true})
+    : (b.at || 0) - (a.at || 0))
+  const pages = Math.max(1, Math.ceil(shown.length / 20))
+  const currentPage = Math.min(page, pages - 1)
   const policy = policies[s.id]
   const [preview, inspect] = useState<string>('')
   const fields: Field[] = inputs(s).map((input, i) => {
@@ -190,14 +196,20 @@ function Register({ s }: { s: Screen }) {
           placeholder="Search entries"
           aria-label="Search entries"
           value={text}
-          onChange={(e) => query(e.target.value)}
+          onChange={(e) => { query(e.target.value); turn(0) }}
         />
-        <select aria-label="Filter by state" value={filter} onChange={(e) => status(e.target.value)}>
+        <select aria-label="Filter by state" value={filter} onChange={(e) => { status(e.target.value); locate(''); turn(0) }}>
           {[...new Set(['Active', ...steps, 'Rejected', 'Archived'])].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
-        <button aria-pressed={mine} onClick={() => own(!mine)}>
+        <select aria-label="Sort entries" value={sort} onChange={e => { order(e.target.value); turn(0) }}>
+          <option value="latest">Recently changed</option>
+          <option value="due">Due date</option>
+          <option value="first">First field</option>
+        </select>
+        <button onClick={() => print()} disabled={!shown.length}>Print page</button>
+        <button aria-pressed={mine} onClick={() => { own(!mine); turn(0) }}>
           {mine ? 'Show everyone' : 'Assigned to me'}
         </button>
         <button
@@ -275,6 +287,9 @@ function Register({ s }: { s: Screen }) {
             edit(undefined)
             query('')
             status('Active')
+            order('latest')
+            turn(0)
+            own(false)
           }}
         >
           <div className="decision">
@@ -289,11 +304,16 @@ function Register({ s }: { s: Screen }) {
         </EditorForm>
       )}
       {notice}
+      {pages > 1 && <nav className="tools" aria-label="Entry pages">
+        <button disabled={!currentPage} onClick={() => turn(currentPage - 1)}>Previous page</button>
+        <span role="status">Page {currentPage + 1} of {pages} · {shown.length} entries</span>
+        <button disabled={currentPage === pages - 1} onClick={() => turn(currentPage + 1)}>Next page</button>
+      </nav>}
       {!shown.length ? (
         <Empty text="No matching entries." />
       ) : (
         <Grid head={[...names, 'Decision', 'State', 'Actions']}>
-          {shown.map((r) => {
+          {shown.slice(currentPage * 20, (currentPage + 1) * 20).map((r) => {
             const action = actionFor(s, r)
             const next = steps[steps.indexOf(r.status) + 1],
               last = next === steps.at(-1)
