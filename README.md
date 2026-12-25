@@ -1,10 +1,10 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/v8.1-performance-security-seo`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/v8.2-customer-experience-ux`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
-Use Git, npm and Node.js 24.15+ on 24.x (also supported on 22.22.2+ within 22.x, or 26+). See the [V8.1 acceptance report](docs/V8.1-FINAL-ACCEPTANCE.md). From the project root run the following commands.
+Use Git, npm and Node.js 24.15+ on 24.x (also supported on 22.22.2+ within 22.x, or 26+). See the [V8.2 baseline](docs/V8.2-BASELINE-REVIEW.md) and [customer experience acceptance report](docs/V8.2-CUSTOMER-UX-ACCEPTANCE.md). From the project root run the following commands.
 
 ```sh
 npm ci --include=dev

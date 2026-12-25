@@ -2,7 +2,7 @@
 # Use bash scripts/sync-local.sh [destination]. This script never pushes.
 set -euo pipefail
 repo=https://github.com/Hasitha3513/bimketha-frontend.git
-branch=feature/v8.1-performance-security-seo
+branch=feature/v8.2-customer-experience-ux
 destination=${1:-/home/hasitha-wijerathna/Documents/BEMKETHA/BIMKETHA-FRONTEND}
 stop_sync() { printf '%s\n' "$*" >&2; exit 1; }
 for dep in git node npm; do
@@ -49,7 +49,7 @@ fi
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse "origin/$branch")" ]] || stop_sync "Unexpected integration revision."
 git status --short --branch
 git log -1 --format='%h %s'
-npm ci --include=dev --no-audit --no-fund
+npm ci --include=dev
 npm run lint
 npm test
 npm run build
