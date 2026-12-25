@@ -1,4 +1,5 @@
 import { site, SiteModel } from '../storefront/core'
+import { guideEntry } from '../buying-guides/store'
 import {
   P,
   C,
@@ -30,6 +31,7 @@ function renderShop() {
     .reverse()
   const order = [...chosen, ...newest.filter((i) => !chosen.includes(i))].filter((i) => P[+i])
   window.BimViews.catalog({
+    guide: guideEntry(category),
     products: P,
     categories: C,
     lang,

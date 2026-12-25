@@ -1,3 +1,4 @@
+import { BrandSeal } from '../../shared/BrandSeal'
 import { useState } from 'react'
 import { apply, appoint, people, plan, schedule, attendance, pay, payroll } from './workforce'
 import { EditorForm, choices, Tabs, useNotice, type Choice } from '../admin/controls'
@@ -182,7 +183,8 @@ export function People() {
               </Grid>
               {slip && slip.status === 'Approved' && (
                 <section className="panel payslip">
-                  <h2>BIM KETHA · Sample payslip</h2>
+                  <BrandSeal size={50} />
+                  <h2>BIMKETHA · Sample payslip</h2>
                   <p>
                     {who(slip.person)} · {slip.month} · {slip.id}
                   </p>

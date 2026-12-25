@@ -29,7 +29,7 @@ html[data-shop=night]{color-scheme:dark}
 [data-shop=night] .storefront #header .drop,[data-shop=night] .filter,[data-shop=night] .block,[data-shop=night] dialog,[data-shop=night] .storefront .dhead,[data-shop=night] .dhead{background:var(--sheet);color:var(--ink)}
 [data-shop=night] :is(.rshop .rkicker,.rshop em,.block .eyeline,.textLink,[class*=heart].liked,.mini:hover,.list button:hover,.tools button:hover,nav button:hover,.plain:hover),[data-shop=night] .storefront .filters button:is(.active,:hover){color:var(--accent)}
 [data-shop=night] .storefront .filters button{background:none;color:var(--ink)}
-[data-shop=night] .storefront .filters button:is(.active,:hover){box-shadow:inset 0 -1px var(--accent)}
+[data-shop=night] .storefront .filters button:is(.active,:hover){background:transparent;color:var(--accent);box-shadow:inset 0 -1px var(--accent)}
 [data-shop=night] :is(.primary,.filter:hover,.filter.active,.product .smallbag,.product .round:hover,.badge,.popBag){background:var(--button);color:var(--onbutton)}
 [data-shop=night] :is(.name small,small,.muted){color:var(--caption)}
 [data-shop=night] .dbody :is(input,textarea,select){color:var(--ink);background-color:var(--soft);border-color:var(--line)}
@@ -71,7 +71,6 @@ html[data-shop=night]{color-scheme:dark}
  #header .tools button svg{width:20px;height:20px}
 }
 @media(max-width:420px){
- #header .wrap .logo img,.storefront #header .wrap .logo img{display:none}
  .storefront #header .wrap .tools,body #header .tools{gap:8px}
 }
 @media(max-width:370px){

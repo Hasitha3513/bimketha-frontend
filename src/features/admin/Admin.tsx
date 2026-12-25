@@ -1,3 +1,4 @@
+import { logo } from '../../shared/brand'
 import { Quotes, Delivery, Poster } from '../trade/Trade'
 import { Designer } from '../packaging/Designer'
 import { Analytics } from '../analytics/Analytics'
@@ -98,14 +99,14 @@ export default function Admin() {
     }
   }, [])
   useEffect(() => {
-    document.title = title + ' · BIM KETHA'
+    document.title = title + ' · BIMKETHA'
   }, [title])
   return (
     <div className={'admin ' + (read('contrast', false) ? 'contrast' : '')}>
       <aside>
         <a className="brand" href="#overview">
-          <img src="/media/0.jpeg" alt="" />
-          BIM KETHA
+          <img src={logo} alt="" />
+          BIMKETHA
         </a>
         <nav aria-label="Business">
           {pages.map(([key, label, Icon]) => (

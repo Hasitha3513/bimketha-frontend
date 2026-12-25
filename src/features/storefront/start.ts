@@ -1,9 +1,11 @@
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
+import type { ReactElement } from 'react'
+import { openLinkedGuide } from '../buying-guides/store'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
-import { reserveHeader, renderSound, reserveMenu, reserveHero, reserveStore } from '../home/reserve'
-import { refreshTheme, openGift, giftingGiftingState } from '../gifting/hamper'
+import { reserveHeader, reserveMenu, reserveHero, reserveStore } from '../home/reserve'
+import { refreshTheme, openGift } from '../gifting/hamper'
 import { Club } from '../explore/club'
 import { footer } from './footer'
 import { Flash } from '../promotions/flash'
@@ -65,17 +67,16 @@ const paths: Record<string, string> = {
 const icon = (k: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`,
   b = (s: string, a: string, c = '', label = '') =>
     `<button class="${c}" data-shop-click="${a}" ${label ? 'aria-label="' + label + '"' : ''}>${s}</button>`
-const logo = `<a class="logo" href="/"><img src="media/0.jpeg" alt="">BIM KETHA</a>`,
-  N = () => [
-    t('Home', 'මුල් පිටුව', 'முகப்பு'),
-    custom(site.shopLabel, t('Shop', 'වෙළඳසැල', 'கடை')),
-    custom(site.storyLabel, t('Our story', 'අපේ කතාව', 'எங்கள் கதை')),
-    t('Find an outlet', 'අලෙවිසැල්', 'கடைகள்'),
-    t('Partner with us', 'අප හා එක්වන්න', 'கூட்டாளராக'),
-    t('Search', 'සොයන්න', 'தேடல்'),
-    t('My account', 'මගේ ගිණුම', 'என் கணக்கு'),
-    t('Shopping bag', 'බඩු මල්ල', 'பை'),
-  ]
+const N = () => [
+  t('Home', 'මුල් පිටුව', 'முகப்பு'),
+  custom(site.shopLabel, t('Shop', 'වෙළඳසැල', 'கடை')),
+  custom(site.storyLabel, t('Our story', 'අපේ කතාව', 'எங்கள் கதை')),
+  t('Find an outlet', 'අලෙවිසැල්', 'கடைகள்'),
+  t('Partner with us', 'අප හා එක්වන්න', 'கூட்டாளராக'),
+  t('Search', 'සොයන්න', 'தேடல்'),
+  t('My account', 'මගේ ගිණුම', 'என் கணக்கு'),
+  t('Shopping bag', 'බඩු මල්ල', 'பை'),
+]
 const all = () => t('All products', 'සියලු නිෂ්පාදන', 'அனைத்துப் பொருட்களும்'),
   addText = () => t('Add to bag', 'මල්ලට එක් කරන්න', 'பையில் சேர்க்க'),
   wish = () => t('Wishlist', 'ප්‍රියතම දේ', 'விருப்பப் பட்டியல்'),
@@ -112,7 +113,6 @@ document.addEventListener('keydown', (e) => {
 function header() {
   reserveHeader()
   refreshTheme()
-  if ($('rsound')) renderSound()
 }
 function menu() {
   reserveMenu()
@@ -165,7 +165,7 @@ dlg.onclick = (e) => {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) shut()
   }
 }
-function show(title: string, body: string, cl = '') {
+function show(title: string, body: string | ReactElement, cl = '') {
   dlg.removeAttribute('aria-label')
   clearInterval(filmTimer)
   dismiss()
@@ -241,6 +241,9 @@ draw()
 if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
 Club.init()
 Flash.init()
+if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
+  openLinkedGuide(params.get('guide')!)
+}
 
 if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
 function reveal() {
@@ -278,10 +281,6 @@ window.addEventListener('storage', (e) => {
     renderShop()
   if (e.key === 'bimketha.browser.records' && Member.active()) syncCustomer()
   if (e.key === 'bimketha.browser.liveRevision' && !dlg.open && !$('memberGate').open) location.reload()
-  if (e.key === 'bimketha.browser.theme') {
-    giftingGiftingState.shopNight = get<string>('theme', 'light') === 'dark'
-    refreshTheme()
-  }
   if (e.key && e.key === BK.storageKey('likes')) {
     likes = get('likes', []).filter((i) => P[+i])
     renderShop()
@@ -351,7 +350,6 @@ export {
   pop,
   all,
   C,
-  logo,
   count,
   wish,
   shut,

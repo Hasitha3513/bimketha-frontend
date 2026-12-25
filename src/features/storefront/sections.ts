@@ -1,3 +1,4 @@
+import { favicon, logo } from '../../shared/brand'
 import type { Campaign, Deal } from '../storefront/model'
 import {
   lang,
@@ -30,7 +31,7 @@ import { detail } from '../catalog/details'
 import { shop } from '../catalog/actions'
 import { Club } from '../explore/club'
 import { Member } from '../account/membership'
-// Bim Ketha · shared presentation controls
+// BIMKETHA · shared presentation controls
 const copyOr = (a: string[] | undefined, fallback: string) =>
   a?.[lang] ? esc(a[lang]) : a?.[0] ? esc(a[0]) : fallback
 const custom = (a: string[], fallback: string) => (a?.[lang] ? esc(a[lang]) : fallback)
@@ -84,7 +85,11 @@ function customMenu(root: ParentNode, mobile = false) {
 function applyWebsite() {
   document.title = site.pageTitle || site.brand
   document.querySelector<HTMLMetaElement>('meta[name=description]')!.content = site.description
-  document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = artSrc(site.logo, 'media/0.jpeg')
+  if (site.logo !== logo) {
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel=icon]')!
+    iconLink.removeAttribute('type')
+    iconLink.href = artSrc(site.logo, favicon)
+  }
   const body = document.body
   const paint: Record<string, string> = {
     gold: '--siteGold',
@@ -120,9 +125,6 @@ function applyWebsite() {
   hide(site.audio, '#rsound')
   hide(site.plants, '.rplant,.rstars')
   hide(site.showArt, '.rstill')
-  document.querySelectorAll<HTMLElement>('a.logo').forEach((a) => {
-    a.innerHTML = '<img src="' + artSrc(site.logo, 'media/0.jpeg') + '" alt="">' + esc(site.brand)
-  })
   hide(tourEnabled(), 'button[data-shop-click="toTaste(0)"]')
   const el = document.querySelector<HTMLElement>('.rtitle')!,
     label = custom(site.catalogTitle, '')
@@ -269,7 +271,7 @@ function beginPromotions() {
       document.hidden ||
       $('memberGate').open ||
       (dlg.open && !boardOpen) ||
-      document.querySelector<HTMLElement>('.drop:not([hidden])')
+      document.querySelector<HTMLElement>('.drop:not([hidden]), #bkAppearanceOptions')
     )
       return
     const now = Flash.now(),

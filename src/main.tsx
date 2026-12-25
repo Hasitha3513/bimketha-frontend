@@ -38,5 +38,5 @@ async function start() {
 }
 start().catch((error) => {
   console.error(error)
-  root.render(<p role="alert">Cannot load BIM KETHA. Enable browser storage and reload.</p>)
+  root.render(<p role="alert">Cannot load BIMKETHA. Enable browser storage and reload.</p>)
 })

@@ -99,6 +99,8 @@ export const ClubData = (() => {
       boolean
     >),
     memberAssistant: true,
+    assistantLauncher: true,
+    assistantGreetings: true,
     memberCommunity: false,
     group: true,
     analytics: true,

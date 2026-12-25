@@ -1,5 +1,6 @@
 import { fragment } from '../../shared/markup'
-import { N, b, tr, $, logo, all, wish, t, demo } from './start'
+import { N, b, tr, $, all, wish, t, demo } from './start'
+import { StoreLogo } from './StoreLogo'
 import { tourEnabled } from './sections'
 import { reserveLabel } from '../home/reserve'
 import { site, ClubData } from './core'
@@ -18,7 +19,7 @@ function footer() {
     $('foot'),
     <div className="wrap">
       <div className="columns">
-        {fragment(logo)}
+        <StoreLogo />
         <div className="footerShop">
           <h3>{fragment(n[1])}</h3>
           <button data-shop-click="shop()">{all()}</button>

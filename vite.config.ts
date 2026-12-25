@@ -1,3 +1,4 @@
+import { packaging } from './scripts/packaging'
 import { cpSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
@@ -6,6 +7,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [
     react(),
+    packaging(),
     {
       name: 'bimketha-public-assets',
       apply: 'build',

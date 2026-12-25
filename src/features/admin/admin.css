@@ -6,7 +6,7 @@
 .admin a{color:inherit}
 .admin .brand,.admin nav a{display:flex;align-items:center;gap:11px;padding:10px 14px}
 .admin .brand{font:20px Georgia,serif;letter-spacing:.06em;color:#ffe7af;margin-bottom:20px}
-.admin .brand img{width:36px;border-radius:50%}
+.admin .brand img{width:42px;flex:none}
 .admin nav a{border-radius:8px;margin-block:2px;white-space:nowrap}
 .admin nav svg{width:18px;height:18px}
 .admin nav a:hover,.admin nav a[aria-current]{color:white;background:#245748}

@@ -1,3 +1,4 @@
+import { BrandSeal } from '../../shared/BrandSeal'
 import { useEffect, useState } from 'react'
 import { money, photo } from '../admin/ui'
 import { subscribe } from '../../shared/storage'
@@ -48,7 +49,8 @@ export function CustomerDisplay({ id }: { id: string }) {
     <div className="admin" style={{ display: 'block' }}>
       <main style={{ maxWidth: 850 }}>
         <div className="line">
-          <h1>BIM KETHA</h1>
+          <BrandSeal size={48} />
+          <h1>BIMKETHA</h1>
           <span className="tag">{session?.device || 'Closed'}</span>
         </div>
         <article className="panel" aria-live="polite">

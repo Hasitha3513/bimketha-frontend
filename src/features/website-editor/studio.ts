@@ -1,3 +1,4 @@
+import { logo } from '../../shared/brand'
 import { renderInspector } from './Inspector'
 import { BK, SiteModel, RecipeBook, ClubData, SeasonCalendar, createQR, Sales } from '../storefront/core'
 import {
@@ -26,6 +27,7 @@ import { activity, manage, feed } from '../community/moderation'
 import { featurePanel, featureCheck } from './settings'
 import { general, styleTab, navTab, homeTab, blocksTab } from './appearance'
 import { catalogTab } from '../catalog/editor'
+import { guideSettings } from '../buying-guides/model'
 import { giftTab } from '../gifting/editor'
 import { promos, quickOffer, addPromotions } from '../promotions/offers-editor'
 // Administration only. Drafts remain local until explicitly published.
@@ -119,8 +121,8 @@ const options = (list: (string | number)[][], v: unknown) =>
       ([i, l]) => `<option value="${E(i)}" ${String(v) === String(i) ? 'selected' : ''}>${E(l)}</option>`,
     )
     .join('')
-const select = (l: string, p: string, list: (string | number)[][]) =>
-  `<label class="cField"><span>${l}</span><select data-path="${p}" ${typeof obj(p) === 'number' ? 'data-number' : ''}>${options(list, obj(p))}</select></label>`
+const select = (l: string, p: string, list: (string | number)[][], fallback?: string) =>
+  `<label class="cField"><span>${l}</span><select data-path="${p}" ${typeof obj(p) === 'number' ? 'data-number' : ''}>${options(list, obj(p) ?? fallback)}</select></label>`
 const switcher = (l: string, id: string, list: (string | number)[][], v: unknown) =>
   `<label class="cField"><span>${l}</span><select data-switch="${id}">${options(list, v)}</select></label>`
 const hint = (s: string) => `<p class="cNote">${s}</p>`
@@ -146,7 +148,7 @@ const destinations = () => [
   ...items().map(([i, l]) => ['product-' + i, 'Product · ' + l]),
 ]
 const photos = [
-  ['media/0.jpeg', 'Bim Ketha logo'],
+  [logo, 'BIMKETHA · Official logo'],
   ['media/1.jpeg', 'Tea hills'],
   ['media/valley.webp', 'Day valley'],
   ['media/moon.webp', 'Moonlight'],
@@ -162,7 +164,7 @@ function imagePick(label: string, p: string) {
     list = photos.some((x) => x[0] === src) ? photos : [...photos, [src, 'Uploaded image']]
   return `<div class="cImage"><img alt="" src="${E(SiteModel.photo(src))}"><div>${select(label, p, list)}<label class="upload">Upload image<input type="file" accept="image/jpeg,image/png,image/webp" data-upload="${p}"></label></div></div>`
 }
-document.title = 'Website editor · BIM KETHA'
+document.title = 'Website editor · BIMKETHA'
 const canvas = $id('cCanvas'),
   frame = $id('custView'),
   fields = $id('cFields')
@@ -648,7 +650,7 @@ function action(value: string) {
     )
   if (key === 'refresh') return preview()
   if (key === 'theme') {
-    mode = mode === 'dark' ? 'light' : 'dark'
+    mode = mode === 'dark' ? 'light' : mode === 'light' ? 'auto' : 'dark'
     updateMode()
     return preview()
   }
@@ -781,7 +783,7 @@ function action(value: string) {
       price: 100,
       size: '100 g',
       cat: catIndex,
-      img: 'media/0.jpeg',
+      img: logo,
     })
     draft.order.unshift(pick)
   }
@@ -789,12 +791,14 @@ function action(value: string) {
     catIndex = draft.categories.length
     lang = 0
     draft.categories.push(['New category', '', ''])
+    draft.guides.push(guideSettings(catIndex))
   }
   record(false)
   renderTab()
 }
 function updateMode() {
-  document.querySelector('.cMode')!.textContent = mode === 'dark' ? 'Light' : 'Dark'
+  document.querySelector('.cMode')!.textContent =
+    mode === 'dark' ? 'Light' : mode === 'light' ? 'Auto' : 'Dark'
 }
 document.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
@@ -936,7 +940,7 @@ fields.addEventListener('change', async (e) => {
     }
     return
   }
-  if (k && /\.(kind|trigger|on)$/.test(k)) {
+  if (k && /\.(kind|trigger|on|topic|cat)$/.test(k)) {
     renderTab()
     return
   }

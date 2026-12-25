@@ -1,6 +1,7 @@
 import { Club } from '../explore/club'
 import { builder, buyTrio, chooseForTrio } from '../gifting/trio'
-import { soundscape, toTaste } from '../home/reserve'
+import { connectSound } from '../ambience/Sound'
+import { toTaste } from '../home/reserve'
 import {
   gChange,
   gClear,
@@ -14,14 +15,27 @@ import {
   gSummary,
   giftStep,
   openGift,
-  toggleTheme,
+  refreshTheme,
 } from '../gifting/hamper'
+import { toggleTheme, subscribeTheme, watchAppearance } from '../ambience/appearance'
 import { Flash } from '../promotions/flash'
 import { available, claimOffer, offerShow, storeGo } from '../storefront/sections'
 import { Member } from '../account/membership'
 import { Account } from '../account/security'
 import { Customer, customerInbox, memberTools } from '../account/customer'
-import { $, N, account, home, menu, shopHelp, shut, switchLang, toast, toggle } from '../storefront/start'
+import {
+  $,
+  N,
+  t,
+  account,
+  home,
+  menu,
+  shopHelp,
+  shut,
+  switchLang,
+  toast,
+  toggle,
+} from '../storefront/start'
 import { shop } from '../catalog/actions'
 import { detail, saved, searchBox } from '../catalog/details'
 import { add, cart, checkout } from '../cart/checkout'
@@ -167,8 +181,6 @@ function activate(el: HTMLElement, token: string) {
       return shopHelp()
     case 'shut':
       return shut()
-    case 'soundscape':
-      return soundscape()
     case 'toggleTheme':
       return toggleTheme()
     case 'Account.device':
@@ -318,6 +330,9 @@ function submit(form: HTMLFormElement) {
 export function bindActions() {
   const scope = new AbortController()
   const options = { signal: scope.signal }
+  scope.signal.addEventListener('abort', subscribeTheme(refreshTheme), { once: true })
+  watchAppearance(scope.signal)
+  connectSound(scope.signal, () => toast(t('Audio is unavailable', 'හඬ ලබා ගත නොහැක', 'ஒலி கிடைக்கவில்லை')))
   document.addEventListener(
     'click',
     (e) => {

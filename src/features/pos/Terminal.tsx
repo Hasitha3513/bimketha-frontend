@@ -1,3 +1,4 @@
+import { BrandSeal } from '../../shared/BrandSeal'
 import { Scanner, Station } from './Station'
 import { reversals } from './station'
 import { useAdjustments } from './CustomerDisplay'
@@ -352,6 +353,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
           </section>
           {last && (
             <article className="panel receipt">
+              <BrandSeal size={52} />
               <h2>Receipt · {last.id}</h2>
               {Object.entries(last.units).map(([i, n]) => (
                 <p key={i}>

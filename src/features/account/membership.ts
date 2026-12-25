@@ -25,6 +25,7 @@ import { check } from '../cart/checkout'
 import { giftTitle, giftingGiftingState } from '../gifting/hamper'
 import { renderShop } from '../catalog/actions'
 import { Flash } from '../promotions/flash'
+import { bimPortrait } from '../assistant/identity'
 // Use one gate for the header, Explore, product cards, deep links and actions.
 // The dialog overlays the current step so cancellation never discards a form.
 const Member = (() => {
@@ -159,9 +160,9 @@ const Member = (() => {
         ? 'scene2.webp'
         : 'valley.webp'
     const hint = t('Preview only', 'පෙරදසුන පමණි', 'முன்னோட்டம் மட்டும்')
-    box.innerHTML = `<div class="mScape" style="background-image:linear-gradient(0deg,#06291dc7,transparent 98%),url(media/${pic})">
+    box.innerHTML = `<div class="mScape" style="background-image:linear-gradient(0deg,#06291dc7,transparent 98%),url(${SiteModel.photo("media/" + pic)})">
     <button class="mClose" aria-label="${close()}" type="button">${icon('close')}</button>
-    <div>${lock}<span>${esc(site.brand)}</span></div>
+    <div>${k === 'assistant' ? bimPortrait : ''}${lock}<span>${esc(site.brand)}</span></div>
    </div><div class="mBody"><h2 id="mHeading">${headline}</h2>
    <p id="mWhy">${reason(k)}</p>
    <div class="mError" role="alert" hidden></div>

@@ -128,7 +128,7 @@ export function shop(path: string, body?: Record<string, unknown>, expected?: st
     return {}
   }
   if (path === 'data' && !body) return user.data
-  if (path === 'setup') return { manual: demoCode, uri: 'BIM KETHA simulation ' + demoCode }
+  if (path === 'setup') return { manual: demoCode, uri: 'BIMKETHA simulation ' + demoCode }
   if (!body) throw Error('Missing form')
   if (path === 'profile') {
     const name = String(body.name || '').trim()

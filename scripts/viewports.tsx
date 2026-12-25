@@ -16,7 +16,7 @@ function ResponsivePreview() {
   return (
     <>
       <header>
-        <strong>BIM KETHA</strong>
+        <strong>BIMKETHA</strong>
         {Object.entries({ Phone: 360, Tablet: 768, Desktop: 1280 }).map(([device, n]) => (
           <button key={n} data-width={n} aria-pressed={width === n} onClick={() => resize(n)}>
             {device}

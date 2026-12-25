@@ -1,5 +1,7 @@
+import { brandName, currentLogo, displayName, logo, shopImage } from '../../shared/brand'
 import { BK } from '../catalog/storeData'
 import { ClubData } from '../explore/club-data'
+import { guideSettings } from '../buying-guides/model'
 import { Sales, type SaleEvent } from '../promotions/sales'
 // Shared, declarative content. Uploaded files and built-in media are the only image sources.
 export const SiteModel = (() => {
@@ -38,12 +40,12 @@ export const SiteModel = (() => {
   })
   const base = () => ({
     club: ClubData.defaults(),
-    brand: 'BIM KETHA',
-    logo: 'media/0.jpeg',
-    pageTitle: 'BIM KETHA · Ceylon Reserve',
+    brand: brandName,
+    logo,
+    pageTitle: 'BIMKETHA · Ceylon Reserve',
     description: 'Explore the flavours of Sri Lanka, from tea and spices to honey, mango and coffee.',
     locale: 0,
-    theme: 'light',
+    theme: 'auto',
     gold: '#ffdf9c',
     ink: '#14392c',
     paper: '#fcf8ef',
@@ -114,6 +116,7 @@ export const SiteModel = (() => {
     tour: [0, 6, 7, 10],
     products: structuredClone(BK.items.slice(0, 12)),
     categories: structuredClone(BK.categories.slice(0, 10)),
+    guides: BK.categories.slice(0, 10).map((_, i) => guideSettings(i)),
     order: [0, 6, 7, 1, 2, 8, 9, 10, 11, 3, 4, 5],
     flashSales: [] as SaleEvent[],
     campaigns: [demo()],
@@ -122,12 +125,12 @@ export const SiteModel = (() => {
   })
   function photo(src: unknown, fallback = 'media/1.jpeg') {
     if (typeof src === 'string' && src.startsWith('/bk-image/'))
-      return window.BimLocal.media(src.slice(10)) || fallback
+      return window.BimLocal.media(src.slice(10)) || shopImage(fallback)
     if (typeof src === 'string' && src.startsWith('blob:')) return src
     return typeof src === 'string' &&
       /^(media\/[\w.-]+\.(?:jpeg|jpg|png|webp)|\/bk-image\/[a-f0-9-]{36})$/.test(src)
-      ? src
-      : fallback
+      ? shopImage(src)
+      : shopImage(fallback)
   }
   function defaults(raw: Partial<ReturnType<typeof base>> & { layout?: unknown; layouts?: unknown } = {}) {
     // Historic releases and browser drafts can carry retired theme selectors.
@@ -135,6 +138,10 @@ export const SiteModel = (() => {
     return {
       ...base(),
       ...content,
+      guides: (raw.categories || BK.categories.slice(0, 10)).map((_, i) => guideSettings(i, raw.guides?.[i])),
+      brand: displayName(content.brand),
+      logo: currentLogo(content.logo),
+      ...(content.pageTitle === 'BIM KETHA · Ceylon Reserve' && { pageTitle: 'BIMKETHA · Ceylon Reserve' }),
       flashSales: raw.flashSales ?? (!live.revision && !raw.products ? [Sales.demo()] : []),
       club: ClubData.merge(raw.club),
     }
@@ -153,7 +160,7 @@ export const SiteModel = (() => {
   if (!studio) {
     cfg.categories.forEach((c, i) => (BK.categories[cat(i)] = c))
     cfg.products.forEach((p, i) => {
-      BK.items[idx(i)] = { ...p, cat: cat(p.cat), img: photo(p.img, 'media/0.jpeg') }
+      BK.items[idx(i)] = { ...p, cat: cat(p.cat), img: photo(p.img, logo) }
     })
   }
   return { live, blank, demo, base, photo, defaults, cfg, preview, studio, idx, cat }

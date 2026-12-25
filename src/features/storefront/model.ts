@@ -55,7 +55,6 @@ interface SpeechInput {
 }
 declare global {
   interface Window {
-    webkitAudioContext: typeof AudioContext
     SpeechRecognition: new () => SpeechInput
     webkitSpeechRecognition: new () => SpeechInput
     BarcodeDetector: typeof BarcodeDetector

@@ -13,6 +13,8 @@ const hash = createHash('sha256')
 for (const name of files) hash.update(name).update(readFileSync('dist/' + name))
 const catalog = [
   '/offline.html',
+  '/media/bimketha-seal.webp',
+  '/media/bimketha-icon.png',
   ...Array.from(
     readFileSync('dist/offline.html', 'utf8').matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g),
     (match) => match[1],

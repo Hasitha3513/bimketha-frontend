@@ -1,8 +1,9 @@
+import { shopImage } from '../../shared/brand'
 import { useState, type ReactNode } from 'react'
 import { Download, Search } from 'lucide-react'
 import { media } from '../../shared/media'
 export const money = (amount: number) => 'Rs. ' + amount.toLocaleString('en-US')
-export const photo = (src: string) => (src.startsWith('/bk-image/') ? media(src.slice(10)) : src)
+export const photo = (src: string) => (src.startsWith('/bk-image/') ? media(src.slice(10)) : shopImage(src))
 export function Grid({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="table">

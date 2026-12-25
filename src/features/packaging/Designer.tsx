@@ -1,3 +1,4 @@
+import { BrandSeal } from '../../shared/BrandSeal'
 import { useState, useMemo } from 'react'
 import { read } from '../../shared/storage'
 import { useNotice } from '../admin/controls'
@@ -29,7 +30,7 @@ export function Code({ url }: { url: string }) {
 }
 export function Designer() {
   const [design, update] = useState<Design>(() =>
-      read('labelDesign', { width: 70, heading: 'BIM KETHA', price: true, accent: '#144b38' }),
+      read('labelDesign', { width: 70, heading: 'BIMKETHA', price: true, accent: '#144b38' }),
     ),
     [selected, pick] = useState(''),
     [count, copies] = useState(1),
@@ -126,7 +127,8 @@ export function Designer() {
                   key={i}
                   style={{ width: design.width + 'mm', borderColor: design.accent }}
                 >
-                  <b style={{ color: design.accent }}>{design.heading}</b>
+                  <BrandSeal size={44} />
+                  <b style={{ color: design.accent }}>{design.heading === 'BIM KETHA' ? 'BIMKETHA' : design.heading}</b>
                   <strong>{product.name[0]}</strong>
                   <span>
                     {batch ? batch.size + ' g' : product.size} {design.price && money(product.price)}

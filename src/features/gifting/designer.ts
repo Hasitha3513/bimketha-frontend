@@ -1,3 +1,4 @@
+import { logo } from '../../shared/brand'
 import type { GiftDraft } from '../storefront/model'
 import {
   s,
@@ -98,7 +99,7 @@ function giftArtLive() {
        .join('') ||
      '<span>' + s('Drop products here', 'භාණ්ඩ මෙතැනට දමන්න', 'இங்கே சேர்க்கவும்') + '</span>'
    }</div>
-   <div class="ccParcel"><span>${esc(site.brand)}</span><i></i></div><div class="ccNote card${d.card}">${[icon('leaf'), '✧', esc(site.brand)][d.card]}</div>
+   <div class="ccParcel"><img class="parcelLogo" src="${logo}" alt="${esc(site.brand)}"><i></i></div><div class="ccNote card${d.card}">${[icon('leaf'), '✧', esc(site.brand)][d.card]}</div>
    ${picked.length > 6 ? '<small>+' + (picked.length - 6) + '</small>' : ''}</div>`
 }
 function drop(e: DragEvent) {
