@@ -18,7 +18,7 @@ const links = new Set()
 const early = readFileSync('scripts/landing.js','utf8')
 const boot = '/assets/landing-' + createHash('sha256').update(early).digest('hex').slice(0,16) + '.js'
 writeFileSync('dist'+boot,early)
-const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model)-.*\.(js|css)$/.test(name))
+const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model|sections)-.*\.(js|css)$/.test(name))
 function prepareLanding(doc,lang,heading) {
   doc.body.className = 'storefront'
   // Keep the shared critical sheet on the first response. Feature styles

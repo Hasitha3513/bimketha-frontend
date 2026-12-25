@@ -1,7 +1,7 @@
-import { allocate, lotStock, canDispatch, type Allocation } from './lots.ts'
+import { allocate, lotStock, dispatchCheck, type Allocation } from './lots.ts'
 import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
-import { read, save, perform } from '../../shared/storage.ts'
+import { read, save, perform, today } from '../../shared/storage.ts'
 import type { Content } from '../catalog/types.ts'
 
 export interface Movement {
@@ -96,22 +96,27 @@ export function pack(
     batch: { source, output, weight, loss, size },
   })
 }
-export function saleable(content: Content, index: number) {
+export function saleable(
+  content: Content,
+  index: number,
+  recalls = read<number[]>('recallHolds', []),
+  date = today(),
+) {
   const product = content.products[index],
     lot = content.club.lots[index]
-  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10)
   return (
-    !read<number[]>('recallHolds', []).includes(index) &&
+    !recalls.includes(index) &&
     !!product &&
     !product.hidden &&
     lot?.status !== 'hold' &&
-    (!lot?.expiry || lot.expiry >= today)
+    (!lot?.expiry || lot.expiry >= date)
   )
 }
 export function availableUnits(content: Content, outlet = 'HQ') {
   const qty = Array<number>(content.products.length).fill(0)
+  const eligible = dispatchCheck(content)
   for (const line of lotStock(content, outlet))
-    if (canDispatch([line], content)) qty[line.sku] += line.quantity
+    if (eligible(line)) qty[line.sku] += line.quantity
   return qty
 }
 export function sell(content: Content, items: Record<string, number>, paid: number) {
