@@ -20,9 +20,10 @@ export type Payment = {
   slip?: string
   correction?: string
 }
-import { credits } from '../account/services.ts'
+import { credits, giftCards } from '../account/services.ts'
 export type Benefits = {
   credit?: number
+  giftCard?: { id: string; amount: number }
   earned: number
   points: number
   referral: number
@@ -91,6 +92,7 @@ type Withdrawal = {
 }
 export const withdrawals = () => read<Withdrawal[]>('withdrawals', [])
 export function balance(ref = activeUser()?.ref) {
+  const cards = giftCards().filter(c => c.owner === ref)
   let credit = credits()
     .filter((x) => x.owner === ref)
     .reduce((s, x) => s + x.amount, 0)
@@ -107,6 +109,11 @@ export function balance(ref = activeUser()?.ref) {
       if (!b || o.cancellation?.status === 'Cancelled' || o.stage === 4 || o.claim?.state === 'Refunded')
         continue
       if (user.ref === ref) {
+        const card = b.giftCard
+        if (card) {
+          const row = cards.find(c => c.id === card.id)
+          if (row) row.amount -= card.amount
+        }
         redeemed += b.points
         credit -= b.credit || 0
       }
@@ -123,6 +130,7 @@ export function balance(ref = activeUser()?.ref) {
   return {
     ref,
     loyalty,
+    cards,
     referrals,
     redeemed: redeemed + used,
     credit,
@@ -164,7 +172,7 @@ export const approved = (u: Account, role: number) =>
   applications(u).some(
     (a, i) => a.role === role && read<Record<string, string>>('applications', {})[u.ref + i] === 'Approved',
   )
-export function capture(user: Account, order: Order, points = 0, code = '', credit = 0) {
+export function capture(user: Account, order: Order, points = 0, code = '', credit = 0, cardId = '', cardAmount = 0) {
   const plan = settings(),
     source = customers().find((c) => !inactive(c.ref) && c.ref.toLowerCase() === code.trim().toLowerCase())
   ensure(!code.trim() || (source && source.ref !== user.ref), 'Use a different valid referral ID.')
@@ -181,9 +189,13 @@ export function capture(user: Account, order: Order, points = 0, code = '', cred
     integer(credit, 0) && credit <= balance(user.ref).credit && credit <= order.amount - points,
     'Check store credit.',
   )
-  order.amount -= points + credit
+  const card = balance(user.ref).cards.find(c => c.id === cardId)
+  ensure(integer(cardAmount, 0) && (!cardAmount || (card && cardAmount <= card.amount &&
+    cardAmount <= order.amount - points - credit)), 'Check your demo gift card balance.')
+  order.amount -= points + credit + cardAmount
   order.at = Date.now()
   order.benefits = {
+    giftCard: cardAmount ? { id: cardId, amount: cardAmount } : undefined,
     earned: Math.floor(net / plan.perPoint),
     points,
     credit,

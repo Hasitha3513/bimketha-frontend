@@ -11,6 +11,8 @@ type Submission = {
   pickup: boolean
   save: boolean
   payment: Payment
+  cardId: string
+  cardAmount: number
   credit: number
   redeem: number
   referral: string
@@ -39,9 +41,13 @@ export function Checkout(p: CheckoutProps) {
     [busy, wait] = useState(false)
   const [credit, setCredit] = useState(0),
     [decline, simulate] = useState(false)
-  const available = balance().credit
+  const [cardId, chooseCard] = useState('')
+  const account = balance()
+  const cards = account.cards.filter(c => c.amount > 0)
+  const available = account.credit
+  const cardAmount = Math.min(cards.find(c => c.id === cardId)?.amount || 0, p.total - points - credit)
   const fee = pickup ? 0 : p.fee,
-    max = Math.max(0, Math.min(p.total, balance().available))
+    max = Math.max(0, Math.min(p.total, account.available))
   const fail = t(
     'Review your order and retry.',
     'ඇණවුම පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
@@ -83,6 +89,8 @@ export function Checkout(p: CheckoutProps) {
             form.isConnected &&
             !(await p.submit({
               payment,
+              cardId,
+              cardAmount,
               credit,
               address,
               date: text('date'),
@@ -235,9 +243,17 @@ export function Checkout(p: CheckoutProps) {
         <span>{t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}</span>
         {p.currency(fee)}
       </div>
+      {!!cards.length && <label>
+        {t('Demo gift card','ආදර්ශ තෑගි කාඩ්පත','மாதிரி பரிசு அட்டை')}
+        <select value={cardId} onChange={e => chooseCard(e.target.value)}>
+          <option value="">{t('Do not use','භාවිත නොකරන්න','பயன்படுத்த வேண்டாம்')}</option>
+          {cards.map(c => <option key={c.id} value={c.id}>{c.id} · {p.currency(c.amount)}</option>)}
+        </select>
+        {cardAmount > 0 && <output>− {p.currency(cardAmount)}</output>}
+      </label>}
       <div className="row total" aria-live="polite">
         <strong>{t('Total', 'මුළු මුදල', 'மொத்தம்')}</strong>
-        <strong>{p.currency(p.total + fee - points - credit)}</strong>
+        <strong>{p.currency(p.total + fee - points - credit - cardAmount)}</strong>
       </div>
       {error && <p role="alert">{error}</p>}
       <button className="primary wide" disabled={busy}>

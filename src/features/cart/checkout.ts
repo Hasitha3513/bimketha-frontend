@@ -144,6 +144,8 @@ function checkout() {
         shipping: v.pickup ? 1 : 0,
         stage: payment.method === 'Transfer' ? 0 : 1,
         payment,
+        cardId: v.cardId,
+        cardAmount: v.cardAmount,
         redeem,
         referral,
         credit,

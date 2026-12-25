@@ -322,3 +322,31 @@ test('offline queue enforces limits, cash only, and exactly ten pending receipts
   assert.equal(pendingSales().length,10)
   assert.equal(stock(),30)
 })
+
+import { issueCredit, issueGiftCard } from '../src/features/account/services.ts'
+import { book, trial } from '../src/features/finance/books.ts'
+
+test('member gift card and store credit have independent balances, journal and refund effects', () => {
+  issueCredit(owner,200,'Demo credit')
+  issueGiftCard(owner,'demo-84',800)
+  assert.throws(()=>issueGiftCard(owner,'DEMO-84',800))
+  const place = amount => storefrontRequest('data',{kind:'orders',revision:0,value:[
+    {id:'CARD-1',stage:1,amount:1200,items:{0:2},cardId:'DEMO-84',cardAmount:amount,credit:100},
+  ]})
+  login('other')
+  assert.deepEqual(balance().cards,[])
+  assert.throws(()=>place(100))
+  login('shopper')
+  assert.throws(()=>place(801))
+  place(700)
+  assert.equal(order().amount,400)
+  assert.equal(balance().cards[0].amount,100)
+  assert.equal(balance().credit,100)
+  assert.equal(trial().sales,1200)
+  assert.equal(book().find(x=>x.id==='CARD-1-GC').amount,700)
+  customerAction('CARD-1','Cancel','Demo')
+  decideCancellation(owner,'CARD-1',true)
+  assert.equal(balance().credit,200)
+  assert.equal(balance().cards[0].amount,800)
+  assert.equal(trial().sales,0)
+})

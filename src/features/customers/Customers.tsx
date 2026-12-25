@@ -1,7 +1,7 @@
 import { requests, reviewClosure } from '../account/privacy'
 import { inactive } from '../account/profiles'
 import { EditorForm, useNotice } from '../admin/controls'
-import { issueCredit, verifications, verifyID } from '../account/services'
+import { issueCredit, issueGiftCard, verifications, verifyID } from '../account/services'
 import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
 import { Empty, Grid, useSearch } from '../admin/ui'
@@ -84,6 +84,15 @@ export function Customers() {
         ]}
         label="Issue credit"
         submit={(v) => issueCredit(v.ref, +v.amount, v.note)}
+      />
+      <EditorForm title="Issue demo gift card"
+        fields={[
+          ['ref','Card recipient', customers().filter(u => !inactive(u.ref)).map(u => [u.ref, u.name + ' · ' + u.ref])],
+          ['code','Unique sample code (DEMO-…)'],
+          ['amount','Card amount LKR','count'],
+        ]}
+        label="Issue gift card"
+        submit={v => issueGiftCard(v.ref, v.code, +v.amount)}
       />
       {!rows.length && <Empty text="Local customers appear after their first sign-in." />}
     </>

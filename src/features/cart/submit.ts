@@ -72,9 +72,11 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
           }
           after[after.indexOf(order)] = old
         } else {
-          const extra = order as Order & { redeem?: number; referral?: string; credit?: number }
+          const extra = order as Order & { redeem?: number; referral?: string; credit?: number; cardId?: string; cardAmount?: number }
           order.allocations = allocate(window.BimContent, order.items)
-          capture(user, order, extra.redeem, extra.referral, extra.credit)
+          capture(user, order, extra.redeem, extra.referral, extra.credit, extra.cardId, extra.cardAmount)
+          delete extra.cardId
+          delete extra.cardAmount
           delete extra.credit
           delete extra.redeem
           delete extra.referral

@@ -1,4 +1,4 @@
-import { activeUser, customers } from './profiles.ts'
+import { activeUser, customers, inactive } from './profiles.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 type Credit = { owner: string; amount: number; reason: string; at: number; id: string }
 export const credits = () => read<Credit[]>('credits', [])
@@ -71,4 +71,17 @@ export function verifyID(owner: string, accept: boolean) {
   ensure(record?.status === 'Pending', 'Review closed.')
   record.status = accept ? 'Verified' : 'Declined'
   perform('Identity ' + record.status, owner, () => save('verifications', list))
+}
+
+type GiftCard = { owner: string; id: string; amount: number; at: number }
+export const giftCards = () => read<GiftCard[]>('giftCards', [])
+export function issueGiftCard(owner: string, code: string, amount: number) {
+  const id = code.trim().toUpperCase()
+  ensure(/^DEMO-[A-Z0-9-]{2,24}$/.test(id) && integer(amount) &&
+    customers().some(u => u.ref === owner && !inactive(owner)), 'Select an active member, DEMO- code and whole amount.')
+  perform('Issue demo gift card', id, () => {
+    const cards = giftCards()
+    ensure(!cards.some(c => c.id === id), 'Gift card reference already issued.')
+    save('giftCards', [{ owner, id, amount, at: Date.now() }, ...cards])
+  })
 }

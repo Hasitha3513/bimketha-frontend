@@ -35,6 +35,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
     list = orders(user)
   const identity = verifications().find((x) => x.owner === user.ref)
   const itemName = (i: number) => site.products[i]?.name[lang] || site.products[i]?.name[0]
+  const cardLabel = t('Gift card','තෑගි කාඩ්පත','பரிசு அட்டை')
   const linkURL = location.origin + '/?ref=' + encodeURIComponent(user.ref)
   const closing = requests().find((x) => x.owner === user.ref)
   function downloadProfile() {
@@ -73,6 +74,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
           <p>
             {t('Store credit', 'ගිණුමේ මුදල්', 'கடை வரவு')} · {currency(receipt.benefits?.credit || 0)}
           </p>
+          {receipt.benefits?.giftCard && <p>{cardLabel} · {receipt.benefits.giftCard.id} · {currency(receipt.benefits.giftCard.amount)}</p>}
           <h3>
             {t('Paid', 'ගෙවූ මුදල', 'செலுத்தியது')} · {currency(receipt.amount)}
           </h3>
@@ -119,6 +121,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
             )}
           </div>
         ))}
+        {b.cards.map(c => <p key={c.id}>{cardLabel} · {c.id} · {currency(c.amount)}</p>)}
         {credits()
           .filter((c) => c.owner === user.ref)
           .map((c) => (

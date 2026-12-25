@@ -1,5 +1,5 @@
 import { splitJournal } from './operations.ts'
-import { credits } from '../account/services.ts'
+import { credits, giftCards } from '../account/services.ts'
 import { ensure, integer, operator, perform, read, save, today, uid } from '../../shared/storage.ts'
 import { allOrders, withdrawals } from '../orders/fulfillment.ts'
 import { journal } from '../inventory/stock.ts'
@@ -15,6 +15,7 @@ export const chart = {
   'Accumulated depreciation': 'Asset',
   'Recoverable tax': 'Asset',
   'Store credit': 'Liability',
+  'Demo gift cards': 'Liability',
   'Supplier payable': 'Liability',
   'Commission payable': 'Liability',
   'Taxes due': 'Liability',
@@ -100,18 +101,23 @@ export function book() {
         amount: Math.abs(n),
       })
   }
+  for (const card of giftCards())
+    add(card.id, 'Demo gift card issued', card.at, 'Operating expense', 'Demo gift cards', card.amount)
   for (const credit of credits())
     add(credit.id, credit.reason, credit.at, 'Operating expense', 'Store credit', credit.amount)
   for (const { order: o } of allOrders()) {
     if (![1, 2, 3].includes(o.stage)) continue
     const time = o.at || 0,
       commission = o.benefits?.commission || 0
+    const card = o.benefits?.giftCard
+    if (card) add(o.id + '-GC', card.id, time, 'Demo gift cards', 'Web sales', card.amount)
     if (o.benefits?.credit)
       add(o.id + '-CR', 'Credit used', time, 'Store credit', 'Web sales', o.benefits.credit)
     add(o.id, 'Web payment', time, 'Bank', 'Web sales', o.amount)
     if (o.stage === 3)
       add(o.id + '-COM', 'Commission', time, 'Commissions', 'Commission payable', commission)
     if (o.claim?.state === 'Refunded') {
+      if (card) add(o.id + '-GCR', card.id, o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Demo gift cards', card.amount)
       if (o.benefits?.credit)
         add(o.id + '-RET', 'Credit restored', o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Store credit', o.benefits.credit)
       add(o.id + '-REF', 'Web refund', o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Bank', o.amount)
