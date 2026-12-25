@@ -27,6 +27,18 @@ async function start() {
   document.body.className = admin ? (editing ? 'studio' : 'operations') : 'storefront'
   if (admin) await bootstrap()
   else await Promise.all([bootstrap(), import('./features/storefront/sections.css')])
+  if (admin && (editing || url.searchParams.has('display'))) {
+    const {staff} = await import('./features/admin/assignments')
+    const actor=staff()
+    const display=url.searchParams.get('display')
+    const canShow=actor && display && actor.outlet &&
+      (await import('./features/pos/register')).shifts().some(s=>s.id===display && s.outlet===actor.outlet &&
+        (actor.role!=='Cashier' || actor.alias===s.cashier))
+    if (actor!==undefined && !canShow) {
+      root.render(<p role="alert">Unavailable for this demo role. <a href="/admin.html">Change role</a></p>)
+      return
+    }
+  }
   if (editing) {
     const { default: Editor } = await import('./features/website-editor/Editor')
     root.render(<Editor />)

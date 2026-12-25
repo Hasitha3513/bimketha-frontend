@@ -1,3 +1,4 @@
+import { shiftAccess, staff } from '../admin/assignments.ts'
 import { customers, inactive } from '../account/profiles.ts'
 import { allocate } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
@@ -28,7 +29,7 @@ export const basket = (id: string) => read<Bill>('basket.' + id, {})
 export const held = (id: string) => read<Bill[]>('held.' + id, [])
 export function open(outlet: string, device: string, cashier: string, opening: number) {
   ensure(
-    !activeShift(outlet, device.trim()) && device.trim() && cashier.trim() && integer(opening, 0),
+    shiftAccess(outlet,cashier.trim()) && !activeShift(outlet, device.trim()) && device.trim() && cashier.trim() && integer(opening, 0),
     'Check terminal, cashier and opening cash.',
   )
   ensure(
@@ -43,7 +44,7 @@ function current(id: string) {
   const list = shifts(),
     shift = list.find((x) => x.id === id && !x.end)
   ensure(
-    shift && (shift.outlet === 'HQ' || outlets().some((x) => x.active && !inactive(x.owner) && x.id === shift.outlet && x.staff.includes(shift.cashier))),
+    shift && shiftAccess(shift.outlet,shift.cashier) && (shift.outlet === 'HQ' || outlets().some((x) => x.active && !inactive(x.owner) && x.id === shift.outlet && x.staff.includes(shift.cashier))),
     'No active shift.',
   )
   return { list, shift }
@@ -110,6 +111,7 @@ export function charge(id: string, t: Tender) {
     integer(t.points, 0) && (!t.points || (t.customer && balance(t.customer).available >= t.points)),
     'Insufficient points.',
   )
+  ensure(!t.discount || staff()?.role!=='Cashier','A manager must approve a discount.')
   ensure(integer(t.discount, 0) && t.discount < gross, 'Check the discount.')
   const due = gross - t.points - t.discount
   ensure(
@@ -168,7 +170,7 @@ export function refund(id: string, receipt: string, reason: string) {
     list = journal(),
     sale = list.find((s) => s.id === receipt)
   ensure(
-    reason.trim() &&
+    staff()?.role!=='Cashier' && reason.trim() &&
       sale?.sale &&
       sale.sale > 0 &&
       sale.outlet === shift.outlet &&
@@ -206,7 +208,7 @@ export function reconcileSale(id: string) {
     'Reconnect to review offline receipts.',
   )
   ensure(
-    pendingSales().some((x) => x.id === id),
+    pendingSales().some((x) => x.id === id && shiftAccess(x.outlet || 'HQ',shifts().find(s=>s.id===x.shift)?.cashier||'')),
     'Receipt already reconciled.',
   )
   perform('Offline receipt reviewed', id, () =>

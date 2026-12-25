@@ -1,3 +1,4 @@
+import { staff } from '../admin/assignments.ts'
 import { splitJournal } from './operations.ts'
 import { credits, giftCards } from '../account/services.ts'
 import { ensure, integer, operator, perform, read, save, today, uid } from '../../shared/storage.ts'
@@ -44,6 +45,8 @@ type Request = Entry & { by: string; status: 'Pending' | 'Approved' | 'Rejected'
 export const journals = () => read<Request[]>('journals', [])
 export const closed = () => read('closed', '')
 export function raise(detail: string, debit: AccountKey, credit: AccountKey, amount: number) {
+  const actor=staff()
+  ensure(actor===undefined || actor?.role==='Finance operator','A finance operator must submit journals.')
   ensure(today() > closed(), 'This date is closed for manual posting.')
   ensure(
     integer(amount) &&
@@ -56,26 +59,30 @@ export function raise(detail: string, debit: AccountKey, credit: AccountKey, amo
   const id = uid('JE')
   perform('Journal submitted', id, () =>
     save('journals', [
-      { id, at: Date.now(), by: operator(), amount, detail, debit, credit, status: 'Pending' },
+      { id, at: Date.now(), by: actor?.id || operator(), amount, detail, debit, credit, status: 'Pending' },
       ...journals(),
     ]),
   )
   return id
 }
 export function decide(id: string, ok: boolean) {
+  const actor=staff()
+  ensure(actor===undefined || actor?.role==='Finance reviewer','A finance reviewer must decide journals.')
+  const reviewer=actor?.id || operator()
   const list = journals(),
     row = list.find((x) => x.id === id)
   ensure(
-    row?.status === 'Pending' && operator() !== row.by,
+    row?.status === 'Pending' && reviewer !== row.by,
     'A different operator must review this journal.',
   )
   ensure(!ok || today() > closed(), 'This date is closed.')
-  row.checked = operator()
+  row.checked = reviewer
   row.status = ok ? 'Approved' : 'Rejected'
   row.at = Date.now()
   perform('Journal ' + row.status, id, () => save('journals', list))
 }
 export function closeThrough(date: string) {
+  ensure(staff()===undefined,'Close periods from head office.')
   ensure(
     date > closed() &&
       date <= today() &&

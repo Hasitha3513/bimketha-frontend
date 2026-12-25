@@ -1,3 +1,4 @@
+import { staff, shiftAccess } from '../admin/assignments'
 import { BrandSeal } from '../../shared/BrandSeal'
 import { Scanner, Station } from './Station'
 import { reversals } from './station'
@@ -31,9 +32,10 @@ import {
 } from './register'
 
 export function Terminal() {
-  const [location, locate] = useState('HQ'),
+  const actor=staff()
+  const [location, locate] = useState(actor?.outlet || 'HQ'),
     [device, pick] = useState('T1')
-  const options = outlets().filter((o) => o.active && !inactive(o.owner))
+  const options = outlets().filter((o) => (!actor || actor.outlet===o.id) && o.active && !inactive(o.owner))
   const { run, notice } = useNotice()
   const branch = options.find((x) => x.id === location)
   const reversed = reversals()
@@ -42,7 +44,7 @@ export function Terminal() {
     <>
       <div className="tools">
         <select aria-label="Outlet" value={location} onChange={(e) => locate(e.target.value)}>
-          <option value="HQ">Head office</option>
+          {(!actor || actor.outlet==='HQ') && <option value="HQ">Head office</option>}
           {options.map((x) => (
             <option key={x.id} value={x.id}>
               {x.name}
@@ -62,9 +64,9 @@ export function Terminal() {
         <span className="tag">{shift ? shift.cashier + ' · ' + shift.id : 'Shift closed'}</span>
       </div>
       {notice}
-      <Station outlet={location} device={device} />
+      {!actor && <Station outlet={location} device={device} />}
       {pendingSales()
-        .filter((s) => s.outlet === location)
+        .filter((s) => s.outlet === location && shiftAccess(location,shifts().find(x=>x.id===s.shift)?.cashier||''))
         .map((s) => (
           <section className="panel line" key={s.id}>
             <span>
@@ -76,7 +78,7 @@ export function Terminal() {
             </button>
           </section>
         ))}
-      {shift ? (
+      {shift && !shiftAccess(location,shift.cashier) ? <p role="alert">Another cashier owns this shift.</p> : shift ? (
         <Tabs
           key={shift.id}
           items={{
@@ -103,7 +105,7 @@ export function Terminal() {
                 />
               </>
             ),
-            Returns: (
+            ...(actor?.role==='Cashier'?{}:{Returns: (
               <EditorForm
                 title="Reverse a receipt and return stock"
                 fields={[
@@ -124,7 +126,7 @@ export function Terminal() {
                 label="Record refund"
                 submit={(v) => refund(shift.id, v.ref, v.reason)}
               />
-            ),
+            )}),
           }}
         />
       ) : (
@@ -132,7 +134,7 @@ export function Terminal() {
           key={location + device}
           title="Start trading"
           fields={[
-            ['cashier', 'Cashier', choices(...(branch?.staff || ['Counter', 'Manager']))],
+            ['cashier', 'Cashier', choices(...(actor?.role==='Cashier'?[actor.alias]:branch?.staff || ['Counter', 'Manager']))],
             ['opening', 'Opening cash', 'zero', 0],
           ]}
           label="Open shift"
@@ -290,7 +292,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   ))}
               </select>
             </label>
-            <label>
+            {staff()?.role!=='Cashier' && <label>
               Exchange receipt
               <select value={original} onChange={e => { replace(e.target.value); explain('') }}>
                 <option value="">New sale</option>
@@ -298,7 +300,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   (m.customer || '') === customer && !reversed.has(m.id)).map(m =>
                   <option key={m.id} value={m.id}>{m.id} · {money(m.sale!)}</option>)}
               </select>
-            </label>
+            </label>}
             {original && <>
               <p>Refund the original tender and charge the full replacement bill together.</p>
               <label>Exchange reason<input value={reason} onChange={e => explain(e.target.value)} /></label>
@@ -311,7 +313,7 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
             )}
             <label>
               Discount LKR
-              <input type="number" min={0} value={discount} onChange={(e) => reduce(+e.target.value)} />
+              <input disabled={staff()?.role==='Cashier'} type="number" min={0} value={discount} onChange={(e) => reduce(+e.target.value)} />
             </label>
             <label>
               Payment

@@ -1,3 +1,5 @@
+import { Staff } from './Staff'
+import { allowed,staff } from './assignments'
 import { logo } from '../../shared/brand'
 import { Quotes, Delivery, Poster } from '../trade/Trade'
 import { Designer } from '../packaging/Designer'
@@ -80,6 +82,7 @@ export default function Admin() {
   const [page, select] = useState(route),
     [, refresh] = useReducer((n) => n + 1, 0)
   const [id, title, , Screen] = page
+  const manager=staff()===undefined
   useEffect(() => {
     function navigate() {
       setPageKey(location.hash)
@@ -109,14 +112,14 @@ export default function Admin() {
           BIMKETHA
         </a>
         <nav aria-label="Business">
-          {pages.map(([key, label, Icon]) => (
+          {pages.filter(([key])=>allowed(key)).map(([key, label, Icon]) => (
             <a aria-current={id === key ? 'page' : undefined} key={key} href={'#' + key}>
               <Icon />
               {label}
             </a>
           ))}
         </nav>
-        <h3>Online store</h3>
+        {manager && <><h3>Online store</h3>
         <nav aria-label="Manage website">
           {shop.map(([key, label, Icon]) => (
             <a key={key} href={'?studio=' + key}>
@@ -124,7 +127,7 @@ export default function Admin() {
               {label}
             </a>
           ))}
-        </nav>
+        </nav></>}
       </aside>
       <main>
         <header>
@@ -133,12 +136,12 @@ export default function Admin() {
             <h1>{title}</h1>
           </div>
           <div className="actions">
-            <Find
+            {manager && <Find
               links={[
                 ...pages.map(([id, label]) => ({ label, detail: 'Administration', href: '#' + id })),
                 ...shop.map(([id, label]) => ({ label, detail: 'Store editor', href: '?studio=' + id })),
               ]}
-            />
+            />}
             <button aria-label="Toggle contrast" onClick={() => save('contrast', !read('contrast', false))}>
               <SunMoon size={18} />
             </button>
@@ -149,7 +152,9 @@ export default function Admin() {
         </header>
         <p className="localNote">Local workspace · Use sample data. Changes stay in this browser.</p>
         {failure && <p role="alert">{failure}</p>}
-        <Screen key={pageKey} />
+        <Staff/>
+        {allowed(id) ? <Screen key={pageKey+':'+(staff()?.id||'')} /> :
+          <p role="alert">This workspace is unavailable for the selected demo role.</p>}
       </main>
     </div>
   )
