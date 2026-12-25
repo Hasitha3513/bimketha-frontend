@@ -18,16 +18,17 @@ async function beforeStore(page: Page, path: string, check: () => Promise<void>)
 }
 
 // A new context per route keeps the prior shop's worker out of the network gate.
-for (const [path, title, target] of [
-  ['/category/cinnamon/', 'Cinnamon', '#filters .active'],
-  ['/product/ceylon-black-tea/', 'Ceylon Black Tea', '#productView .primary'],
-  ['/guide/tea/', 'Find your kind of tea', '.bgReader'],
+for (const [path, title, target, alt] of [
+  ['/category/cinnamon/', 'Cinnamon', '#filters .active', 'Cinnamon'],
+  ['/product/ceylon-black-tea/', 'Ceylon Black Tea', '#productView .primary', 'Ceylon Black Tea · 100 g'],
+  ['/guide/tea/', 'Find your kind of tea', '.bgReader', 'Tea'],
 ]) {
   test(path + ' shows its public copy and artwork before the shop bundle', async ({ page }) => {
     await beforeStore(page, path, async () => {
       await expect(page.locator('#firstPaint h1')).toHaveText(title)
       await expect(page.locator('#firstPaint p')).not.toBeEmpty()
       await expect(page.locator('#firstPaint img')).toBeVisible()
+      await expect(page.locator('#firstPaint img')).toHaveAttribute('alt', alt)
       await page.locator('#firstPaint img').evaluate(el => (el as HTMLImageElement).decode())
       await expect(page.locator('#shopHeading')).toHaveCount(0)
     })

@@ -114,7 +114,7 @@ function prepareLanding(doc,route,info,path) {
     shell.append(heading,summary)
     if (image) {
       const photo = doc.createElement('img')
-      photo.alt = ''
+      photo.alt = kind === 'product' ? info.heading + ' · ' + items[id].size : words(lang)(categories[id])
       photo.src = image
       shell.append(photo)
     }
