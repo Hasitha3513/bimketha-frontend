@@ -2,6 +2,7 @@ import {Heart,ShoppingBag,Zap} from 'lucide-react'
 import type { Product } from '../catalog/types.ts'
 export interface CatalogProps{
   guide?: import('react').ReactNode
+  categoryOn?: (category:number) => boolean
   stock?:number[];products:Product[];categories:string[][];lang:number;order:number[];category:number;likes:number[]
   all:string;wish:string;addLabel:string;empty:string
   choose:(i:number)=>void;like:(i:number)=>void;open:(i:number)=>void;add:(i:number)=>void
@@ -10,7 +11,7 @@ export interface CatalogProps{
 }
 export function Filters(p:CatalogProps){
   return [p.all,...p.categories.map(c=>c[p.lang]||c[0])].map((label,n)=>
-    <button key={n} className={'filter '+(n-1===p.category?'active':'')} aria-pressed={n-1===p.category}
+    n && p.categoryOn?.(n - 1) === false ? null : <button key={n} className={'filter '+(n-1===p.category?'active':'')} aria-pressed={n-1===p.category}
       onClick={()=>p.choose(n-1)}>{label}</button>)
 }
 export function Products(p:CatalogProps){

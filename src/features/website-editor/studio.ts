@@ -792,6 +792,7 @@ function action(value: string) {
     lang = 0
     draft.categories.push(['New category', '', ''])
     draft.guides.push(guideSettings(catIndex))
+    draft.categoryEnabled.push(true)
   }
   record(false)
   renderTab()
@@ -940,7 +941,7 @@ fields.addEventListener('change', async (e) => {
     }
     return
   }
-  if (k && /\.(kind|trigger|on|topic|cat)$/.test(k)) {
+  if (k && (/\.(kind|trigger|on|topic|cat)$/.test(k) || k.startsWith('categoryEnabled.'))) {
     renderTab()
     return
   }

@@ -39,7 +39,8 @@ const artSrc = (v: string | undefined, f?: string) => SiteModel.photo(v, f)
 const badgeTag =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v8l9 9 9-9-9-9H4a1 1 0 0 0-1 1Z"/><circle cx="8" cy="8" r="1.3"/></svg>'
 const isPreview = SiteModel.preview
-const tourEnabled = () => site.sections.some((s) => s.id === 'tour' && s.on)
+const tourEnabled = () => site.sections.some((s) => s.id === 'tour' && s.on) &&
+  site.tour.some(i => site.products[i] && !site.products[i].hidden)
 function storeGo(action: string) {
   shut()
   if (action === 'gift' && site.gifts) return openGift()

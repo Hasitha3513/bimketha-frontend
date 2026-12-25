@@ -52,6 +52,7 @@ function followPrice(i: number) {
   detail(i)
 }
 function detail(i: number, initial = 1) {
+  if (!P[i] || P[i].hidden) return
   if (!isPreview) window.BimLocal.remember(i)
   units = initial
   const p = P[+i]

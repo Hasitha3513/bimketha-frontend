@@ -37,6 +37,12 @@ const line = (
 )
 export function Hero({ lang, site, photo, price, products, open, shop, tour, journey }: HeroProps) {
   const text = (a: string[]) => a[lang] || a[0]
+  // The original still shows five packs together. When one is paused, use individual packs.
+  const alternate = site.art === 'media/reserve.webp' && spots.some(([i]) => products[i]?.hidden)
+  const packIds = [7, 0, 6, 10]
+  const available = alternate
+    ? [...new Set([...packIds, ...products.map((_, i) => i)])].filter(i => products[i] && !products[i].hidden).slice(0, 3)
+    : []
   return (
     <div id="landing">
       <div className="landscape" aria-hidden="true">
@@ -74,8 +80,21 @@ export function Hero({ lang, site, photo, price, products, open, shop, tour, jou
         </button>
       </div>
       <div className="rstill" hidden={!site.showArt}>
-        <img src={photo(site.art)} fetchPriority="high" alt="" />
-        {site.art === 'media/reserve.webp' &&
+        {alternate ? (
+          <div className="reserveAvailable">
+            {available.map(id => {
+              const product = products[id]
+              const pack = product.custom ? -1 : packIds.indexOf(id)
+              return (
+                <button key={id} onClick={() => open(id)} aria-label={text(product.name) + ' · ' + price(id)}>
+                  <img src={pack < 0 ? product.img : photo('media/pop' + pack + '.webp')}
+                    alt="" className={pack < 0 ? 'reservePhoto' : undefined} />
+                </button>
+              )
+            })}
+          </div>
+        ) : <img src={photo(site.art)} fetchPriority="high" alt="" />}
+        {!alternate && site.art === 'media/reserve.webp' &&
           spots.map(([id, x, w, y]) => {
             const product = products[id]
             if (!product || product.hidden) return null

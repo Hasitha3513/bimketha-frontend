@@ -9,6 +9,7 @@ import { GuideReader, teaLabel } from './GuideReader'
 import './guides.css'
 
 const settings = () => forShop(C.length, site.guides, SiteModel.cat)
+  .map((g, i) => SiteModel.categoryOn(i) ? g : { ...g, on: false })
 const title = () => t('Buying guide', 'තෝරාගැනීමේ මඟපෙන්වීම', 'வாங்கும் வழிகாட்டி')
 function openGuide(category: number, from?: { product: number; quantity: number }) {
   const guides = settings()
