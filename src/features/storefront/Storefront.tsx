@@ -75,9 +75,9 @@ function dialog(target: HTMLDialogElement, title: string, body: string, label: s
 }
 let revision = 0
 const views = {
-  section(target: HTMLElement, node: ReactNode) {
-    // A fresh subtree resets transient controls and animation styles on a language change.
-    mount(target, <Fragment key={++revision}>{node}</Fragment>)
+  section(target: HTMLElement, node: ReactNode, persistent?: ReactNode) {
+    // Refresh transient controls on language changes, keeping the ongoing BIM greeting in sync.
+    mount(target, <><Fragment key={++revision}>{node}</Fragment>{persistent}</>)
   },
   refill(props: RefillProps) {
     mount(document.getElementById('ccPlanItems')!, <RefillItems {...props} />)

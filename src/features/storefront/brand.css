@@ -126,14 +126,14 @@ details p{margin-top:14px}
 #toast{position:fixed;z-index:15;bottom:28px;left:50%;transform:translate(-50%,30px);background:#102e1f;color:white;border-radius:28px;box-shadow:0 6px 30px #001a0d40;opacity:0;transition:.3s;padding:13px 26px;pointer-events:none;text-align:center}
 #toast.up{transform:translate(-50%,0);opacity:1}
 html:not([lang=en]) h1 em{font-style:normal}
-html:not([lang=en]) nav{font-size:14px;gap:1.6vw}
+html:not([lang=en]) header nav{font-size:14px;gap:1.6vw}
 @media(max-width:1250px){
   :root{--pad:4.5vw;--head:76px}
   .logo img{width:54px}
   nav{font-size:15px;gap:1.5vw}
   header .wrap{width:93%}
   .tools{gap:13px}
-  html:not([lang=en]) nav{display:none}
+  html:not([lang=en]) header nav{display:none}
   html:not([lang=en]) .burger{display:flex}
   html:not([lang=en]) header .logo{margin-right:auto}}
 @media(max-width:1080px){

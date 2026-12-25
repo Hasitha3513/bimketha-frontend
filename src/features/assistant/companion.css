@@ -15,14 +15,14 @@
   object-fit: cover;
   transform: scale(1.215);
 }
-.bimLauncher {
-  --diameter: clamp(86px, 7.65vw, 124px);
+.bimCompanion {
+  --diameter: clamp(102px, 9.25vw, 148px);
   --dock: env(safe-area-inset-bottom, 0px);
   --offer: 0px;
   position: fixed;
   z-index: 7;
-  right: clamp(22px, 4.2vw, 76px);
-  bottom: calc(46svh - var(--diameter) / 2);
+  right: clamp(22px, 3.65vw, 76px);
+  bottom: calc(45svh - var(--diameter) / 2);
   width: var(--diameter);
   height: var(--diameter);
   border-radius: 50%;
@@ -32,6 +32,7 @@
   touch-action: manipulation;
   transition: width .32s, height .32s, right .32s, bottom .42s cubic-bezier(.2,.75,.25,1);
 }
+.bimLauncher { width: 100%; height: 100%; position: relative; border-radius: 50%; display: grid; }
 .bimLauncher:focus-visible { outline: 3px solid #fff0b8; outline-offset: 6px; }
 .bimLauncher > * { pointer-events: none; }
 .bim-ai-wrapper {
@@ -107,6 +108,130 @@
 @keyframes bimFloat { 50% { transform: translateY(-6%); } }
 @keyframes bimBreathe { 50% { transform: scale(1.03); } }
 @keyframes bimSpin { to { transform: rotate(1turn); } }
+/* Only the medallion turns. The caption and status indicator stay upright. */
+.bimCompanion:has(.bimGreeting) .bimPortrait {
+  animation: bimBreathe 3.2s ease-in-out infinite, bimTwirl 1.25s 2.9s cubic-bezier(.5,.05,.22,1);
+}
+.bimLauncher .bimArm {
+  position: absolute;
+  width: 37%;
+  height: auto;
+  left: -10%;
+  bottom: 14%;
+  overflow: visible;
+  transform-origin: 78% 86%;
+  filter: drop-shadow(0 2px 3px #00161080);
+  animation: bimRaise 2.9s ease-in-out both;
+}
+.bimWrist { transform-origin: 36px 60px; animation: bimWave .53s .32s ease-in-out 4; }
+@keyframes bimRaise {
+  0%, 100% { opacity: 0; transform: rotate(-65deg) scale(.25); }
+  14%, 84% { opacity: 1; transform: rotate(0deg) scale(1); }
+  47% { transform: rotate(7deg) translateY(-3%); }
+}
+@keyframes bimWave {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-24deg); }
+  75% { transform: rotate(17deg); }
+}
+@keyframes bimTwirl {
+  0% { rotate: 0deg; }
+  13% { rotate: -14deg; }
+  82% { rotate: 370deg; }
+  100% { rotate: 360deg; }
+}
+.bimGreeting {
+  --sheet-bg: #fffae9;
+  --edge: #e0bd71;
+  --leaf: #327155;
+  background: var(--sheet-bg);
+  color: #102f25;
+  position: absolute;
+  right: calc(120% + 10px);
+  width: max-content;
+  max-width: min(244px, calc(100vw - 120% - 48px));
+  border: 1px solid var(--edge);
+  border-radius: 21px 21px 5px 21px;
+  box-shadow: 0 5px 28px #00181045, inset 0 0 0 2px #fff2;
+  transform-origin: right 70%;
+  animation: bimSpeak .42s cubic-bezier(.24,.85,.33,1.22) both;
+}
+html[data-shop="night"] .bimGreeting {
+  --sheet-bg: #0b3029;
+  --edge: #eac981;
+  --leaf: #f6d18c;
+  color: #fff9e9;
+}
+.bimGreeting::after {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  right: -8px;
+  bottom: 18px;
+  background: var(--sheet-bg);
+  border: solid var(--edge);
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.bimSay {
+  width: 100%;
+  text-align: left;
+  padding: 12px 17px 14px;
+  border-radius: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.bimSay span {
+  color: var(--leaf);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding-right: 30px;
+  font: 700 12px/1.5 DM, sans-serif;
+  letter-spacing: .13em;
+  margin-bottom: 4px;
+}
+.bimSay svg { width: 17px; height: 17px; }
+.bimMute {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  color: inherit;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.bimMute svg { width: 17px; height: 17px; }
+.bimMute:is(:hover,:focus-visible) { background-color: #98b28844; }
+.bimGreeting button:focus-visible { outline: 2px solid var(--leaf); outline-offset: -3px; }
+@keyframes bimSpeak {
+  from { opacity: 0; transform: translate(10px, 5px) scale(.82); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 740px) {
+  .bimGreeting { max-width: min(230px, calc(100vw - 120% - 36px)); }
+  .bimSay { padding: 9px 13px 11px; font-size: .9375rem; }
+  .bimSay span { margin-bottom: 3px; }
+  body:has(.ccDock):has(#header.pinned) .bimGreeting {
+    bottom: calc(100% + var(--offer) + 25px);
+    right: 6px;
+    max-width: min(240px, 83vw);
+    transform-origin: right bottom;
+  }
+  body:has(.ccDock):has(#header.pinned) .bimGreeting::after {
+    right: 15px;
+    bottom: -8px;
+    transform: rotate(135deg);
+  }
+}
 @keyframes bimPulse { 0%,100% { opacity: .65; } 50% { opacity: 1; } }
 @keyframes bimHalo {
   0%,100% { transform: scale(.98); opacity: .6; }
@@ -117,52 +242,71 @@
 }
 
 /* Use the storefront's existing scroll state and leave room for the offers button. */
-body:has(#offersBtn) .bimLauncher { --offer: 58px; }
-body:has(#header.pinned) .bimLauncher {
-  --diameter: 72px;
+body:has(#offersBtn) .bimCompanion { --offer: 58px; }
+body:has(#header.pinned) .bimCompanion {
+  --diameter: 84px;
   right: 22px;
   bottom: calc(var(--dock) + var(--offer) + 20px);
 }
-body:has(dialog[open]) .bimLauncher { display: none; }
+body:has(dialog[open]) .bimCompanion { display: none; }
 @media (max-width: 1080px) {
-  .bimLauncher { right: 3vw; bottom: calc(50svh - var(--diameter) / 2); }
+  .bimCompanion { right: 3vw; bottom: calc(50svh - var(--diameter) / 2); }
 }
 @media (max-width: 740px) {
-  .bimLauncher {
-    --diameter: clamp(62px, 18vw, 78px);
+  .bimCompanion {
+    --diameter: clamp(72px, 21.5vw, 94px);
     right: 14px;
-    bottom: max(calc(var(--dock) + var(--offer) + 74px), calc(51svh - var(--diameter) / 2));
+    bottom: max(calc(var(--dock) + var(--offer) + 74px), calc(47svh - var(--diameter) / 2));
   }
-  body:has(.ccDock) .bimLauncher { --dock: calc(60px + env(safe-area-inset-bottom, 0px)); }
-  body:has(#offersBtn) .bimLauncher { --offer: 49px; }
-  body:has(#header.pinned) .bimLauncher { --diameter: 56px; right: 15px; }
+  body:has(.ccDock) .bimCompanion { --dock: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#offersBtn) .bimCompanion { --offer: 49px; }
+  body:has(#header.pinned) .bimCompanion { --diameter: 64px; right: 15px; }
+}
+@media (max-width: 740px) and (min-height: 501px) and (max-height: 640px) {
+  .bimCompanion { bottom: max(calc(var(--dock) + var(--offer) + 74px), calc(39svh - var(--diameter) / 2)); }
 }
 @media (max-height: 500px) {
-  .bimLauncher, body:has(#header.pinned) .bimLauncher {
-    --diameter: 52px;
+  .bimCompanion, body:has(#header.pinned) .bimCompanion {
+    --diameter: 58px;
     right: 14px;
     bottom: calc(var(--dock) + var(--offer) + 22px);
   }
-  body:has(.ccDock):not(:has(.pinned)) .bimLauncher { bottom: calc(var(--dock) + var(--offer) + 79px); }
+  body:has(.ccDock):not(:has(.pinned)) .bimCompanion { bottom: calc(var(--dock) + var(--offer) + 90px); }
+  body:not(:has(.pinned)) .bimGreeting {
+    right: calc(116% + 6px);
+    max-width: clamp(126px, 50vw - 199px, 222px);
+  }
+  .bimSay { padding: 9px 12px; font-size: .875rem; line-height: 1.35; }
+  body:has(.ccDock):not(:has(.pinned)) .bimGreeting { bottom: -12px; }
+  .bimSay span { padding-right: 21px; font-size: 11px; gap: 3px; }
+}
+@media (max-width: 740px) and (max-height: 356px) {
+  body:has(.ccDock):not(:has(.pinned)) .bimGreeting {
+    max-width: 172px;
+    bottom: -15px;
+  }
+  .bimSay { padding: 5px 32px 5px 10px; }
+  .bimSay span { display: none; }
+  .bimMute { top: 0; right: 0; }
 }
 /* On phones the robot settles into the Ask slot instead of covering the product grid. */
 @media (max-width: 740px) {
-  body:has(.bimLauncher) .ccDock { padding-right: 62px; }
-  body:has(.bimLauncher) .ccDock .ccDockAsk {
+  body:has(.bimCompanion) .ccDock { padding-right: 62px; }
+  body:has(.bimCompanion) .ccDock .ccDockAsk {
     position: absolute;
     width: 48px;
     right: 8px;
   }
-  body:has(.bimLauncher):has(#header.pinned) .ccDock .ccDockAsk { visibility: hidden; }
-  body:has(.ccDock):has(#header.pinned) .bimLauncher {
-    --diameter: 46px;
+  body:has(.bimCompanion):has(#header.pinned) .ccDock .ccDockAsk { visibility: hidden; }
+  body:has(.ccDock):has(#header.pinned) .bimCompanion {
+    --diameter: 50px;
     z-index: 13;
-    right: 9px;
-    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    right: 7px;
+    bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bimLauncher, .bimLauncher * { animation: none; transition: none; }
+  .bimCompanion, .bimCompanion * { animation: none; transition: none; }
 }
 
 /* The same portrait connects the sign-in prompt to the local shopping assistant. */

@@ -97,10 +97,14 @@ function reserveHeader() {
         </div>
       </div>
       <i id="rProgress" />
-      {site.club.assistant && site.club.assistantLauncher && (
-        <BimLauncher lang={lang} membersOnly={site.club.memberAssistant} />
-      )}
     </>,
+    site.club.assistant && site.club.assistantLauncher && (
+      <BimLauncher
+        lang={lang}
+        membersOnly={site.club.memberAssistant}
+        greetings={site.club.assistantGreetings}
+      />
+    ),
   )
 }
 function reserveMenu() {
