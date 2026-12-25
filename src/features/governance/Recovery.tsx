@@ -1,7 +1,8 @@
+import {diagnostics} from './health'
 import {useState} from 'react'
 import {exportPlan,inspectPlan,restore,rollback} from './restore'
 import {pendingSales} from '../pos/register'
-import {prefix,read} from '../../shared/storage'
+import {read} from '../../shared/storage'
 export function Recovery(){
   const [report,set]=useState(''),[preview,show]=useState<Awaited<ReturnType<typeof inspectPlan>>>(),[text,load]=useState('')
   const [events,add]=useState<string[]>([])
@@ -12,13 +13,9 @@ export function Recovery(){
     <h2>Local health and recovery</h2>
     <p>POS receipts awaiting reconciliation · {pendingSales().length}. External services are not connected.</p>
     <button onClick={()=>execute(async()=>{
-      const key=prefix+crypto.randomUUID()
-      try{localStorage.setItem(key,'probe');if(localStorage.getItem(key)!=='probe')throw Error('Local storage unavailable. Check quota.')}
-      finally{localStorage.removeItem(key)}
-      const registration=await navigator.serviceWorker?.getRegistration()
-      const databases=await indexedDB.databases?.()
-      const estimate=await navigator.storage?.estimate()
-      return 'Storage read/write verified · usage '+(estimate?.usage??'unknown')+' bytes · databases '+(databases?.length??'unknown')+' · worker '+(registration?.active?.state||'not active')+' · network '+(navigator.onLine?'online signal':'offline')
+      const status=await diagnostics()
+      if(status.includes('failed'))add(a=>[new Date().toLocaleString()+' · '+status,...a])
+      return status
     })}>Check this browser</button>
     <h3>Policy preview backup</h3>
     <p>Only validated commercial demonstration settings are eligible. No accounts, sessions, documents or business records. Restore as drafts in an empty policy workspace only. Checksum detects file damage, not authorship.</p>

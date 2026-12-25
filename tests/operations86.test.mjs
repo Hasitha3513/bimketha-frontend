@@ -578,3 +578,43 @@ test('assigned outlet only after courier reassignment, checkpoint and proof',()=
   advance(buyer,'BK',2,false,'handover')
   assert.equal(orders(activeUser())[0].proof,'handover')
 })
+import {checkpoint,currentProfile,changeCheckpoint} from '../src/features/governance/checkpoint.ts'
+import {read,prefix} from '../src/shared/storage.ts'
+test('INT-50 local profile checkpoint swaps records and undo atomically, stale, quota and corruption protected',async()=>{
+  const buyer=checkout()
+  localStorage.removeItem=k=>data.delete(k)
+  await changeCheckpoint('Save',currentProfile())
+  advance(buyer,'BK',1)
+  const after=currentProfile()
+  save('marker','later')
+  await assert.rejects(changeCheckpoint('Restore',after))
+  const saved=currentProfile(),original=localStorage.setItem
+  try{localStorage.setItem=()=>{throw Error('quota')};await assert.rejects(changeCheckpoint('Restore',saved))}finally{localStorage.setItem=original}
+  assert.equal(currentProfile(),saved)
+  await changeCheckpoint('Restore',saved)
+  assert.equal(read('marker',null),null)
+  assert.equal(timeline(buyer).events.length,1)
+  assert.equal(read('accounts',[])[0].data.orders.value[0].stage,1)
+  await changeCheckpoint('Restore',currentProfile())
+  assert.equal(read('marker',null),'later')
+  assert.equal(read('accounts',[])[0].data.orders.value[0].stage,2)
+  save('checkpoint',{...checkpoint(),body:'{}'})
+  await assert.rejects(changeCheckpoint('Restore',currentProfile()),/damaged/)
+  assert.equal(data.has(prefix+'session'),false)
+})
+import {ticket} from '../src/features/engagement/service.ts'
+test('customer review combines payment, ticket, loyalty, reversal and membership without cross-account leakage',()=>{
+  const buyer=checkout()
+  ticket('Sample','Help')
+  shop('data',{kind:'applications',value:[{role:0,city:0}],revision:0})
+  review(buyer,0,'Approved')
+  advance(buyer,'BK',1);advance(buyer,'BK',2)
+  const t=timeline(buyer)
+  assert.equal(t.support[0].subject,'Sample')
+  assert.equal(t.memberships[0].state,'Approved')
+  assert.equal(t.wallet.loyalty,12)
+  customerAction('BK','Return','bad');resolveClaim(buyer,'BK','Approved');resolveClaim(buyer,'BK','Refunded')
+  assert.equal(timeline(buyer).wallet.loyalty,0)
+  assert.match(timeline(buyer).events[0].detail,/Refunded/)
+  assert.equal(timeline(login('other')).support.length,0)
+})

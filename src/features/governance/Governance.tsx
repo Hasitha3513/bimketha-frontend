@@ -1,5 +1,6 @@
+import {currentProfile,checkpoint,changeCheckpoint} from './checkpoint'
 import { useState } from 'react'
-import { activity, operator, save, read, perform, prefix } from '../../shared/storage'
+import { activity, operator, save } from '../../shared/storage'
 import { directory, rows, transition } from '../records/directory'
 import { Metrics, Grid, Export, useSearch, Empty } from '../admin/ui'
 import { Tabs, useNotice } from '../admin/controls'
@@ -15,27 +16,19 @@ export function Governance() {
       .map((row) => ({ screen, row })),
   )
   const log = activity().filter((r) => matches([r.topic, r.by, r.detail].join(' ')))
-  const [prepared, set] = useState(false)
-  const stats = customers(),
-    snap = read<{ at: number; body: string } | null>('checkpoint', null)
-  const action = (restore: boolean) => {
-    if (restore && (!snap || !prepared)) return
-    if (!restore) {
-      const contents = localStorage.getItem(prefix + 'operations') || '{}',
-        data = JSON.parse(contents)
-      delete data.checkpoint
-      save('checkpoint', { at: Date.now(), body: JSON.stringify(data) })
-    } else if (snap) {
-      const old = JSON.parse(snap.body)
-      const now = JSON.parse(localStorage.getItem(prefix + 'operations') || '{}')
-      delete now.checkpoint
-      old.checkpoint = { at: Date.now(), body: JSON.stringify(now) }
-      old.audit = activity()
-      localStorage.setItem(prefix + 'operations', JSON.stringify(old))
-      perform('Recovery', 'Restored local data', () => {})
-      localStorage.removeItem(prefix + 'session')
-      location.reload()
-    }
+  const [prepared,set]=useState(''),[result,report]=useState(''),[busy,wait]=useState(false)
+  const stats=customers(),snap=checkpoint()
+  async function action(restore:boolean){
+    if(busy||restore&&!prepared)return
+    if(!restore&&snap&&!confirm('Replace the existing local checkpoint?'))return
+    wait(true)
+    try{
+      await changeCheckpoint(restore?'Restore':'Save',restore?prepared:currentProfile())
+      set('')
+      if(restore)location.reload()
+      else report('Checkpoint saved')
+    }catch(e){report((e as Error).message);set('')}
+    finally{wait(false)}
   }
   return (
     <>
@@ -127,22 +120,23 @@ export function Governance() {
                 restoring.
               </p>
               <p>{snap ? new Date(snap.at).toLocaleString() : 'No checkpoint yet'}</p>
-              <button onClick={() => run(() => action(false), 'Checkpoint saved')}>
+              <button disabled={busy} onClick={() => void action(false)}>
                 {snap ? 'Replace checkpoint' : 'Create checkpoint'}
               </button>
+              {snap&&<p>{snap.version===1?"Local schema 1":"Legacy · no checksum"} · {snap.body.length} characters. A failed restore can sign you out without changing records.</p>}
               {snap && (
                 <>
                   <label>
-                    <input type="checkbox" checked={prepared} onChange={(e) => set(e.target.checked)} />{' '}
+                    <input type="checkbox" checked={!!prepared} onChange={(e) => set(e.target.checked?currentProfile():"")} />{' '}
                     Restore these records and sign out of the demo shop. The current state will become the
                     next checkpoint.
                   </label>
-                  <button disabled={!prepared} onClick={() => run(() => action(true))}>
+                  <button disabled={busy||!prepared} onClick={() => void action(true)}>
                     Restore checkpoint
                   </button>
                 </>
               )}
-              {notice}
+              <p role="status">{result}</p>
             </section>
           ),
         }}
