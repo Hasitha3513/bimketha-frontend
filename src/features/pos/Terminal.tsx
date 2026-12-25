@@ -290,6 +290,19 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
                   ))}
               </select>
             </label>
+            <label>
+              Exchange receipt
+              <select value={original} onChange={e => { replace(e.target.value); explain('') }}>
+                <option value="">New sale</option>
+                {journal().filter(m => m.outlet === outlet && (m.sale || 0) > 0 &&
+                  (m.customer || '') === customer && !reversed.has(m.id)).map(m =>
+                  <option key={m.id} value={m.id}>{m.id} · {money(m.sale!)}</option>)}
+              </select>
+            </label>
+            {original && <>
+              <p>Refund the original tender and charge the full replacement bill together.</p>
+              <label>Exchange reason<input value={reason} onChange={e => explain(e.target.value)} /></label>
+            </>}
             {customer && (
               <label>
                 Redeem · {balance(customer).available} available
@@ -331,19 +344,6 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               <strong>Total</strong>
               <strong>{money(total)}</strong>
             </div>
-            <label>
-              Exchange receipt
-              <select value={original} onChange={e => { replace(e.target.value); explain('') }}>
-                <option value="">New sale</option>
-                {journal().filter(m => m.outlet === outlet && (m.sale || 0) > 0 &&
-                  (m.customer || '') === customer && !reversed.has(m.id)).map(m =>
-                  <option key={m.id} value={m.id}>{m.id} · {money(m.sale!)}</option>)}
-              </select>
-            </label>
-            {original && <>
-              <p>Refund the original tender and charge the full replacement bill together.</p>
-              <label>Exchange reason<input value={reason} onChange={e => explain(e.target.value)} /></label>
-            </>}
             <output aria-live="polite">Change · {money(Math.max(0, received + electronic - total))}</output>
             <div className="actions">
               <button

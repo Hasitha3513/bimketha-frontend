@@ -239,3 +239,8 @@ dialog.productZoom{width:min(94vw,1000px);max-width:94vw;margin:auto;padding:0;b
   #productView .quantity button,#bagView .quantity button{min-width:44px;min-height:44px}
   #panel:has(#productView){scroll-padding-top:80px}
 }
+
+#searchView .ccRow{margin-block:8px}
+#searchView .ccRow select{width:auto;max-width:100%;min-height:44px}
+#searchView .ccRow input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+#searchView .ccRow label,#checkoutView .primary{min-height:44px}

@@ -95,3 +95,7 @@
   .admin main:has(.receiptCopy) > *:not(:has(.receiptCopy)),
   .admin details:has(.receiptCopy) > :not(.receiptCopy) { display:none }
 }
+
+.admin button.primary,.admin main a.primary:not(.launch a){min-height:44px}
+.admin :is(button,input,select,a):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.admin details summary{cursor:pointer;overflow-wrap:anywhere}
