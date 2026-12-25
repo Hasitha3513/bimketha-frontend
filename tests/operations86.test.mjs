@@ -344,3 +344,43 @@ test('corporate gift recipient validation and linked invoice',()=>{
   assert.equal(statement('Demo').docs[0].id,quotes()[0].invoice)
   assert.equal(statement('Demo').pending,1210)
 })
+import {campaign,calendar,coupon,uses,couponReport} from '../src/features/promotions/coupons.ts'
+import {rollout,template,render,deliver} from '../src/features/engagement/templates.ts'
+import {optIn,messages} from '../src/features/engagement/service.ts'
+const offer={code:'TEA',sku:0,category:false,amount:100,minimum:1000,limit:1,start:today(),end:today(),active:true}
+test('INT-46/47 campaign conflict, best price, one redemption, refund history',()=>{
+  const ref=login('buyer')
+  optIn(true)
+  campaign(offer)
+  assert.throws(()=>campaign({...offer,category:true,code:'TWO'}))
+  assert.equal(coupon('tea',{0:2},1200,150),undefined)
+  assert.equal(coupon('tea',{0:1},600,0),undefined)
+  const promo=coupon('tea',{0:2},1200,20)
+  storefrontRequest('data',{kind:'orders',revision:0,value:[{id:'A',items:{0:2},amount:1100,promo,stage:1,payment:{method:'Online'}}]},ref)
+  assert.equal(uses('TEA').length,1)
+  assert.equal(couponReport('TEA'),1100)
+  assert.equal(coupon('TEA',{0:2},1200,0),undefined)
+  advance(ref,'A',1);advance(ref,'A',2);customerAction('A','Return','return')
+  resolveClaim(ref,'A','Approved');resolveClaim(ref,'A','Refunded')
+  assert.equal(couponReport('TEA'),0)
+  campaign({...offer,active:false},calendar()[0].id)
+  campaign({...offer,category:true,code:'TWO'})
+})
+test('INT-48 access rollback is account specific',()=>{
+  const ref=login('buyer')
+  campaign(offer);rollout(ref,false,today())
+  assert.equal(coupon('tea',{0:2},1200,0),undefined)
+  login('other');assert.equal(coupon('tea',{0:2},1200,0).discount,100)
+  login('buyer');rollout(ref,true,today())
+  assert.equal(coupon('tea',{0:2},1200,0).discount,100)
+})
+test('INT-49 localized templates require consent, valid placeholders and unique delivery',()=>{
+  const ref=login('buyer')
+  assert.throws(()=>template('Bad',['{name}','{name}','{other}']))
+  const id=template('Hello',['Hello {name}','ආයුබෝවන් {name}','வணக்கம் {name}'])
+  assert.equal(render(id,1,ref),'ආයුබෝවන් buyer')
+  assert.throws(()=>deliver(id,2,ref))
+  optIn(true);deliver(id,2,ref)
+  assert.equal(messages()[0].body,'வணக்கம் buyer')
+  assert.throws(()=>deliver(id,2,ref))
+})

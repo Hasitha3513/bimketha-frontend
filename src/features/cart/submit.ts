@@ -1,3 +1,4 @@
+import {checkCoupon} from '../promotions/coupons.ts'
 import {confirmHandoff} from '../partners/agent.ts'
 import {pickupSites} from '../delivery/routes.ts'
 import { allocate } from '../inventory/lots.ts'
@@ -83,6 +84,7 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
           after[after.indexOf(order)] = old
         } else {
           const extra = order as Order & { redeem?: number; referral?: string; credit?: number; cardId?: string; cardAmount?: number }
+          checkCoupon(order)
           order.allocations = allocate(window.BimContent, order.items)
           capture(user, order, extra.redeem, extra.referral, extra.credit, extra.cardId, extra.cardAmount)
           delete extra.cardId

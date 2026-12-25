@@ -1,3 +1,4 @@
+import {Campaigns} from '../engagement/Campaigns'
 import {Branches} from '../partners/Branches'
 import {Adjustments} from '../finance/Adjustments.tsx'
 import {Devices} from '../pos/Devices.tsx'
@@ -43,7 +44,7 @@ export function Operations(){
     {hq&&<label>Review as <select value={operator()} onChange={e=>save('operator',e.target.value)}>{['Manager','Accounts','Reviewer'].map(s=><option key={s}>{s}</option>)}</select></label>}
     <Tabs items={{
       ...(finance?{Approvals:<Approvals/>,Reconciliation:<Adjustments/>}:{}),
-      ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>}:{}),
+      ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>,Campaigns:<Campaigns/>}:{}),
       ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>,Branches:<Branches/>}:{}),
     }}/>
   </>

@@ -1,3 +1,6 @@
+import {enabled} from '../engagement/templates'
+import {activeUser} from '../account/profiles'
+import {calendar,coupon} from '../promotions/coupons'
 import {handoffs} from '../partners/agent'
 import {pickupSites} from '../delivery/routes'
 import { useState } from 'react'
@@ -18,10 +21,14 @@ type Submission = {
   cardAmount: number
   credit: number
   redeem: number
+  coupon?:string
+  saving?:number
   assist?:string
   referral: string
 }
 export interface CheckoutProps {
+  basket?:Record<string,number>
+  subtotal?:number
   lang: number
   referral?: string
   addresses: string[]
@@ -46,12 +53,16 @@ export function Checkout(p: CheckoutProps) {
   const [credit, setCredit] = useState(0),
     [decline, simulate] = useState(false)
   const [cardId, chooseCard] = useState('')
+  const [code,apply]=useState('')
+  const original=p.subtotal??p.total
+  const promo=p.basket&&code?coupon(code,p.basket,original,original-p.total):undefined
+  const net=promo?original-promo.discount:p.total
   const account = balance()
   const cards = account.cards.filter(c => c.amount > 0)
   const available = account.credit
-  const cardAmount = Math.min(cards.find(c => c.id === cardId)?.amount || 0, p.total - points - credit)
+  const cardAmount = Math.min(cards.find(c => c.id === cardId)?.amount || 0, net - points - credit)
   const fee = pickup ? 0 : p.fee,
-    max = Math.max(0, Math.min(p.total, account.available))
+    max = Math.max(0, Math.min(net, account.available))
   const fail = t(
     'Review your order and retry.',
     'ඇණවුම පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
@@ -104,6 +115,7 @@ export function Checkout(p: CheckoutProps) {
               pickupSite:pickup?text('pickupSite'):'',
               save: d.has('keep'),
               redeem: points,
+              coupon:promo?.label,saving:promo?.discount,
               assist:text('assist')||undefined,
               referral: text('referral'),
             }))
@@ -197,6 +209,10 @@ export function Checkout(p: CheckoutProps) {
           </label>
         </>
       )}
+      {p.basket&&enabled(activeUser()?.ref||'')&&calendar().some(c=>c.active)&&<label>{t('Coupon · best offer only','කූපනය · හොඳම වට්ටම පමණි','கூப்பன் · சிறந்த சலுகை மட்டும்')}
+        <input value={code} onChange={e=>{apply(e.target.value);setPoints(0);setCredit(0)}}/>
+        {code&&<span role="status">{promo?p.currency(promo.discount):t('Not eligible or a better offer applies','අදාළ නැත හෝ වඩා හොඳ වට්ටමක් ඇත','தகுதியில்லை அல்லது சிறந்த சலுகை உள்ளது')}</span>}
+      </label>}
       {!!handoffs().length&&<label>{t('Confirm assisted order and enter agent ID below','සහාය තහවුරු කර නියෝජිත අංකය ඇතුළත් කරන්න','உதவியை உறுதிசெய்து முகவர் எண்ணை இடவும்')}
           <select name="assist"><option value="">—</option>{handoffs().map(r=><option key={r.id} value={r.id}>{r.agent} · SKU {r.sku+1} × {r.qty}</option>)}</select></label>}
         <label>
@@ -226,9 +242,9 @@ export function Checkout(p: CheckoutProps) {
           <input
             type="number"
             min={0}
-            max={Math.max(0, Math.min(available, p.total - points))}
+            max={Math.max(0, Math.min(available, net - points))}
             value={credit}
-            onChange={(e) => setCredit(Math.max(0, Math.min(available, p.total - points, +e.target.value)))}
+            onChange={(e) => setCredit(Math.max(0, Math.min(available, net - points, +e.target.value)))}
           />
         </label>
       )}
@@ -243,7 +259,7 @@ export function Checkout(p: CheckoutProps) {
             onChange={(e) => {
               const next = Math.min(max, Math.max(0, +e.target.value))
               setPoints(next)
-              setCredit(Math.min(credit, p.total - next))
+              setCredit(Math.min(credit, net - next))
             }}
           />
         </label>
@@ -262,7 +278,7 @@ export function Checkout(p: CheckoutProps) {
       </label>}
       <div className="row total" aria-live="polite">
         <strong>{t('Total', 'මුළු මුදල', 'மொத்தம்')}</strong>
-        <strong>{p.currency(p.total + fee - points - credit - cardAmount)}</strong>
+        <strong>{p.currency(net + fee - points - credit - cardAmount)}</strong>
       </div>
       {error && <p role="alert">{error}</p>}
       <button className="primary wide" disabled={busy}>

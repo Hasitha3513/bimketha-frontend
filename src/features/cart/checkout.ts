@@ -1,3 +1,4 @@
+import {coupon} from '../promotions/coupons'
 import { isPreview, discountFor, itemSubtotal, dealLine, saveDeal, usedDeal } from '../storefront/sections'
 import {
   bag,
@@ -116,6 +117,7 @@ function checkout() {
   const container = $('checkoutView')
   window.BimViews.checkout({
     lang,
+    basket:{...bag},subtotal:sum(),
     addresses,
     referral: params.get('ref') || '',
     slots: [c.slot1, c.slot2, c.slot3].filter(Boolean),
@@ -139,13 +141,15 @@ function checkout() {
         checkout()
         return false
       }
+      const chosen=v.coupon?coupon(v.coupon,bag,sum(),sum()-total):undefined
+      if(v.coupon&&(!chosen||chosen.discount!==v.saving))return false
       const { payment, redeem, referral, credit, address, date, slot } = v
       const o = {
         id: 'BK-' + crypto.randomUUID().slice(0, 8).toUpperCase(),
         items: bag,
         names: orderCaptions(bag),
-        promo: saveDeal(discountFor(sum())),
-        amount: total + v.fee,
+        promo: chosen||saveDeal(discountFor(sum())),
+        amount: (chosen?sum()-chosen.discount:total) + v.fee,
         delivery: { address, date, slot, fee: v.fee },
         shipping: v.pickup ? 1 : 0,
         assist:v.assist,
@@ -167,7 +171,7 @@ function checkout() {
       )
         set('addresses', [...addresses, address])
       Club.metric('checkout')
-      usedDeal(o.promo)
+      if(!chosen)usedDeal(o.promo)
       storefrontAppState.bag = {}
       $('count').textContent = String(count())
       Customer.open('orders')
