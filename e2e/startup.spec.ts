@@ -90,3 +90,19 @@ test('slow media storage keeps the saved language and first available actions',a
   await page.locator('#productView .primary').click()
   await expect(page.locator('#bagView .quantity span')).toHaveText('1')
 })
+
+test('shop bootstrap reads a published release once before creating the site model',async({page})=>{
+  await page.addInitScript(()=>{
+    const original=Storage.prototype.getItem
+    let reads=0
+    Storage.prototype.getItem=function(key){
+      if(key==='bimketha.web.1.releases' && !document.getElementById('published')){
+        document.documentElement.dataset.releaseReads=String(++reads)
+      }
+      return original.call(this,key)
+    }
+  })
+  await page.goto('/category/tea/')
+  await expect(page.locator('#filters .active')).toHaveText('Tea')
+  await expect(page.locator('html')).toHaveAttribute('data-release-reads','1')
+})

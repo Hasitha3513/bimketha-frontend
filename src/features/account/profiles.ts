@@ -50,15 +50,14 @@ export const activeUser = () => {
   return customers().find((c) => c.ref === value.scope)
 }
 export const visits = (ref: string) => read<{ at: number; method: string }[]>('logins.' + ref, [])
-export function access() {
-  const data = session(),
-    user = activeUser()
+export function access(revision = latest().revision, user: Account | null = activeUser() || null) {
+  const data = session()
   return {
     known: true,
     until: 0,
     ...(data && user ? data : {}),
     displayName: user?.name ?? '',
-    storeRevision: latest().revision,
+    storeRevision: revision,
     storeTime: Date.now(),
   }
 }
