@@ -3,7 +3,9 @@ import type { Product } from '../catalog/types'
 export const topics = ['tea', 'pepper', 'cinnamon', 'honey', 'fruit', 'coconut', 'nuts', 'coffee', 'spices', 'gifts', 'general'] as const
 export type Topic = typeof topics[number]
 export type Copy = [string, string, string]
+export type GuidePhoto = { name: Copy; desc: Copy; img: string }
 export type GuideSettings = {
+  photos: GuidePhoto[]
   on: boolean
   topic: Topic
   intro: Copy
@@ -22,6 +24,11 @@ function copyOf(input?: string[]): Copy {
 export function guideSettings(i: number, input?: Partial<GuideSettings>): GuideSettings {
   return {
     on: input?.on !== false,
+    photos: Array.isArray(input?.photos) ? input.photos.map(item => ({
+      name: copyOf(item?.name),
+      desc: copyOf(item?.desc),
+      img: typeof item?.img === 'string' ? item.img : '',
+    })) : [],
     topic: input?.topic && topics.includes(input.topic) ? input.topic : topics[i] ?? 'general',
     intro: copyOf(input?.intro),
     checks: copyOf(input?.checks),

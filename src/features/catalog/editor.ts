@@ -29,7 +29,18 @@ function guideFields() {
     hint('Choose the category under Categories. Use these language controls for its advice. Empty notes keep the standard guide.') +
     Lang() +
     trn('Additional selection advice', prefix + 'intro', 380) +
-    trn('Additional label checks', prefix + 'checks', 380)
+    trn('Additional label checks', prefix + 'checks', 380) +
+    title('Photo comparison') +
+    hint('Add your own examples for this category. Use a different photo and a short label for each. The comparison appears when two examples are available. General guides can also use visible product photos.') +
+    draft.guides[catIndex].photos.map((_, i) => {
+      const key = prefix + 'photos.' + i + '.'
+      return title('Example ' + (i + 1)) +
+        imagePick('Reference photo', key + 'img') +
+        trn('Name or grade', key + 'name', 55) +
+        trn('What to look for', key + 'desc', 240) +
+        btn('Remove example', 'removeGuidePhoto:' + i)
+    }).join('') +
+    btn('+ Add comparison photo', 'addGuidePhoto', 'cAdd')
 }
 function categoryFields() {
   const enabled = draft.categoryEnabled[catIndex]

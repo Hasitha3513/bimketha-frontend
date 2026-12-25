@@ -1,4 +1,4 @@
-// Store blobs once. Drafts and the version history carry a reference, never a data URL.
+// WebKit can fail to persist File objects. Save bytes once and keep references in drafts and history.
 const urls = new Map<string, string>()
 const open = () =>
   new Promise<IDBDatabase>((ok, fail) => {
@@ -19,7 +19,12 @@ export async function prepareFiles() {
       const cursor = req.result
       if (!cursor) return
       const id = String(cursor.key)
-      if (!urls.has(id)) urls.set(id, URL.createObjectURL(cursor.value))
+      if (!urls.has(id)) {
+        // Earlier versions stored File objects directly.
+        const data = cursor.value
+        const blob = data instanceof Blob ? data : new Blob([data.bytes], { type: data.type })
+        urls.set(id, URL.createObjectURL(blob))
+      }
       cursor.continue()
     }
     tx.oncomplete = () => {
@@ -39,11 +44,12 @@ export async function upload(file: File, gift = false) {
   )
     throw Error('Unsupported file')
   if (file.size > (gift ? 8 : 3) * 1024 * 1024) throw Error('File too large')
+  const bytes = await file.arrayBuffer()
   const id = crypto.randomUUID(),
     db = await open()
   return new Promise<{ url: string; id: string; type: string }>((ok, fail) => {
     const tx = db.transaction('media', 'readwrite')
-    tx.objectStore('media').put(file, id)
+    tx.objectStore('media').put({ bytes, type: file.type }, id)
     tx.oncomplete = () => {
       db.close()
       urls.set(id, URL.createObjectURL(file))

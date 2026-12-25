@@ -1,13 +1,17 @@
 import { useState } from 'react'
-import { Check, Leaf, BookOpen, ListChecks, ExternalLink, ShoppingBag } from 'lucide-react'
+import { Check, Leaf, BookOpen, ListChecks, ExternalLink, ShoppingBag, Columns2 } from 'lucide-react'
 import type { Product } from '../catalog/types'
 import { shopImage } from '../../shared/brand'
 import { relevantProducts, teaStyle, words, type GuideSettings, type TeaStyle } from './model'
 import { lessons } from './lessons'
 import { grades, gradeIntro, spelling } from './tea'
+import { examplesFor, type Example } from './photos'
+import { CompareLink, PhotoCompare } from './PhotoCompare'
 
 type GuideProps = {
   initial: number
+  compare?: boolean
+  photo: (src: string) => string
   initialProduct?: number
   guides: GuideSettings[]
   categories: string[][]
@@ -44,15 +48,15 @@ function TeaReferences({ lang, checks }: { lang: number; checks: boolean }) {
   )
 }
 
-function GradeList({ lang }: { lang: number }) {
+function GradeList({ lang, examples }: { lang: number; examples: Example[] }) {
   const say = words(lang)
   return (
     <div className="bgGrades">
       <p>{say(gradeIntro)}</p>
       <dl>
-        {grades.map(({ code, name, text }) => (
+        {grades.map(({ code, name, text }, i) => (
           <div key={code}>
-            <dt>{code}</dt>
+            <dt><img loading="lazy" alt="" src={examples[i].src} className={examples[i].tray ? 'bgTray' : undefined} />{code}</dt>
             <dd><strong lang="en">{name}</strong><p>{say(text)}</p></dd>
           </div>
         ))}
@@ -65,7 +69,7 @@ function GradeList({ lang }: { lang: number }) {
 
 export function GuideReader(p: GuideProps) {
   const [category, setCategory] = useState(p.initial)
-  const [page, setPage] = useState<Page>('choose')
+  const [page, setPage] = useState<Page>(p.compare ? 'grades' : 'choose')
   const [choice, setChoice] = useState(() => {
     if (p.initialProduct === undefined || p.guides[p.initial].topic !== 'tea') return 0
     const style = teaStyle(p.products[p.initialProduct])
@@ -79,9 +83,17 @@ export function GuideReader(p: GuideProps) {
   const selected = lesson.choices[choice]
   const matches = relevantProducts(p.products, category, selected)
   const items = relevantProducts(p.products, category)
+  const examples = examplesFor(guide, p.products, category, p.lang, p.photo)
+  const canCompare = examples.length > 1
+  const current = p.initialProduct !== undefined && category === p.initial ? p.products[p.initialProduct] : undefined
+  const style = current && isTea ? teaStyle(current) : undefined
+  const preferred = style && style !== 'black' && selected.styles?.includes(style) ? style : selected.styles?.[0]
+  const first = preferred === 'green' ? grades.length : grades.findIndex(g => g.code === preferred)
+  const comparison = { examples, lang: p.lang, tea: isTea, first }
   const sections: [Page, string, typeof Leaf][] = [
     ['choose', say(['How to choose', 'තෝරන හැටි', 'தேர்வு செய்வது எப்படி?']), Leaf],
-    ['grades', say(['Tea grades', 'තේ ශ්‍රේණි', 'தேயிலைத் தரங்கள்']), BookOpen],
+    ['grades', isTea ? say(['Tea grades', 'තේ ශ්‍රේණි', 'தேயிலைத் தரங்கள்'])
+      : say(['Compare', 'සසඳන්න', 'ஒப்பிடுக']), isTea ? BookOpen : Columns2],
     ['checks', isTea ? say(['Added colour?', 'වර්ණක දාලාද?', 'சாயம் சேர்த்ததா?']) : say(['What to check', 'පරීක්ෂා කළ යුතු දේ', 'சரிபார்க்க வேண்டியவை']), ListChecks],
   ]
   return (
@@ -101,14 +113,14 @@ export function GuideReader(p: GuideProps) {
         </div>
       </div>
       <div className="bgModes" role="group" aria-label={say(['Guide topics', 'මාතෘකා', 'தலைப்புகள்'])}>
-        {sections.map(([key, label, Icon]) => (isTea || key !== 'grades') && (
+        {sections.map(([key, label, Icon]) => (canCompare || key !== 'grades') && (
           <button key={key} type="button" aria-pressed={page === key} onClick={() => setPage(key)}>
             <Icon aria-hidden="true" />{label}
           </button>
         ))}
       </div>
       <div className="bgBody" key={category + page}>
-        {page === 'choose' && <>
+        {(page === 'choose' || (page === 'grades' && !canCompare)) && <>
           {say(guide.intro) && <p className="bgNote">{say(guide.intro)}</p>}
           <h3>{isTea
             ? say(['How do you like your tea?', 'ඔබ තේ බොන්න කැමති කොහොමද?', 'தேநீரை எப்படி விரும்புகிறீர்கள்?'])
@@ -121,6 +133,7 @@ export function GuideReader(p: GuideProps) {
             ))}
           </div>
           <p className="bgAdvice" aria-live="polite">{say(selected.tip)}</p>
+          {canCompare && <CompareLink {...comparison} open={() => setPage('grades')} />}
           {matches.length > 0 && (
             <div className="bgProducts">
               <b>{say(['In this collection', 'මේ එකතුවේ නිෂ්පාදන', 'இந்தத் தொகுப்பில்'])}</b>
@@ -136,7 +149,10 @@ export function GuideReader(p: GuideProps) {
           )}
           {isTea && !matches.length && <p>{say(['No tea in this collection has a matching label yet.', 'මේ තේ වර්ගයට ගැළපෙන නමක් දැනට ලැයිස්තුවේ නැහැ.', 'இந்த வகைக்குரிய தேயிலை தற்போது பட்டியலில் இல்லை.'])}</p>}
         </>}
-        {page === 'grades' && <GradeList lang={p.lang} />}
+        {page === 'grades' && canCompare && <>
+          <PhotoCompare {...comparison} />
+          {isTea && <GradeList lang={p.lang} examples={examples} />}
+        </>}
         {page === 'checks' && <>
           <h3>{isTea
             ? say(['Can colour tell you if tea is genuine?', 'පාටෙන් විතරක් තේ හඳුනාගන්න පුළුවන්ද?', 'நிறத்தை வைத்து மட்டும் தேயிலையின் தூய்மையை அறிய முடியுமா?'])

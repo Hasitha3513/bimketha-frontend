@@ -506,6 +506,12 @@ function validate() {
     if (!p.name[0].trim() || !p.size.trim() || !Number.isInteger(p.price) || p.price < 1)
       return 'Check the name, price and size of product ' + (i + 1) + '.'
   }
+  for (const [i, guide] of draft.guides.entries()) {
+    if (guide.photos.some(sample => !sample.name[0].trim() || !sample.img || sample.img === logo))
+      return 'Choose a photo and enter an English name for each comparison in ' + draft.categories[i][0] + '.'
+    if (new Set(guide.photos.map(sample => sample.img)).size < guide.photos.length)
+      return 'Use distinct comparison photos in ' + draft.categories[i][0] + '.'
+  }
   const issue = Sales.validate(draft)
   if (issue) return issue
   if (draft.campaigns.length >= 500) return 'This release can contain up to 499 offers.'
@@ -787,6 +793,10 @@ function action(value: string) {
     })
     draft.order.unshift(pick)
   }
+  if (key === 'addGuidePhoto') {
+    draft.guides[catIndex].photos.push({ name: ['', '', ''], desc: ['', '', ''], img: logo })
+  }
+  if (key === 'removeGuidePhoto') draft.guides[catIndex].photos.splice(i, 1)
   if (key === 'addCategory') {
     catIndex = draft.categories.length
     lang = 0

@@ -61,7 +61,7 @@ export const lessons: Record<Topic, Lesson> = {
     ],
   },
   coconut: {
-    title: ['Choose a coconut oil', 'පොල් තෙල් තෝරමු', 'தேங்காய் எண்ணெய் தேர்வு'],
+    title: ['Choose coconut products', 'පොල් නිෂ්පාදන තෝරමු', 'தேங்காய்ப் பொருட்களைத் தேர்ந்தெடுங்கள்'],
     photo: 'media/10.jpeg',
     choices: [
       pick(['Coconut aroma', 'පොල් සුවඳට', 'தேங்காய் மணம்'],
