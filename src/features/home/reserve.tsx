@@ -35,7 +35,9 @@ import { Flash } from '../promotions/flash'
 import { detail } from '../catalog/details'
 import { shop, renderShop } from '../catalog/actions'
 // Ceylon Reserve · all product IDs, languages, prices, saved items and checkout come from the existing shop.
-const reserveIds = site.tour.map(SiteModel.idx)
+const reserveIds = site.tour.filter(i => site.products[i] && !site.products[i].hidden).map(SiteModel.idx)
+const lastChapter = Math.max(0, reserveIds.length - 1)
+const tourSpan = lastChapter + 0.28
 const tourCustom = (i: number, k: number) =>
   i !== [0, 6, 7, 10][k] || P[+i].img !== artSrc('media/' + (i + 2) + '.jpeg') || P[+i].custom
 const reserveLabel = () => custom(site.tourTitle, t('Tasting tour', 'රස චාරිකාව', 'சுவைப் பயணம்'))
@@ -60,7 +62,7 @@ function reserveHeader() {
     b(all(), 'shop()') +
       giftEntry() +
       b(trioName(), 'builder()') +
-      C.map((c, i) => b(tr(c), 'shop(' + i + ')')).join(''),
+      C.map((c, i) => SiteModel.categoryOn(i) ? b(tr(c), 'shop(' + i + ')') : '').join(''),
   )
   window.BimViews.section(
     $('header'),
@@ -159,7 +161,7 @@ function tasteCard(i: number, k: number) {
     desc = tourCustom(i, k) ? tr(p.desc) : tastingNotes()[k]
   return `<article class="tchapter taste${k}" ${k ? 'inert' : ''}>
   <div class="tasteCopy">
-   <div class="tnum">${reserveLabel()} <span></span> 0${k + 1} / 04</div>
+   <div class="tnum">${reserveLabel()} <span></span> 0${k + 1} / 0${reserveIds.length}</div>
    <h2>${tourCustom(i, k) ? tr(p.name) : tasteTitles()[k]}</h2>
    <p>${desc}</p>
    <div class="tprice"><span data-unit="${i}">${money(Flash.unit(i))}</span> <small>· &nbsp;${esc(p.size)}</small></div>
@@ -196,7 +198,8 @@ function reserveStore() {
             key="tour"
             id="tasting"
             aria-label={site.tourTitle?.[lang] || reserveLabel()}
-            hidden={!entry.on}
+            hidden={!entry.on || !reserveIds.length}
+            style={{ '--tour-length': 1 + lastChapter * 2.35 / 3 } as React.CSSProperties}
           >
             <div className="tstage" id="tasteStage">
               <div className="tglow" />
@@ -319,10 +322,10 @@ function toTaste(k: number) {
   shut()
   const r = rElements,
     top = scrollY + r.tour.getBoundingClientRect().top
-  rSelected = k
+  rSelected = Math.max(0, Math.min(k, lastChapter))
   const span = r.tour.offsetHeight - r.stage.offsetHeight
   window.scrollTo({
-    top: top + (paused ? 0 : (span * (k + 0.14)) / 3.28),
+    top: top + (paused ? 0 : (span * (rSelected + 0.14)) / tourSpan),
     behavior: paused ? 'instant' : 'smooth',
   })
   requestReserve()
@@ -342,12 +345,12 @@ function paintReserve(time: number) {
   const distance = rc(-pos.top / Math.max(1, pos.height - h))
   // Settle the artwork on the nearest item when the hand stops between chapters.
   // Never change the document scroll position during a wheel or touch gesture.
-  const raw = paused || innerHeight <= 580 ? rSelected : Math.min(3, Math.max(0, distance * 3.28 - 0.14))
+  const raw = paused || innerHeight <= 580 ? rSelected : Math.min(lastChapter, Math.max(0, distance * tourSpan - 0.14))
   if (r.raw !== raw) {
     r.raw = raw
     clearTimeout(r.settle)
     r.atRest = false
-    if (!paused && raw > 0 && raw < 3)
+    if (!paused && raw > 0 && raw < lastChapter)
       r.settle = setTimeout(() => {
         r.atRest = true
         requestReserve()
@@ -356,7 +359,7 @@ function paintReserve(time: number) {
   const goal = r.atRest ? Math.round(raw) : raw
   const dt = Math.min(60, time - (r.time ?? time - 16))
   r.time = time
-  if (r.display == null || paused || raw === 0 || raw === 3 || Math.abs(goal - r.display) < 0.001)
+  if (r.display == null || paused || raw === 0 || raw === lastChapter || Math.abs(goal - r.display) < 0.001)
     r.display = goal
   else {
     r.display += (goal - r.display) * (1 - Math.exp(-dt / (r.atRest ? 70 : 35)))
@@ -379,14 +382,14 @@ function paintReserve(time: number) {
     const exit = paused ? 0 : rc(1 - pos.bottom / h)
     const angle = paused ? 0 : distance * 205 + (enter - 1) * 100
     const left = Math.floor(track),
-      right = Math.min(3, left + 1),
+      right = Math.min(lastChapter, left + 1),
       blend = rEase((track - left - 0.12) / 0.76)
     const bg = palette[left].map((v, j) => Math.round(v + (palette[right][j] - v) * blend))
     r.stage.style.backgroundColor = 'rgb(' + bg.join(',') + ')'
     r.stage.style.setProperty('--orbit', String(angle + 'deg'))
     r.stage.style.setProperty('--arrive', String(enter))
     r.stage.style.setProperty('--leave', String(exit))
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < reserveIds.length; k++) {
       const offset = k - track,
         abs = Math.abs(offset),
         on = k === idx
@@ -452,7 +455,7 @@ function setupReserve() {
     const x = e.changedTouches[0].clientX - origin.clientX,
       y = e.changedTouches[0].clientY - origin.clientY
     if (Math.abs(x) > 54 && Math.abs(x) > Math.abs(y) * 1.7)
-      toTaste(Math.min(3, Math.max(0, (rElements.index || 0) - Math.sign(x))))
+      toTaste((rElements.index || 0) - Math.sign(x))
     origin = null
   }
   if (!rMounted) {

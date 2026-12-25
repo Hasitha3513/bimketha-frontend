@@ -32,6 +32,7 @@ function renderShop() {
   const order = [...chosen, ...newest.filter((i) => !chosen.includes(i))].filter((i) => P[+i])
   window.BimViews.catalog({
     guide: guideEntry(category),
+    categoryOn: SiteModel.categoryOn,
     products: P,
     categories: C,
     lang,
@@ -55,7 +56,7 @@ function renderShop() {
 }
 function shop(c = -1) {
   shut()
-  storefrontAppState.category = c
+  storefrontAppState.category = C[c] && SiteModel.categoryOn(c) ? c : -1
   renderShop()
   $('catalog').scrollIntoView()
 }

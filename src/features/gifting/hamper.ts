@@ -126,7 +126,7 @@ const gFmtDate = (v: string) =>
   })
 const gSelection = (items: Basket) =>
   Object.fromEntries(
-    Object.entries(items || {}).filter(([i, n]) => P[+i]?.price && Number.isSafeInteger(n) && n > 0),
+    Object.entries(items || {}).filter(([i, n]) => P[+i]?.price && !P[+i].hidden && Number.isSafeInteger(n) && n > 0),
   )
 function giftInitial(): GiftDraft {
   const old = BK.get<Partial<GiftDraft>>('giftDraft', {})
@@ -154,7 +154,7 @@ function openGift(start?: number | 'bag') {
   if (start === 'bag' && count()) {
     gOrder.items = { ...bag }
     gOrder.source = { ...bag }
-  } else if (typeof start === 'number' && Number.isInteger(start) && P[start]) {
+  } else if (typeof start === 'number' && Number.isInteger(start) && P[start] && !P[start].hidden) {
     gOrder.items[start] = (gOrder.items[start] || 0) + units
   }
   gSave()
@@ -179,7 +179,7 @@ function gPrices() {
   }
 }
 function gChange(i: number, n: number) {
-  if (!P[+i]) return
+  if (!P[+i] || P[+i].hidden) return
   const q = (gOrder.items[i] || 0) + n
   if (q <= 0) delete gOrder.items[i]
   else gOrder.items[i] = q

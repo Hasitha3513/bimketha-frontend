@@ -25,6 +25,7 @@ import { Member } from '../account/membership'
 import { site, BK } from '../storefront/core'
 import { Customer } from '../account/customer'
 function add(i: number, n = 1) {
+  if (n > 0 && (!BK.items[i] || BK.items[i].hidden)) return
   if (!isPreview && n > 0 && (bag[i] || 0) + n > (window.BimLocal.stock()[i] || 0)) {
     toast(t('Not enough stock', 'තොග ප්‍රමාණවත් නැහැ', 'போதிய இருப்பு இல்லை'))
     return

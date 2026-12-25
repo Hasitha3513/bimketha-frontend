@@ -116,6 +116,7 @@ export const SiteModel = (() => {
     tour: [0, 6, 7, 10],
     products: structuredClone(BK.items.slice(0, 12)),
     categories: structuredClone(BK.categories.slice(0, 10)),
+    categoryEnabled: BK.categories.slice(0, 10).map(() => true),
     guides: BK.categories.slice(0, 10).map((_, i) => guideSettings(i)),
     order: [0, 6, 7, 1, 2, 8, 9, 10, 11, 3, 4, 5],
     flashSales: [] as SaleEvent[],
@@ -138,6 +139,7 @@ export const SiteModel = (() => {
     return {
       ...base(),
       ...content,
+      categoryEnabled: (raw.categories || BK.categories.slice(0, 10)).map((_, i) => raw.categoryEnabled?.[i] !== false),
       guides: (raw.categories || BK.categories.slice(0, 10)).map((_, i) => guideSettings(i, raw.guides?.[i])),
       brand: displayName(content.brand),
       logo: currentLogo(content.logo),
@@ -157,13 +159,23 @@ export const SiteModel = (() => {
     localCats = BK.categories.length - 10
   const idx = (i: number) => (i >= 12 ? i + localProducts : i)
   const cat = (i: number) => (i >= 10 ? i + localCats : i)
+  // Keep IDs stable for orders and inventory. Availability only changes the customer view.
+  const pausedCategories = new Set(cfg.categoryEnabled.flatMap((on, i) => on ? [] : [cat(i)]))
+  const categoryOn = (i: number) => !pausedCategories.has(i)
+  const customer = !location.pathname.endsWith('admin.html')
+  if (customer) {
+    cfg.products = cfg.products.map(p => cfg.categoryEnabled[p.cat] === false ? { ...p, hidden: true } : p)
+  }
   if (!studio) {
     cfg.categories.forEach((c, i) => (BK.categories[cat(i)] = c))
     cfg.products.forEach((p, i) => {
       BK.items[idx(i)] = { ...p, cat: cat(p.cat), img: photo(p.img, logo) }
     })
   }
-  return { live, blank, demo, base, photo, defaults, cfg, preview, studio, idx, cat }
+  if (customer && pausedCategories.size) {
+    BK.items.forEach((p, i) => { if (!categoryOn(p.cat)) BK.items[i] = { ...p, hidden: true } })
+  }
+  return { live, blank, demo, base, photo, defaults, cfg, preview, studio, idx, cat, categoryOn }
 })()
 export const site = SiteModel.cfg
 window.BimContent = site

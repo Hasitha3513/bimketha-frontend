@@ -34,7 +34,7 @@ let lang = SiteModel.preview ? Number(params.get('lang') || 0) : +get('lang', si
   toastTimer: number
 function validBag(contents: Basket) {
   return Object.fromEntries(
-    Object.entries(contents).filter(([i, n]) => P[+i] && Number.isInteger(n) && n > 0),
+    Object.entries(contents).filter(([i, n]) => P[+i] && !P[+i].hidden && Number.isInteger(n) && n > 0),
   )
 }
 bag = validBag(bag)
