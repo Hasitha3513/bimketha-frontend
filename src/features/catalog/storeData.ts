@@ -120,15 +120,20 @@ export const BK = (() => {
   async function api(path: string, data?: Fields): Promise<unknown> {
     return window.BimLocal.shop(path, data, member.scope)
   }
-  function write(key: string, v: unknown, importEarlier = false) {
+  function write(key: string, v: unknown, importEarlier = false, consumeBag = false) {
     if (!syncing() || !keys.has(key)) return Promise.resolve(false)
+    const owner = member.scope
     const entry = (remote[key] ??= { revision: 0, value: null })
     const data = structuredClone(v)
     entry.value = data
     pending++
     writing = writing.then(async () => {
       try {
-        const r = await api('data', { kind: key, value: data, revision: entry.revision, importEarlier })
+        if (owner !== member.scope || !syncing()) return false
+        const bagRevision = consumeBag ? remote.bag?.revision ?? 0 : undefined
+        const r = await api('data', { kind: key, value: data, revision: entry.revision, importEarlier, bagRevision })
+        if (owner !== member.scope) return false
+        if (bagRevision !== undefined) remote.bag = { revision: bagRevision + 1, value: {} }
         entry.revision = r.revision
         if (key === 'orders') entry.value = data
         try {
@@ -136,7 +141,7 @@ export const BK = (() => {
         } catch {}
         return true
       } catch (e) {
-        if (syncFailure(e)?.status === 401) return false
+        if (owner !== member.scope || syncFailure(e)?.status === 401) return false
         try {
           remote[key] = (await api('data'))[key]
         } catch {
@@ -187,7 +192,7 @@ export const BK = (() => {
   }
   async function hydrate(fresh: MemberSession) {
     const db = await api('data')
-    const guest = get('bag', {})
+    const guest = member.scope ? {} : get('bag', {})
     remote = db
     applyMember(fresh)
     if (Object.keys(guest).length) {

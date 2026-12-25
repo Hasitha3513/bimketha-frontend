@@ -350,3 +350,37 @@ test('member gift card and store credit have independent balances, journal and r
   assert.equal(balance().cards[0].amount,800)
   assert.equal(trial().sales,0)
 })
+
+test('stale bag or failed storage leaves checkout retryable with no partial reservation', () => {
+  shop('data',{kind:'bag',value:{0:2},revision:0})
+  const place = (bagRevision,n) => storefrontRequest('data',{
+    kind:'orders',revision:0,bagRevision,value:[{id:'BK-ATOMIC',items:{0:n},amount:n*600,stage:1}],
+  })
+  assert.throws(()=>place(0,2),/Bag changed/)
+  assert.throws(()=>place(1,1),/Bag changed/)
+  const write = localStorage.setItem
+  try {
+    localStorage.setItem = () => { throw Error('Quota exceeded') }
+    assert.throws(()=>place(1,2),/Quota/)
+  } finally { localStorage.setItem = write }
+  assert.equal(stock(),40)
+  assert.deepEqual(activeUser().data.bag.value,{0:2})
+  assert.equal(orders(activeUser()).length,0)
+  place(1,2)
+  assert.equal(stock(),38)
+  assert.deepEqual(activeUser().data.bag,{revision:2,value:{}})
+  assert.throws(()=>place(1,2))
+  assert.equal(orders(activeUser()).length,1)
+})
+
+test('approved membership cannot be transferred by rewriting or reordering applications', () => {
+  approve(0)
+  const write = value => shop('data',{kind:'applications',revision:1,value})
+  assert.throws(()=>write([{role:1,city:0}]))
+  assert.throws(()=>write([{role:0,city:0},{role:0,city:1}]))
+  assert.throws(()=>write([]))
+  write([{role:0,city:0},{role:1,city:0}])
+  assert.equal(outlets().length,0)
+  review(owner,1,'Approved')
+  assert.equal(outlets().length,1)
+})

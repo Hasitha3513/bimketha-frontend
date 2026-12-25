@@ -57,6 +57,13 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
       const ids = new Set(before.map((o) => o.id))
       const additions = after.filter((o) => !ids.has(o.id))
       if (additions.length > 1) throw Error('Submit one order at a time.')
+      const revision = body.bagRevision
+      if (revision !== undefined) {
+        const pending = additions[0]
+        if (!pending || pending.gift || revision !== user.data.bag?.revision ||
+            JSON.stringify(user.data.bag.value) !== JSON.stringify(pending.items))
+          throw Error('Bag changed. Refresh before placing this order.')
+      }
       for (const order of after) {
         const old = before.find((o) => o.id === order.id)
         if (old) {
@@ -85,7 +92,11 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
       return perform(
         additions.length ? 'Checkout' : 'Reschedule',
         additions[0]?.id || user.ref,
-        () => shop(path, body, scope),
+        () => {
+          if (revision !== undefined)
+            shop('data', { kind: 'bag', revision, value: {} }, user.ref)
+          return shop(path, body, user.ref)
+        },
         user.ref,
       )
     }

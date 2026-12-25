@@ -106,6 +106,7 @@ function checkout() {
   if (Member.block('checkout', checkout)) return
   const c = site.club,
     addresses = get('addresses', []),
+    selection = JSON.stringify(bag),
     total = sum() - (discountFor(sum())?.discount || 0)
   const fee = c.delivery ? Club.deliveryFee(sum(), c.shipping) : 0
   show(
@@ -128,6 +129,11 @@ function checkout() {
     submit: async (v) => {
       if (isPreview || !count() || !(await Member.verify(true)) || !container.isConnected || !dlg.open)
         return false
+      if (selection !== JSON.stringify(bag)) {
+        cart()
+        toast(t('Bag updated. Please review.', 'මල්ල වෙනස් වී ඇත. පරීක්ෂා කරන්න.', 'பை மாறிவிட்டது. சரிபார்க்கவும்.'))
+        return false
+      }
       if (total !== sum() - (discountFor(sum())?.discount || 0)) {
         pricesUpdated()
         checkout()
@@ -150,7 +156,7 @@ function checkout() {
         referral,
         credit,
       }
-      if (!(await BK.write('orders', [o, ...get('orders', [])]))) return false
+      if (!(await BK.write('orders', [o, ...get('orders', [])], false, true))) return false
       if (
         !v.pickup &&
         v.save &&
@@ -161,7 +167,6 @@ function checkout() {
       Club.metric('checkout')
       usedDeal(o.promo)
       storefrontAppState.bag = {}
-      set('bag', bag)
       $('count').textContent = String(count())
       Customer.open('orders')
       return true

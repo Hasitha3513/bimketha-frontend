@@ -158,6 +158,16 @@ export function shop(path: string, body?: Record<string, unknown>, expected?: st
       throw Error('Unknown record')
     const revision = user.data[key]?.revision ?? 0
     if (body.revision !== revision) throw Error('Newer record exists')
+    if (key === 'applications' && Array.isArray(body.value)) {
+      const prior = user.data.applications?.value
+      const next = body.value
+      if ((Array.isArray(prior) && prior.some((item,i) => JSON.stringify(item) !== JSON.stringify(next[i]))) ||
+          next.some(a => !a || ![0,1,2].includes(a.role) || ![0,1,2].includes(a.city)) ||
+          new Set(next.map(a => a.role)).size !== next.length)
+        throw Error('Existing applications must keep their original role and position.')
+    }
+    if (key === 'applications' && Array.isArray(user.data.applications?.value) && !Array.isArray(body.value))
+      throw Error('Missing applications.')
     changeAccount(user.ref, (c) => {
       c.data[key] = { value: body.value, revision: revision + 1 }
     })
