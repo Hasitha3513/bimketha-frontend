@@ -1,6 +1,7 @@
-import {Devices} from '../pos/Devices'
-import {Routes} from '../delivery/Routes'
-import {Corrections} from './Corrections'
+import {Adjustments} from '../finance/Adjustments.tsx'
+import {Devices} from '../pos/Devices.tsx'
+import {Routes} from '../delivery/Routes.tsx'
+import {Corrections} from './Corrections.tsx'
 import {useState} from 'react'
 import {staff,assignments} from '../admin/assignments'
 import {EditorForm,Tabs,choices,useNotice} from '../admin/controls'
@@ -40,7 +41,7 @@ export function Operations(){
     <p>Local demonstration · {identity()} · use fictional references only</p>
     {hq&&<label>Review as <select value={operator()} onChange={e=>save('operator',e.target.value)}>{['Manager','Accounts','Reviewer'].map(s=><option key={s}>{s}</option>)}</select></label>}
     <Tabs items={{
-      ...(finance?{Approvals:<Approvals/>}:{}),
+      ...(finance?{Approvals:<Approvals/>,Reconciliation:<Adjustments/>}:{}),
       ...(hq?{Fulfilment:<Routes/>,Terminals:<Devices/>}:{}),
       ...(hq||a.role==='Outlet manager'?{'Outlet counts':<Corrections/>}:{}),
     }}/>
