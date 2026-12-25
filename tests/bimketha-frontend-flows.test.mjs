@@ -186,6 +186,7 @@ test('checkout rejects injected return state, cross-account order collisions and
 })
 
 import { adjustStock } from '../src/features/inventory/stock.ts'
+import { lookupBatch, printable } from '../src/features/packaging/labels.ts'
 import { quarantine, lotStock } from '../src/features/inventory/lots.ts'
 import {
   supplier, suppliers, buy, receive, inspect, materials, reserve, purchases, finish, pouches,
@@ -209,11 +210,16 @@ test('receiving through release, adjustment, quarantine, outlet transfer and rec
   assert.equal(lot.code, 'PACK-84')
   assert.equal(lot.source, 'BULK-84')
   assert.equal(lot.expiry, '2098-06-01')
+  assert.equal(lookupBatch(lot.code).blocked, false)
   quarantine(lot, true, 'Check seal')
+  assert.equal(lookupBatch(lot.code).blocked, true)
+  assert.ok(!printable().some(x => x.code === lot.code))
   assert.equal(stock(), 40)
   assert.throws(() => quarantine(lot, true, 'Again'))
   assert.throws(() => adjustStock(0, -41, 'Unavailable'))
   quarantine(lot, false, 'Seal checked')
+  assert.equal(lookupBatch(lot.code).blocked, false)
+  assert.ok(printable().some(x => x.code === lot.code))
   assert.equal(adjustStock(0, -1, 'Damage').allocations[0].code, 'PACK-84')
   assert.equal(stock(), 48)
   approve(1)
