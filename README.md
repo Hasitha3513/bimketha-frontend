@@ -1,6 +1,8 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/v8.3-mobile-performance-stabilization`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. This local V8.4 candidate uses `feature/v8.4-frontend-business-logic-audit` based on `feature/v8.3-mobile-performance-stabilization`. Both pages share local browser storage at the same origin. The sync script still targets published V8.3 and can switch branches. Leave it unused when testing local V8.4.
+
+See [V8.4 acceptance](docs/V8.4-FINAL-ACCEPTANCE.md), [requirements](docs/V8.4-FRONTEND-REQUIREMENTS-MATRIX.csv), [functional gaps](docs/V8.4-FUNCTIONAL-GAP-ANALYSIS.md), [integration scenarios](docs/V8.4-CROSS-MODULE-INTEGRATION.md), [test evidence](docs/V8.4-TEST-EVIDENCE.md) and [performance](docs/V8.4-PERFORMANCE-ACCEPTANCE.md). Use a separate browser profile with fictional data. Identity, codes, payment, gift cards and payouts are local simulations. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
