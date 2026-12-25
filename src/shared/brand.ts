@@ -1,12 +1,13 @@
 // Keep the asset saved in the editor independent of its presentation on the shop.
 export const brandName = 'BIMKETHA'
-export const logo = 'media/bimketha-mark.webp'
+export const logo = 'media/bimketha-seal.webp'
 export const favicon = 'media/bimketha-icon.png'
+const legacyLogo = /^\/?media\/(?:0\.jpeg|bimketha-mark\.webp)$/
 export function displayName(value?: string) {
   return value && value !== 'BIM KETHA' ? value : brandName
 }
 export function currentLogo(value?: string) {
-  return value && !/^\/?media\/0\.jpeg$/.test(value) ? value : logo
+  return value && !legacyLogo.test(value) ? value : logo
 }
 
 // Only the built-in photo layouts are eligible. Uploaded images are always left alone.
@@ -30,6 +31,6 @@ const labelled = new Map(
   packs.map((file) => ['media/' + file, 'media/bimketha-' + file.split('.')[0] + '.svg']),
 )
 export function shopImage(src: string) {
-  if (src === 'media/0.jpeg' || src === '/media/0.jpeg') return logo
+  if (legacyLogo.test(src)) return logo
   return labelled.get(src) || src
 }

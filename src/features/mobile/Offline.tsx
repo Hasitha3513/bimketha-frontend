@@ -30,7 +30,7 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
   return (
     <>
       <h1 style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <img alt="" src={logo} style={{ width: 54, height: 54, borderRadius: '50%' }} />
+        <img alt="" src={logo} style={{ width: 54, height: 54 }} />
         {displayName(catalog?.brand)}
       </h1>
       {back ? (

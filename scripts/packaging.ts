@@ -84,7 +84,7 @@ function render(file: string, logo: string) {
 // the saved catalog. No third-party media requests or client-side canvas work.
 export function packaging(): Plugin {
   const paths = new Map(packs.map((file) => ['/' + shopImage('media/' + file), file]))
-  const logo = () => readFileSync('public/media/bimketha-mark.webp', 'base64')
+  const logo = () => readFileSync('public/media/bimketha-seal.webp', 'base64')
   return {
     name: 'bimketha-packaging',
     configureServer(server) {

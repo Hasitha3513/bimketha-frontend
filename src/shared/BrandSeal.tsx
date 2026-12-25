@@ -13,7 +13,6 @@ export function BrandSeal({ size }: { size: number }) {
         display: 'block',
         width: size,
         height: size,
-        borderRadius: '50%',
         objectFit: 'contain',
         marginInline: 'auto',
       }}

@@ -1,4 +1,3 @@
-import { logo as officialLogo } from '../../shared/brand'
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import { BK, SiteModel, site } from './core'
@@ -66,17 +65,16 @@ const paths: Record<string, string> = {
 const icon = (k: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`,
   b = (s: string, a: string, c = '', label = '') =>
     `<button class="${c}" data-shop-click="${a}" ${label ? 'aria-label="' + label + '"' : ''}>${s}</button>`
-const logo = `<a class="logo" href="/" aria-label="${esc(site.brand)}"><img src="${esc(SiteModel.photo(site.logo, officialLogo))}" alt=""><span>${esc(site.brand)}</span></a>`,
-  N = () => [
-    t('Home', 'මුල් පිටුව', 'முகப்பு'),
-    custom(site.shopLabel, t('Shop', 'වෙළඳසැල', 'கடை')),
-    custom(site.storyLabel, t('Our story', 'අපේ කතාව', 'எங்கள் கதை')),
-    t('Find an outlet', 'අලෙවිසැල්', 'கடைகள்'),
-    t('Partner with us', 'අප හා එක්වන්න', 'கூட்டாளராக'),
-    t('Search', 'සොයන්න', 'தேடல்'),
-    t('My account', 'මගේ ගිණුම', 'என் கணக்கு'),
-    t('Shopping bag', 'බඩු මල්ල', 'பை'),
-  ]
+const N = () => [
+  t('Home', 'මුල් පිටුව', 'முகப்பு'),
+  custom(site.shopLabel, t('Shop', 'වෙළඳසැල', 'கடை')),
+  custom(site.storyLabel, t('Our story', 'අපේ කතාව', 'எங்கள் கதை')),
+  t('Find an outlet', 'අලෙවිසැල්', 'கடைகள்'),
+  t('Partner with us', 'අප හා එක්වන්න', 'கூட்டாளராக'),
+  t('Search', 'සොයන්න', 'தேடல்'),
+  t('My account', 'මගේ ගිණුම', 'என் கணக்கு'),
+  t('Shopping bag', 'බඩු මල්ල', 'பை'),
+]
 const all = () => t('All products', 'සියලු නිෂ්පාදන', 'அனைத்துப் பொருட்களும்'),
   addText = () => t('Add to bag', 'මල්ලට එක් කරන්න', 'பையில் சேர்க்க'),
   wish = () => t('Wishlist', 'ප්‍රියතම දේ', 'விருப்பப் பட்டியல்'),
@@ -347,7 +345,6 @@ export {
   pop,
   all,
   C,
-  logo,
   count,
   wish,
   shut,

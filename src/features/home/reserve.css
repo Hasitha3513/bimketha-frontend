@@ -8,6 +8,43 @@
 .storefront #header .logo{letter-spacing:.066em;font:400 clamp(21px,1.78vw,35px) var(--type);gap:13px;letter-spacing:.068em}
 .storefront #header .logo img{mix-blend-mode:normal;width:clamp(54px,7svh,72px);border:1px solid #faf3cc;transition:width .45s;object-fit:contain}
 .storefront #header.pinned .logo img{width:46px}
+/* Reserve one slot for the seal so the navigation stays put as it shrinks. */
+.storefront #header .logo.storeSeal{
+  width:min(144px,calc(var(--head) * 1.44));
+  min-width:0;
+  height:100%;
+  flex:none;
+  justify-content:center;
+  position:relative;
+  z-index:1;
+  border-radius:12px;
+}
+.storefront #header .logo.storeSeal img{
+  width:100%;
+  border:0;
+  border-radius:0;
+  transform:translateY(15%);
+  filter:drop-shadow(0 3px 5px #00160fd9) drop-shadow(0 0 5px #f6cf7550);
+  transition:width .45s,transform .45s,filter .3s;
+}
+.storefront #header.pinned .logo.storeSeal img{
+  width:69px;
+  transform:none;
+}
+.storefront footer .storeSeal img{
+  width:clamp(92px,9vw,136px);
+  border-radius:0;
+}
+@media(hover:hover) and (pointer:fine){
+  .storefront #header .storeSeal:hover img{
+    filter:drop-shadow(0 3px 5px #00160fd9) drop-shadow(0 0 9px #f6cf75a6);
+  }
+  @media(prefers-reduced-motion:no-preference){
+    .storefront:not(.rquiet,.siteQuiet) #header:not(.pinned) .storeSeal:hover img{
+      transform:translateY(15%) scale(1.045);
+    }
+  }
+}
 .storefront #header nav{gap:clamp(22px,2.9vw,54px);font-size:clamp(15px,1.08vw,19px)}
 .storefront #header .tools{gap:clamp(15px,1.6vw,34px)}
 .storefront .tools .sep{opacity:.48;height:21px}
@@ -196,6 +233,8 @@ html:not([lang=en]) .storefront #header nav{font-size:15px;gap:1.7vw}
  .storefront #header .wrap,.storefront #header.pinned .wrap{width:92%;gap:5px;height:var(--head)}
  .storefront #header .logo{gap:6px;letter-spacing:.03em;font-size:clamp(17px,4.7vw,23px)}
  .storefront #header .logo img,.storefront #header.pinned .logo img{width:44px}
+ .storefront #header .logo.storeSeal{width:min(24vw,calc(var(--head) * 1.37))}
+ .storefront #header.pinned .logo.storeSeal img{width:min(61px,var(--head))}
  .storefront #header .tools{gap:10px}
  .storefront #header .tools button{min-width:24px}
  .storefront .tools .lang{font-size:12px;gap:4px}
@@ -281,6 +320,8 @@ html:not([lang=en]) .storefront #header nav{font-size:15px;gap:1.7vw}
 }
 @media(max-height:620px) and (min-width:741px){
  .storefront{--h:620px}
+ .storefront #header .logo.storeSeal{width:82px}
+ .storefront #header.pinned .logo.storeSeal img{width:58px}
  .storefront #header .wrap,.storefront #header.pinned .wrap{height:60px}
  .rtitle{top:14%}
  .rtitle h1{font-size:70px}

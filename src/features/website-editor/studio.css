@@ -24,7 +24,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #c79530;outline-offset:2p
 .cmsBar,.cHeading,.cTools,.cFoot,.cCommands,.cCheck,.cLang,.sizes,.cmsLogo,.blockRow{display:flex;align-items:center;gap:10px}
 .cmsBar{flex:none;background:#0e352d;color:#f9fff9;height:67px;padding:0 24px;gap:22px}
 .studio .cmsLogo{font-size:17px;font-family:Georgia,serif;letter-spacing:.06em;padding-right:21px;border-right:1px solid #ffffff44;color:#fff5d5}
-.cmsLogo img{height:38px;width:38px;border-radius:50%}
+.cmsLogo img{height:38px;width:38px}
 .studio .cmsBar strong{font-size:17px}
 .studio .cmsBar a{text-decoration:none}
 #cStatus{color:#c4e1d1;font-size:14px;margin-left:auto}

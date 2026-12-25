@@ -4,7 +4,10 @@ import { strict as assert } from 'node:assert'
 import { runInNewContext, Script } from 'node:vm'
 const source = feature('account/customer.js')
 const app = feature('storefront/app.js')
-const markup = app.slice(app.indexOf('const icon ='), app.indexOf('const logo ='))
+const start = app.indexOf('const icon =')
+const end = app.indexOf('const N =', start)
+assert.ok(start >= 0 && end > start, 'storefront button helpers must be available')
+const markup = app.slice(start, end)
 const products = [
   { name: ['Tea', 'තේ', 'தேநீர்'], price: 1000, img: 'tea.jpeg' },
   { name: ['Spice', 'කුළුබඩු', 'மசாலா'], price: 500, img: 'spice.jpeg' },

@@ -2,6 +2,7 @@ import { SoundToggle } from '../ambience/Sound'
 import { ThemePicker } from '../ambience/ThemePicker'
 import { fragment } from '../../shared/markup'
 import { site, SiteModel } from '../storefront/core'
+import { StoreLogo } from '../storefront/StoreLogo'
 import {
   P,
   t,
@@ -15,7 +16,6 @@ import {
   C,
   tr,
   $,
-  logo,
   count,
   show,
   wish,
@@ -68,7 +68,7 @@ function reserveHeader() {
         <button className="burger" data-shop-click="menu()" aria-label={t('Menu', 'මෙනුව', 'பட்டி')}>
           {fragment(icon('menu'))}
         </button>
-        {fragment(logo)}
+        <StoreLogo />
         <nav>
           {fragment(shelf)}
           <button data-shop-click="toTaste(0)">{fragment(reserveLabel())}</button>

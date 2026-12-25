@@ -1,6 +1,6 @@
 # BIMKETHA frontend acceptance
 
-Use `feature/official-bimketha-logo` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/transparent-bimketha-header` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -54,6 +54,7 @@ Each branch includes its predecessors. The release branch contains all changes w
 | garden-visitors | Check the kingfisher approaching and receding, the pair of parakeets, the sunbird and blossom, and the night insects. |
 | garden-night-calls | Listen for crickets and the owl. Verify that its bill moves on close calls and rests on mute. |
 | official-bimketha-logo | Check the supplied BIMKETHA seal, mobile header, package layouts, app icons, offline catalog, POS and editor. |
+| transparent-bimketha-header | Check the transparent seal at the top of the page and on scroll in both themes, with and without reduced motion. |
 
 ## Offline handover
 

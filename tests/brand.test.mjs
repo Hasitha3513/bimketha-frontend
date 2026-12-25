@@ -8,6 +8,8 @@ test('previous defaults resolve to the supplied mark without replacing editor up
   assert.equal(displayName('Team shop'), 'Team shop')
   assert.equal(currentLogo('media/0.jpeg'), logo)
   assert.equal(currentLogo('/media/0.jpeg'), logo)
+  assert.equal(currentLogo('media/bimketha-mark.webp'), logo)
+  assert.equal(shopImage('/media/bimketha-mark.webp'), logo)
   assert.equal(currentLogo('/bk-image/company'), '/bk-image/company')
   assert.equal(shopImage('media/0.jpeg'), logo)
   assert.equal(shopImage('media/valley.webp'), 'media/valley.webp')
@@ -33,6 +35,7 @@ test('customer, admin, offline and installed app use the new icon set at the adv
   for (const icon of [...manifest.icons, { src: '/media/bimketha-icon.png', sizes: '64x64' }]) {
     const buffer = readFileSync('public' + icon.src.split('?')[0])
     assert.equal(buffer.toString('ascii', 1, 4), 'PNG')
+    assert.equal(buffer[25], 6, 'PNG must have an alpha channel')
     assert.equal(buffer.readUInt32BE(16) + 'x' + buffer.readUInt32BE(20), icon.sizes)
   }
 })
