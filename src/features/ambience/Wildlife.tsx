@@ -1,3 +1,4 @@
+import { DayVisitors, NightVisitors } from './Visitors'
 import { useSyncExternalStore } from 'react'
 import { subscribeTheme, isNight } from './appearance'
 import './wildlife.css'
@@ -150,6 +151,7 @@ export function Wildlife() {
     <div className="wildlife" aria-hidden="true">
       {!night ? (
         <div className="dayGarden" key="day">
+          <DayVisitors />
           {[1, 2, 3].map((n) => (
             <div className={'flight bird flight' + n} key={n}>
               <Swallow />
@@ -163,6 +165,7 @@ export function Wildlife() {
         </div>
       ) : (
         <div className="nightGarden" key="night">
+          <NightVisitors />
           {[1, 2, 3].map((n) => (
             <div className={'flight bat flight' + n} key={n}>
               <Bat />

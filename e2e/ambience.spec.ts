@@ -142,3 +142,55 @@ test('audio follows the device clock at sunset and resumes after a page restore'
   await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
   await expectPlayback(page, 'night')
 })
+
+test.describe('visitors to the garden', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('birds take turns, change distance and yield to the night insects', async ({ page }) => {
+    await page.goto('/?theme=light')
+    const garden = page.locator('.wildlife')
+    const k = garden.locator('.kingfisher')
+    await expect(k).toBeAttached()
+    await expect(garden.locator('.parakeet')).toHaveCount(2)
+    async function at(seconds: number) {
+      await garden.locator('.visitors').evaluate(
+        (el, seconds) =>
+          el.getAnimations({ subtree: true }).forEach((a) => {
+            a.pause()
+            a.currentTime = seconds * 1000
+          }),
+        seconds,
+      )
+    }
+    await at(2.72)
+    await expect(k).toBeInViewport()
+    await expect(k).toHaveCSS('opacity', '1')
+    const close = await k.boundingBox()
+    await at(6.12)
+    await expect(k).toBeInViewport()
+    const far = await k.boundingBox()
+    expect(close!.width).toBeGreaterThan(far!.width * 1.9)
+    await at(13)
+    await expect(k).toHaveCSS('opacity', '0')
+    for (const bird of await garden.locator('.parakeet').all()) {
+      await expect(bird).toBeInViewport()
+      await expect(bird).toHaveCSS('opacity', '1')
+    }
+    await at(25.5)
+    for (const selector of ['.sunbird', '.nectar']) {
+      await expect(garden.locator(selector)).toBeInViewport()
+      await expect(garden.locator(selector)).toHaveCSS('opacity', '1')
+    }
+    await at(33.9)
+    for (const bird of await garden.locator('.visitor').all()) await expect(bird).toHaveCSS('opacity', '0')
+    await choose(page, 'dark')
+    await expect(k).toHaveCount(0)
+    await expect(garden.locator('.firefly i').first()).toBeVisible()
+    await at(3)
+    await expect(garden.locator('.moonMoth')).toBeInViewport()
+    await expect(garden.locator('.moonMoth')).toHaveCSS('opacity', '1')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect(garden.locator('.visitors')).toBeHidden()
+    await choose(page, 'light')
+    await expect(garden.locator('.visitors')).toBeHidden()
+  })
+})
