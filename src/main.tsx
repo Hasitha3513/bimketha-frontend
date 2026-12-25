@@ -1,18 +1,27 @@
+import { isAdminPath } from './shared/routes'
 import { createRoot } from 'react-dom/client'
 import { bootstrap } from './shared/runtime'
 
 const root = createRoot(document.getElementById('root')!)
 async function start() {
   const url = new URL(location.href)
-  for (const key of ['layout', 'compare']) url.searchParams.delete(key)
-  if (url.pathname === '/layouts.html') url.pathname = '/'
-  if (url.href !== location.href) history.replaceState(null, '', url)
-  const admin = ['/admin', '/admin/', '/admin.html'].includes(url.pathname)
-  if (admin && url.pathname !== '/admin.html') {
-    url.pathname = '/admin.html'
-    location.replace(url)
-    return
+  const admin = isAdminPath(url.pathname)
+  if (admin) {
+    // Some static hosts serve the shop shell for extensionless paths.
+    // Keep relative assets and fragment links on the same document.
+    if (url.pathname === '/admin/') url.pathname = '/admin'
+    const robots = document.querySelector<HTMLMetaElement>('meta[name=robots]') ?? document.createElement('meta')
+    robots.name = 'robots'
+    robots.content = 'noindex,nofollow'
+    document.head.append(robots)
+    document.querySelectorAll('link[rel=canonical], link[hreflang], base').forEach(el => el.remove())
+    document.documentElement.lang = 'en'
+    await Promise.all([import('./features/website-editor/studio.css'), import('./features/website-editor/manager.css')])
+  } else {
+    for (const key of ['layout', 'compare']) url.searchParams.delete(key)
+    if (url.pathname === '/layouts.html') url.pathname = '/'
   }
+  if (url.href !== location.href) history.replaceState(history.state, '', url)
   const editing = admin && url.searchParams.has('studio')
   document.body.className = admin ? (editing ? 'studio' : 'operations') : 'storefront'
   await bootstrap()

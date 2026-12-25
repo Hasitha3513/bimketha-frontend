@@ -58,7 +58,8 @@ worker.addEventListener('fetch', (e) => {
     )
     return
   }
-  if (e.request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
+  const shopPage = /^\/(?:si\/|ta\/)?(?:(?:product|category|guide)\/[a-z0-9-]+\/?)?$/
+  if (e.request.mode === 'navigate' && (url.pathname === '/index.html' || shopPage.test(url.pathname))) {
     e.respondWith(
       fetch(e.request).catch(
         async () => (await caches.match('/offline.html')) || new Response('Offline', { status: 503 }),
@@ -99,18 +100,19 @@ worker.addEventListener('message', (event) => {
 worker.addEventListener('fetch', (event) => {
   const u = new URL(event.request.url)
   const build = worker.terminal
+  const path = ['/admin', '/admin/'].includes(u.pathname) ? '/admin.html' : u.pathname
   if (
     !build ||
     event.request.method !== 'GET' ||
     u.origin !== location.origin ||
-    !build.paths.includes(u.pathname) ||
+    !build.paths.includes(path) ||
     event.request.destination === 'image' ||
     build.catalog.includes(u.pathname)
   )
     return
   event.respondWith(
     fetch(event.request).catch(
-      async () => (await caches.match(u.pathname, { cacheName: build.version })) || Response.error(),
+      async () => (await caches.match(path, { cacheName: build.version })) || Response.error(),
     ),
   )
 })

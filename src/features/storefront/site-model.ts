@@ -1,9 +1,12 @@
+import { isAdminPath } from '../../shared/routes'
 import { brandName, currentLogo, displayName, logo, shopImage } from '../../shared/brand'
 import { BK } from '../catalog/storeData'
 import { ClubData } from '../explore/club-data'
 import { guideSettings } from '../buying-guides/model'
 import { Sales, type SaleEvent } from '../promotions/sales'
 // Shared, declarative content. Uploaded files and built-in media are the only image sources.
+export const defaultPageTitle = 'BIMKETHA · Ceylon Reserve'
+export const defaultDescription = 'Explore the flavours of Sri Lanka, from tea and spices to honey, mango and coffee.'
 export const SiteModel = (() => {
   const live: { revision: number; content?: Record<string, unknown>; serverTime: number } = JSON.parse(
     document.getElementById('published')?.textContent || '{"revision":0,"content":{}}',
@@ -42,8 +45,8 @@ export const SiteModel = (() => {
     club: ClubData.defaults(),
     brand: brandName,
     logo,
-    pageTitle: 'BIMKETHA · Ceylon Reserve',
-    description: 'Explore the flavours of Sri Lanka, from tea and spices to honey, mango and coffee.',
+    pageTitle: defaultPageTitle,
+    description: defaultDescription,
     locale: 0,
     theme: 'auto',
     gold: '#ffdf9c',
@@ -100,8 +103,8 @@ export const SiteModel = (() => {
     hamper: 750,
     delivery: 350,
     sections: [
-      { id: 'tour', on: true },
       { id: 'catalog', on: true },
+      { id: 'tour', on: true },
       { id: 'gifts', on: true },
     ] as {
       id: string
@@ -154,7 +157,7 @@ export const SiteModel = (() => {
       data = JSON.parse(sessionStorage.getItem('bimketha.browser.studioPreview') ?? 'null') || data
     } catch {}
   const cfg = defaults(data)
-  const studio = location.pathname.endsWith('admin.html') && q.has('studio')
+  const studio = isAdminPath(location.pathname) && q.has('studio')
   const localProducts = BK.items.length - 12,
     localCats = BK.categories.length - 10
   const idx = (i: number) => (i >= 12 ? i + localProducts : i)
@@ -162,7 +165,7 @@ export const SiteModel = (() => {
   // Keep IDs stable for orders and inventory. Availability only changes the customer view.
   const pausedCategories = new Set(cfg.categoryEnabled.flatMap((on, i) => on ? [] : [cat(i)]))
   const categoryOn = (i: number) => !pausedCategories.has(i)
-  const customer = !location.pathname.endsWith('admin.html')
+  const customer = !isAdminPath(location.pathname)
   if (customer) {
     cfg.products = cfg.products.map(p => cfg.categoryEnabled[p.cat] === false ? { ...p, hidden: true } : p)
   }
