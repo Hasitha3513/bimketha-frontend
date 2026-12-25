@@ -97,9 +97,16 @@ export function restore(setFilter:(n:number)=>void, changeLanguage:(n:number)=>v
       // An early click that already rendered the catalog must not render twice.
       if (!valid || kind === 'category' || state.scroll !== undefined ||
           (kind === 'home' && previousFilter !== category)) renderShop()
-      else requestAnimationFrame(() => {
-        if (!document.getElementById('filters')?.childElementCount) renderShop()
-      })
+      else {
+        const fill = () => {
+          if (!document.getElementById('filters')?.childElementCount) renderShop()
+        }
+        // Do not combine the below-fold card grid with the hero layout task.
+        requestAnimationFrame(() => {
+          if (kind === 'home') setTimeout(fill, 0)
+          else fill()
+        })
+      }
     }
     if (!valid) {
       history.replaceState({},'',href('home',-1,lang))

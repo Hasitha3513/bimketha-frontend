@@ -159,8 +159,14 @@ export default function Storefront() {
     let live = true
     let release: (() => void) | undefined
     void import('./start')
-      .then((shop) => {
-        if (live) release = shop.bindActions()
+      .then(async (shop) => {
+        // Separate module evaluation from the initial synchronous React roots.
+        // Mount and bind together so a painted control never misses its first tap.
+        const scheduler = (window as Window & { scheduler?: { yield?: () => Promise<void> } }).scheduler
+        await (scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0)))
+        if (!live) return
+        shop.startStore()
+        release = shop.bindActions()
       })
       .catch((e) => {
         if (!live) return

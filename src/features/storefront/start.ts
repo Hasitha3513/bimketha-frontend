@@ -264,24 +264,25 @@ const storefrontAppState = {
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
-// Direct public routes resolve availability and filter before rendering cards.
-const initialRoute = parseRoute(new URL(location.href))
-// A fresh home can paint the header and hero before the below-fold grid.
-// Hash navigation and browser history still need synchronous scroll targets.
-draw(isPreview || !initialRoute || (initialRoute.kind === 'home' && !!location.hash))
 function openLocation() {
   restore(n => { category = n }, n => { lang = n; draw() })
 }
-openLocation()
-if (!isPreview) window.addEventListener('popstate', openLocation)
-if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
-Club.init()
-Flash.init()
-if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
-  openLinkedGuide(params.get('guide')!)
+export function startStore() {
+  // Direct public routes resolve availability and filter before rendering cards.
+  const initialRoute = parseRoute(new URL(location.href))
+  // A fresh home can paint the header and hero before the below-fold grid.
+  // Hash navigation and browser history still need synchronous scroll targets.
+  draw(isPreview || !initialRoute || (initialRoute.kind === 'home' && !!location.hash))
+  openLocation()
+  if (!isPreview) window.addEventListener('popstate', openLocation)
+  if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
+  Club.init()
+  Flash.init()
+  if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
+    openLinkedGuide(params.get('guide')!)
+  }
+  if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
 }
-
-if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
 function reveal() {
   revealObserver?.disconnect()
   if (paused) return
