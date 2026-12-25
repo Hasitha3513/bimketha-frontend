@@ -1,0 +1,93 @@
+import assert from 'node:assert/strict'
+import {test,beforeEach} from 'node:test'
+import {enter,shop,activeUser} from '../src/features/account/profiles.ts'
+import {issueCredit,issueGiftCard} from '../src/features/account/services.ts'
+import {storefrontRequest} from '../src/features/cart/submit.ts'
+import {advance,customerAction} from '../src/features/orders/fulfillment.ts'
+import {save} from '../src/shared/storage.ts'
+import {review,newOutlet,outlets,requestStock,routeStock,transfers,moveBetween,outletStatement,outletExpense,lead,leads} from '../src/features/partners/network.ts'
+import {open,charge,refund} from '../src/features/pos/register.ts'
+import {availableUnits,journal} from '../src/features/inventory/stock.ts'
+import {obligations,propose,reviewStatement,statements,unsettled} from '../src/features/finance/reconciliation.ts'
+import {trial} from '../src/features/finance/books.ts'
+
+const data=new Map()
+globalThis.window=new EventTarget()
+globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
+let owner
+beforeEach(()=>{
+  data.clear()
+  window.BimContent={products:[{price:600,name:['Tea'],cat:0}],club:{lots:[{code:'DEMO-85',expiry:'2099-01-01'}]}}
+  enter('owner@example.test','Sample','Local')
+  owner=activeUser().ref
+  shop('data',{kind:'applications',revision:0,value:[{role:0,city:0},{role:1,city:1}]})
+})
+test('follow-up keeps each phase, rejects stale or duplicate edits, respects suspension',()=>{
+  const change=(id,phase,v)=>lead(id,'Demo','2099-01-01',phase,'Sample note',v)
+  assert.throws(()=>change('','New'))
+  review(owner,0,'Approved')
+  change('','New')
+  assert.throws(()=>change('','New'))
+  const id=leads(owner)[0].id
+  change(id,'Contacted',1)
+  assert.throws(()=>change(id,'Won',1))
+  review(owner,0,'Suspended')
+  assert.throws(()=>change(id,'Won',2))
+  review(owner,0,'Approved')
+  change(id,'Won',2)
+  assert.deepEqual(leads(owner)[0].history.map(h=>h.phase),['New','Contacted','Won'])
+})
+test('handover retains lot lineage, outlet expenses and reviewed receipts reconcile through a late refund',()=>{
+  review(owner,1,'Approved')
+  newOutlet(owner,'Second')
+  const [a,b]=outlets().map(o=>o.id)
+  requestStock(a,0,5)
+  for(const state of ['Quoted','Accepted','Sent','Received'])routeStock(transfers()[0].id,state,3000)
+  const stock=id=>availableUnits(window.BimContent,id)[0]
+  assert.throws(()=>moveBetween(a,b,0,6,'Too many'))
+  moveBetween(a,b,0,2,'Move')
+  assert.throws(()=>moveBetween(a,b,0,1,'move'))
+  assert.deepEqual([stock('HQ'),stock(a),stock(b)],[35,3,2])
+  assert.equal(journal()[0].allocations[0].code,'DEMO-85')
+  const shift=open(b,'T1','Counter',1000)
+  save('basket.'+shift,{0:1})
+  const sale=charge(shift,{customer:'',discount:0,points:0,cash:600,electronic:0,method:'Cash'})
+  outletExpense(b,'E1',100,'Sample')
+  assert.throws(()=>outletExpense(b,'e1',500,'Sample'))
+  assert.equal(outletStatement(b).net,500)
+  assert.equal(outletStatement(a).net,0)
+  const draft=()=>propose(b,[sale.id],0,'Demonstration')
+  assert.throws(()=>propose(b,[sale.id],601,'Check'))
+  const first=draft()
+  assert.throws(draft)
+  assert.throws(()=>reviewStatement(first,true,'Self'))
+  save('operator','Reviewer')
+  reviewStatement(first,false,'Correct')
+  const second=draft()
+  save('operator','Manager')
+  reviewStatement(second,true,'Reviewed')
+  assert.throws(()=>reviewStatement(second,true,'Again'))
+  assert.equal(unsettled(b).length,0)
+  assert.equal(trial().sales,600)
+  refund(shift,sale.id,'Demo return')
+  assert.equal(statements()[0].net,600)
+  assert.equal(unsettled(b)[0].sale,-600)
+  assert.equal(outletStatement(b).net,-100)
+  assert.equal(stock(b),2)
+  assert.equal(trial().sales,0)
+  enter('another@example.test','Other','Local')
+  assert.throws(()=>outletStatement(b))
+  assert.throws(()=>moveBetween(b,a,0,1,'Other'))
+})
+for(const approve of [false,true]) test('reserved card and credit bridge to posted books on '+(approve?'approval':'cancellation'),()=>{
+  issueCredit(owner,100,'Sample')
+  issueGiftCard(owner,'DEMO-85',300)
+  storefrontRequest('data',{kind:'orders',revision:0,value:[
+    {id:'TEST',stage:0,amount:1200,items:{0:2},cardId:'DEMO-85',cardAmount:250,credit:50}
+  ]})
+  const amounts=()=>obligations().rows.slice(0,2).map(x=>[x.available,x.reserved,x.posted,x.variance])
+  assert.deepEqual(amounts(),[[50,250,300,0],[50,50,100,0]])
+  if(approve)advance(owner,'TEST',0,false)
+  else customerAction('TEST','Cancel','Test')
+  assert.deepEqual(amounts(),approve?[[50,0,50,0],[50,0,50,0]]:[[300,0,300,0],[100,0,100,0]])
+})

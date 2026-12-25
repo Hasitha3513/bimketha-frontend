@@ -21,7 +21,7 @@ import {
   newStaff,
   requestStock,
   routeStock,
-  leads,
+  leads, moveBetween, outletExpense, outletStatement,
   lead,
 } from './network'
 import { EditorForm, skuOptions, choices, useNotice } from '../admin/controls'
@@ -186,6 +186,8 @@ export function Partner({
       {approved(u, 0) && (
         <>
           <h2>{t('Agent workspace')}</h2>
+          <p>{u.name} · {u.ref} · {t('Approved')}</p>
+          <p>{t('Earned')} · {money(b.commission)} · {t('Commission rate')} · {settings().commission}%</p>
           <Metrics
             values={[
               [t('Available'), money(b.withdrawable)],
@@ -198,6 +200,8 @@ export function Partner({
               <a href={link}>{link}</a>
             </p>
             <div style={{ maxWidth: 165 }} dangerouslySetInnerHTML={{ __html: qr(link) }} />
+            {window.BimContent.products.map((p,i)=>!p.hidden &&
+              <p key={i}><a href={link+'&discover=product&item='+i}>{p.name[lang]||p.name[0]}</a> · {money(p.price)}</p>)}
             <label>
               {t('Eligible sale LKR')}
               <input type="number" min={0} value={amount} onChange={(e) => set(+e.target.value)} />
@@ -253,6 +257,7 @@ export function Partner({
               <summary>
                 {l.name} · {t(l.phase)} · {l.due}
               </summary>
+              {l.history?.map((h,i)=><p key={i}>{h.at?new Date(h.at).toLocaleDateString():'—'} · {t(h.phase)} · {h.due} · {h.note}</p>)}
               <EditorForm
                 lang={lang}
                 fields={[
@@ -267,7 +272,7 @@ export function Partner({
                   ['due', 'Follow up', 'date', l.due],
                   ['note', 'Notes', 'text', l.note],
                 ]}
-                submit={(v) => lead(l.id, l.name, v.due, v.phase, v.note)}
+                submit={(v) => lead(l.id, l.name, v.due, v.phase, v.note,l.history?.length||0)}
               />
             </details>
           ))}
@@ -278,6 +283,7 @@ export function Partner({
           <summary>
             {x.name} · {t('Inventory and staff')}
           </summary>
+          <OutletLedger id={x.id} lang={lang} />
           <p>{x.staff.join(', ')}</p>
           <EditorForm
             lang={lang}
@@ -324,4 +330,23 @@ export function Partner({
       )}
     </section>
   )
+}
+
+function OutletLedger({id,lang}:{id:string;lang:number}){
+  const t=customerLabel(lang)
+  const statement=outletStatement(id)
+  const destinations=outlets().filter(x=>x.id!==id && x.active && x.owner===activeUser()?.ref)
+  return <>
+    <Metrics values={[[t('Net sales'),money(statement.sales)],[t('Expenses'),money(statement.expense)],
+      [t('Before stock costs and fees'),money(statement.net)]]}/>
+    {statement.receipts.map(m=><p key={m.id}>{new Date(m.at).toLocaleDateString()} · {m.id} · {money(m.sale!)}</p>)}
+    {statement.costs.map(x=><p key={x.ref}>{new Date(x.at).toLocaleDateString()} · {x.ref} · {x.note} · {money(x.amount)}</p>)}
+    <EditorForm lang={lang} fields={[[ 'ref','Reference' ],['amount','Amount LKR','count'],['note','Notes']]}
+      label="Record expense" submit={v=>outletExpense(id,v.ref,+v.amount,v.note)}/>
+    {!!destinations.length && <EditorForm lang={lang} title="Confirm stock handover"
+      fields={[[ 'ref','Reference' ],['to','Destination',destinations.map(x=>[x.id,x.name])],
+        ['sku','Product',skuOptions().map(([i,k])=>[i,window.BimContent.products[+i].name[lang]||k])],
+        ['units','Units','count']]}
+      label="Transfer now" submit={v=>moveBetween(id,v.to,+v.sku,+v.units,v.ref)}/>}
+  </>
 }

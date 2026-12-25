@@ -1,3 +1,4 @@
+import { Reconciliation } from './Reconciliation'
 import { staff } from '../admin/assignments'
 import { FinanceDesk } from './FinanceDesk'
 import { unmatch } from './operations'
@@ -106,6 +107,7 @@ export function Finance() {
       <Tabs
         items={{
           Ledger: ledger,
+          'Liabilities & settlements': <Reconciliation/>,
           ...(actor?.role==='Finance reviewer'?{}:{'Financial operations': <FinanceDesk />}),
           'Trial balance': statements,
           'Journal review': (

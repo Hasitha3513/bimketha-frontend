@@ -2,7 +2,7 @@ import { allocate, type Allocation } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
 import { customers, activeUser, inactive } from '../account/profiles.ts'
 import { applications, approved } from '../orders/fulfillment.ts'
-import { record, availableUnits } from '../inventory/stock.ts'
+import { record, journal, availableUnits } from '../inventory/stock.ts'
 export type Outlet = { id: string; owner: string; name: string; active: boolean; paused?: boolean; staff: string[] }
 export type Transfer = {
   allocations?: Allocation[]
@@ -141,9 +141,10 @@ export function routeStock(id: string, next: Transfer['state'], amount = 0) {
     member ? item.owner : undefined,
   )
 }
-type Lead = { id: string; name: string; due: string; phase: string; note: string }
+type FollowUp = { at:number; due:string; phase:string; note:string }
+type Lead = { history?:FollowUp[]; id: string; name: string; due: string; phase: string; note: string }
 export const leads = (owner: string) => read<Lead[]>('leads.' + owner, [])
-export function lead(id: string, name: string, due: string, phase: string, note: string) {
+export function lead(id: string, name: string, due: string, phase: string, note: string, revision?:number) {
   const user = activeUser()
   name = name.trim()
   ensure(['New','Contacted','Won','Lost'].includes(phase) && /^\d{4}-\d{2}-\d{2}$/.test(due) &&
@@ -151,15 +152,64 @@ export function lead(id: string, name: string, due: string, phase: string, note:
     'Check follow-up date and stage.')
   ensure(user && approved(user, 0) && name && due, 'Check access and contact details.')
   const list = leads(user.ref)
-  ensure(!id || list.some((x) => x.id === id), 'Unknown lead.')
+  const previous=list.find(x=>x.id===id)
+  ensure(!id || (previous && previous.name===name), 'Unknown lead.')
+  ensure(id || !list.some(x=>x.name.toLowerCase()===name.toLowerCase()),'Lead already exists.')
+  const history=previous?.history || []
+  ensure(revision===undefined || revision===history.length,'Refresh this lead before editing.')
+  ensure(!previous || previous.phase!==phase || previous.due!==due || previous.note!==note,'No change to follow-up.')
+  const prior=previous && !previous.history ? [{at:0,due:previous.due,phase:previous.phase,note:previous.note}] : history
   perform(
     'Sales follow-up',
     phase,
     () =>
       save('leads.' + user.ref, [
-        { id: id || uid('LEAD'), name, due, phase, note },
+        { id: id || uid('LEAD'), name, due, phase, note, history:[...prior,{at:Date.now(),due,phase,note}] },
         ...list.filter((x) => x.id !== id),
       ]),
     user.ref,
   )
+}
+
+type Expense = {outlet:string; ref:string; amount:number; note:string; at:number}
+const expenses=()=>read<Expense[]>('outletExpenses',[])
+function ownOutlet(id:string) {
+  const ref=activeUser()?.ref
+  ensure(ref && id!=='Trade','Select an active outlet.')
+  verify(id,ref)
+  return ref
+}
+export function outletExpense(id:string, ref:string, amount:number, note:string) {
+  const owner=ownOutlet(id)
+  ref=ref.trim().toUpperCase()
+  ensure(integer(amount) && ref && note.trim() && !expenses().some(x=>x.outlet===id && x.ref===ref),
+    'Check amount, reason and unique outlet reference.')
+  perform('Outlet expense',id+' · '+ref,()=>save('outletExpenses',[
+    {outlet:id,ref,amount,note:note.trim(),at:Date.now()},...expenses()
+  ]),owner)
+}
+export function outletStatement(id:string) {
+  ownOutlet(id)
+  const costs=expenses().filter(x=>x.outlet===id)
+  const receipts=journal().filter(m=>m.outlet===id && m.sale)
+  const sales=receipts.reduce((n,m)=>n+(m.sale||0),0)
+  const expense=costs.reduce((n,x)=>n+x.amount,0)
+  return {sales,expense,costs,receipts,net:sales-expense}
+}
+export function moveBetween(from:string,to:string,sku:number,units:number,ref:string) {
+  const owner=ownOutlet(from)
+  ownOutlet(to)
+  const c=window.BimContent
+  ref=ref.trim().toUpperCase()
+  ensure(ref && from!==to && integer(sku,0) && integer(units) && availableUnits(c,from)[sku]>=units,
+    'Check reference, outlets and available units.')
+  perform('Inter-outlet handover',ref,()=>{
+    const key='handover.'+owner
+    const refs=read<string[]>(key,[])
+    ensure(!refs.includes(ref),'Handover already recorded.')
+    const allocations=allocate(c,{[sku]:units},from)
+    for(const [outlet,delta] of [[from,-units],[to,units]] as const)
+      record(c.products.length,{outlet,allocations,units:{[sku]:delta},note:'Handover '+ref+' · '+from+' → '+to})
+    save(key,[ref,...refs])
+  },owner)
 }
