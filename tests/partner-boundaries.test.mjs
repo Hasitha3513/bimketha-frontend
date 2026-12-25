@@ -12,6 +12,18 @@ import {sources,recheck} from '../src/features/records/links.ts'
 import {directory,labels} from '../src/features/records/directory.ts'
 import {scenario} from './workspace-fixtures.mjs'
 
+import {renderToStaticMarkup} from 'react-dom/server'
+import {createElement} from 'react'
+import {OperationsSummary} from '../src/features/records/OperationsSummary.tsx'
+import {storefrontRequest} from '../src/features/cart/submit.ts'
+import {advance} from '../src/features/orders/fulfillment.ts'
+import {open,charge,refund} from '../src/features/pos/register.ts'
+import {outletExpense} from '../src/features/partners/network.ts'
+
+const summary=key=>renderToStaticMarkup(createElement(OperationsSummary,{id:'UX-'+key}))
+const metric=(key,title,n)=>{
+  assert.ok(summary(key).includes('<span>'+title+'</span><strong>'+n+'</strong>'),key+' '+title)
+}
 const data=new Map()
 globalThis.window=new EventTarget()
 globalThis.localStorage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)}
@@ -66,6 +78,9 @@ for(const [role,segment] of ['Agents','Franchise'].entries()){
     assert.equal(tickets()[0].owner,owner)
     assert.equal(tickets()[0].response,'Open Academy')
     markMessage(owner,invite.id,'Read')
+    metric('14-001','Marked read',1)
+    metric('14-016','Distinct learners',1)
+    metric('12-046','Certificates issued',1)
   })
 }
 
@@ -87,6 +102,8 @@ test('an accepted trade quote dispatches once, with a traceable invoice and sepa
   assert.throws(()=>routeStock(id,'Sent'))
   routeStock(id,'Received')
   assert.throws(()=>routeStock(id,'Received'))
+  metric('10-001','Received units',10)
+  metric('10-013','Received quote value','Rs. 5,000')
   assert.equal(availableUnits(window.BimContent)[0],30)
   assert.equal(journal().filter(x=>x.note==='Dispatch '+id).length,1)
   assert.equal(transfers()[0].allocations[0].code,'TEST-LOT')
@@ -149,4 +166,58 @@ test('catalog stock and price reviews invalidate independently',()=>{
   for(const step of ['Quoted','Accepted','Sent'])routeStock(id,step,1500)
   assert.throws(stock,/changed/)
   assert.equal(availableUnits(window.BimContent)[0],37)
+})
+
+test('dispatch and agent totals follow delivery while pickup stays outside routes',()=>{
+  review(owner,0,'Approved')
+  login('Shopper')
+  const user=activeUser().ref
+  storefrontRequest('data',{kind:'orders',revision:0,value:[
+    {id:'A85',stage:1,items:{0:2},amount:1200,referral:owner}
+  ]})
+  metric('05-037','Eligible sales','Rs. 1,200')
+  metric('12-027','Pending commission','Rs. 60')
+  metric('11-001','Awaiting route',1)
+  advance(user,'A85',1)
+  advance(user,'A85',2,false,'Sample')
+  metric('12-027','Pending commission','Rs. 0')
+  metric('12-027','Cleared before payouts','Rs. 60')
+  login('Pickup')
+  storefrontRequest('data',{kind:'orders',revision:0,value:[
+    {id:'B85',stage:1,shipping:1,items:{0:1},amount:600}
+  ]})
+  metric('11-001','Awaiting route',0)
+})
+
+test('department summaries exclude cancelled output and separate expired bulk',()=>{
+  save('purchases',[
+    {status:'Available',expiry:'2010-01-01',left:30},
+    {status:'Available',expiry:'2099-01-01',left:900},
+    {status:'Ordered',left:900},
+  ])
+  save('batches',[
+    {status:'Released',count:9,rejects:1,waste:30,size:100},
+    {status:'Cancelled',count:90,rejects:1,waste:200,size:100},
+  ])
+  metric('09-001','Expired bulk (g)',30)
+  metric('09-001','Eligible bulk (g)',900)
+  metric('12-040','Open orders',1)
+  metric('08-001','Released packs',9)
+  metric('08-033','Loss incl. rejects (g)',130)
+})
+
+test('branch comparisons subtract local expenses and signed reversals exactly once',()=>{
+  review(owner,1,'Approved')
+  const outlet=outlets()[0].id
+  requestStock(outlet,0,5)
+  for(const step of ['Quoted','Accepted','Sent','Received'])routeStock(transfers()[0].id,step,2500)
+  const shift=open(outlet,'Mobile','Counter',0)
+  save('basket.'+shift,{0:2})
+  const receipt=charge(shift,{cash:1200,method:'Cash',electronic:0,discount:0,customer:'',points:0})
+  outletExpense(outlet,'A1',200,'Demo')
+  assert.match(summary('06-001'),/Rs\. 1,000/)
+  assert.match(summary('12-035'),/Outlet 1<\/td><td>1<\/td>/)
+  refund(shift,receipt.id,'Review')
+  assert.match(summary('06-045'),/Rs\. -200/)
+  assert.match(summary('07-032'),/Outlet 1<\/td><td>1<\/td><td>1<\/td><td>1<\/td><td>Rs\. 0/)
 })

@@ -8,6 +8,7 @@ import { operator, read, save, today } from '../../shared/storage'
 import { Grid, Empty, Export } from '../admin/ui'
 import { EditorForm, choices, useNotice, type Field } from '../admin/controls'
 import { directory, groups, labels, flow, rows, upsert, transition, route, type Screen } from './directory'
+import { OperationsSummary } from './OperationsSummary'
 import { Insight } from './Insight'
 
 export function Workspace() {
@@ -113,6 +114,7 @@ export function Workspace() {
               <a href={route(visible)}>Open {visible.tool}</a>
             </div>
             <Insight screen={visible} />
+            <OperationsSummary id={visible.id} />
             <Register s={visible} />
           </section>
         ) : (
