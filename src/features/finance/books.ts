@@ -1,3 +1,4 @@
+import {canReview} from '../operations/authority.ts'
 import { staff } from '../admin/assignments.ts'
 import { splitJournal } from './operations.ts'
 import { credits, giftCards } from '../account/services.ts'
@@ -41,7 +42,7 @@ export type Entry = {
   credit: AccountKey
   amount: number
 }
-type Request = Entry & { by: string; status: 'Pending' | 'Approved' | 'Rejected'; checked?: string }
+type Request = Entry & { by: string; status: 'Pending' | 'Approved' | 'Rejected'; checked?: string; reason?:string }
 export const journals = () => read<Request[]>('journals', [])
 export const closed = () => read('closed', '')
 export function raise(detail: string, debit: AccountKey, credit: AccountKey, amount: number) {
@@ -65,18 +66,19 @@ export function raise(detail: string, debit: AccountKey, credit: AccountKey, amo
   )
   return id
 }
-export function decide(id: string, ok: boolean) {
+export function decide(id: string, ok: boolean, reason="") {
   const actor=staff()
   ensure(actor===undefined || actor?.role==='Finance reviewer','A finance reviewer must decide journals.')
   const reviewer=actor?.id || operator()
   const list = journals(),
     row = list.find((x) => x.id === id)
   ensure(
-    row?.status === 'Pending' && reviewer !== row.by,
+    row?.status === 'Pending' && canReview(id,row.by),
     'A different operator must review this journal.',
   )
   ensure(!ok || today() > closed(), 'This date is closed.')
   row.checked = reviewer
+  row.reason=reason.trim()
   row.status = ok ? 'Approved' : 'Rejected'
   row.at = Date.now()
   perform('Journal ' + row.status, id, () => save('journals', list))

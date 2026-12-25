@@ -1,3 +1,4 @@
+import {canReview} from '../operations/authority'
 import { Reconciliation } from './Reconciliation'
 import { staff } from '../admin/assignments'
 import { FinanceDesk } from './FinanceDesk'
@@ -150,7 +151,7 @@ export function Finance() {
                     <div className="actions">
                       {['Approve', 'Reject'].map((s, i) => (
                         <button
-                          disabled={r.by === (actor?.id || operator())}
+                          disabled={!canReview(r.id,r.by)}
                           key={s}
                           onClick={() => run(() => decide(r.id, !i), s + ' · ' + r.id)}
                         >

@@ -4,9 +4,9 @@ import { inactive } from '../account/profiles.ts'
 
 // Optional demo navigation presets. No production authorization is implied.
 export const presets:Record<string,string[]> = {
-  'Outlet manager':['pos'], Cashier:['pos'], Warehouse:['warehouse','inventory'],
-  Packaging:['packaging','labels'], Delivery:['delivery'], 'Finance operator':['finance'],
-  'Finance reviewer':['finance'], Marketing:['poster'], Support:['engagement'],
+  'Outlet manager':['pos','operations'], Cashier:['pos'], Warehouse:['warehouse','inventory'],
+  Packaging:['packaging','labels'], Delivery:['delivery'], 'Finance operator':['finance','operations'],
+  'Finance reviewer':['finance','operations'], Marketing:['poster'], Support:['engagement'],
 }
 type Assignment = { id:string; alias:string; role:string; outlet:string; active:boolean }
 export const assignments = () => read<Assignment[]>('demoStaff',[])

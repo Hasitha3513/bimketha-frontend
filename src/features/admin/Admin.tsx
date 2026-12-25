@@ -1,3 +1,4 @@
+import { Operations } from '../operations/Operations'
 import { Staff } from './Staff'
 import { allowed,staff } from './assignments'
 import { logo } from '../../shared/brand'
@@ -64,6 +65,7 @@ const pages = [
   ['engagement', 'Customer services', MessagesSquare, Engagement],
   ['automation', 'Automation', Zap, Automation],
   ['governance', 'Approvals & audit', Settings2, Governance],
+  ['operations', 'Operations desk', Layers, Operations],
   ['records', 'Workspaces', Layers, Workspace],
 ] as const
 const shop = [

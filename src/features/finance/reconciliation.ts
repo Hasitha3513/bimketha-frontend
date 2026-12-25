@@ -1,3 +1,4 @@
+import {canReview} from '../operations/authority.ts'
 import {customers} from '../account/profiles.ts'
 import {allOrders,balance,withdrawals} from '../orders/fulfillment.ts'
 import {outlets} from '../partners/network.ts'
@@ -58,7 +59,7 @@ export function reviewStatement(id:string,approve:boolean,reason:string) {
   ensure(actor===undefined || actor?.role==='Finance reviewer','Select a finance reviewer.')
   const by=actor?.id||operator()
   const rows=statements(),row=rows.find(x=>x.id===id)
-  ensure(row?.state==='Pending' && row.by!==by && reason.trim(),'Use another reviewer and provide a reason.')
+  ensure(row?.state==='Pending' && canReview(id,row.by) && reason.trim(),'Use another reviewer and provide a reason.')
   if (approve) ensure(outlets().some(o=>o.id===row.outlet && o.active),'Outlet inactive.')
   row.state=approve?'Approved':'Rejected'
   row.reviewer=by

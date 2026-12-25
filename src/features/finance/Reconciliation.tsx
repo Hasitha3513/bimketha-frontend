@@ -1,3 +1,4 @@
+import {canReview} from '../operations/authority'
 import {obligations,propose,reviewStatement,statements,unsettled} from './reconciliation'
 import {staff} from '../admin/assignments'
 import {outlets} from '../partners/network'
@@ -32,7 +33,7 @@ export function Reconciliation(){
           <p>{x.id} · {x.state} · {x.by} · {new Date(x.at).toLocaleDateString()} · {x.note}</p>
           <p>{x.refs.join(', ')} · {money(x.net)} − {money(x.deduction)} = {money(x.net-x.deduction)}</p>
           <p>{x.reviewer} {x.reason}</p>
-          {x.state==='Pending' && actor?.role!=='Finance operator' && <EditorForm
+          {x.state==='Pending' && canReview(x.id,x.by) && actor?.role!=='Finance operator' && <EditorForm
             fields={[['decision','Review',[['Reject','Reject'],['Approve','Approve']]],['reason','Review evidence']]}
             label="Record decision" submit={v=>reviewStatement(x.id,v.decision==='Approve',v.reason)}/>}
         </article>)}
