@@ -51,12 +51,17 @@ export function guideEntry(category: number) {
   if (!guides[target]?.on) return null
   const lesson = lessons[guides[target].topic]
   const local = words(lang)
+  const image = SiteModel.photo(all ? 'media/valley.webp' : lesson.photo)
+  const small = smallArt(image)
   const heading = all
     ? t('How to choose', 'හරි දේ තෝරමු', 'தேர்வு செய்வது எப்படி?')
     : local(lesson.title)
   return (
     <a href={href('guide',target,lang)} className="bgEntry" aria-haspopup="dialog" onClick={navigate(() => openGuide(target))}>
-      <img src={SiteModel.photo(all ? 'media/valley.webp' : lesson.photo)} srcSet={smallArt(all ? 'media/valley.webp' : lesson.photo)} decoding="async" alt="" loading="lazy" />
+      <picture>
+        {all && small && <source type="image/avif" srcSet={small.replace('.webp','.avif')} />}
+        <img src={image} srcSet={small} decoding="async" alt="" loading="lazy" />
+      </picture>
       <span className="bgEntryTitle">
         <span className="bgEyebrow"><BookOpen />{all ? t('Buying guides', 'මිලදී ගැනීමේ මඟපෙන්වීම්', 'வாங்கும் வழிகாட்டிகள்') : local(C[target])}</span>
         <span className="bgHeadline">{heading}</span>

@@ -19,7 +19,10 @@ function prepareLanding(doc,lang,heading) {
   doc.body.className = 'storefront'
   for (const asset of storefront) {
     const link = doc.createElement('link')
-    link.rel = asset.endsWith('.css') ? 'stylesheet' : 'modulepreload'
+    // Vite applies feature CSS when its owning module is requested.
+    // Fetch it early without blocking the first paint of the shared hero.
+    link.rel = asset.endsWith('.css') ? 'preload' : 'modulepreload'
+    if (asset.endsWith('.css')) link.setAttribute('as','style')
     link.href = '/assets/' + asset
     doc.head.append(link)
   }
@@ -65,6 +68,13 @@ for (const lang of languages.keys()) {
       preload.rel = 'preload'
       preload.setAttribute('as','image')
       preload.href = '/media/cat'+id+'-small.webp'
+      doc.head.append(preload)
+    }
+    if (kind === 'product') {
+      const preload = doc.createElement('link')
+      preload.rel = 'preload'
+      preload.setAttribute('as','image')
+      preload.href = '/' + info.image
       doc.head.append(preload)
     }
     const main = doc.createElement('main')

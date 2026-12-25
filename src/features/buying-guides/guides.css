@@ -7,7 +7,8 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
-.bgEntry > img, .bgHero > img {
+.bgEntry > picture {display:contents}
+.bgEntry img, .bgHero > img {
   position: absolute;
   inset: 0 0 0 auto;
   width: 68%;
@@ -27,7 +28,7 @@
   border-radius: 16px;
   border: 1px solid #c2a76c7a;
 }
-.bgEntry > img {opacity:.76}
+.bgEntry img {opacity:.76}
 .bgEntryTitle {display: grid; gap: 7px; text-shadow: 0 1px 6px #062517}
 .bgEntryTitle > .bgHeadline {font: 500 clamp(26px,2.45vw,48px)/1.15 var(--type)}
 .bgHint {font-size: 14px; line-height: 1.45}
@@ -148,8 +149,8 @@
 .bgActions:not(:empty) {margin-top: 22px; justify-content: flex-end; padding-top: 17px; border-top: 1px solid var(--edge)}
 #panel .bgReader:not(:lang(en)) :is(.bgHero h2, .bgBody h3), .bgEntryTitle:not(:lang(en)) > .bgHeadline {font-size: clamp(20px,2.4vw,31px); line-height: 1.35; letter-spacing: normal}
 @media (prefers-reduced-motion:no-preference) {
-  .bgEntry > img {transition: transform .65s ease, opacity .5s}
-  .bgEntry:hover > img {transform: scale(1.045); opacity: .9}
+  .bgEntry img {transition: transform .65s ease, opacity .5s}
+  .bgEntry:hover img {transform: scale(1.045); opacity: .9}
 }
 @media (max-width: 580px) {
   .bgEntry {display: grid; gap: 14px; padding: 17px 19px}
