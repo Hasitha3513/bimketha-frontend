@@ -1,4 +1,4 @@
-import {defaultOrigin, href, metadata, parseRoute, type Kind, type Route} from './discovery'
+import {defaultOrigin, href, metadata, publicLanding, parseRoute, type Kind, type Route} from './discovery'
 import {setHead} from './head'
 import {categories,items} from './defaults'
 import {site,SiteModel,defaultDescription,defaultPageTitle} from '../storefront/site-model'
@@ -14,26 +14,38 @@ const origin = () => document.documentElement.dataset.origin || defaultOrigin
 const shopRoute = ():Route => ({kind:category < 0 ? 'home' : 'category',id:category,lang})
 function updateHead(route:Route, valid = true) {
   const local = route.kind === 'product' ? route.id >= items.length : route.id >= categories.length
-  const info = metadata(route,P,C)
+  const guide = route.kind === 'guide' ? forShop(C.length,site.guides,SiteModel.cat)[route.id] : undefined
+  const info = metadata(route,P,C,guide)
   // Never advertise browser-only uploads as public sharing images.
   if (!info.image.startsWith('media/')) info.image = 'media/bimketha-seal.webp'
-  const skip = document.getElementById('skipCatalog')
-  if (skip) skip.setAttribute('href',location.pathname + location.search + '#catalog')
   if (route.kind === 'home' && !lang) {
     if (site.pageTitle !== defaultPageTitle) info.title = site.pageTitle
     if (site.description !== defaultDescription) info.description = site.description
   }
-  const clean = !location.hash && [...new URLSearchParams(location.search).keys()].every(k => ['photos','theme'].includes(k))
-  setHead(document, route, info, origin(), valid && clean && !local && !SiteModel.preview)
+  const clean = publicLanding(new URL(location.href))
+  const published = !local && !guide?.photos.length && !guide?.checks.some(Boolean) &&
+    JSON.stringify(info) === JSON.stringify(metadata(route))
+  if (valid && !SiteModel.preview && route.kind === 'home' && route.lang && location.pathname === '/') {
+    history.replaceState(history.state,'',href('home',-1,route.lang)+location.search+location.hash)
+  }
+  document.getElementById('skipCatalog')?.setAttribute('href',location.pathname + location.search + '#catalog')
+  setHead(document, route, info, origin(), valid && clean && published && !SiteModel.preview)
 }
 export function remember(data: Record<string,unknown>) {
   if (!SiteModel.preview) history.replaceState({...history.state,...data},'')
 }
-export function visit(kind:Kind,id:number,replace=false) {
+export function visit(kind:Kind,id:number,replace=false,landing?:URL) {
   if (SiteModel.preview || restoring) return
   if (id < 0) kind = 'home'
-  const path = href(kind,id,lang)
-  const same = path === location.pathname + location.search
+  const destination = new URL(href(kind,id,lang),location.origin)
+  // Resolving a legacy deep link must not drop campaign or privacy flags.
+  if (landing?.searchParams.has('guide')) {
+    landing.searchParams.delete('guide')
+    for (const [key,value] of landing.searchParams) destination.searchParams.append(key,value)
+    destination.hash = landing.hash
+  }
+  const path = destination.pathname + destination.search + destination.hash
+  const same = path === location.pathname + location.search + location.hash
   if (!same && !replace) remember({scroll:scrollY,lang})
   const state = {filter:category,scroll:scrollY,lang}
   if (!same) {
@@ -41,6 +53,13 @@ export function visit(kind:Kind,id:number,replace=false) {
     else history.pushState(state,'',path)
   }
   updateHead({kind,id,lang})
+}
+export function switchRouteLanguage(next:number) {
+  const route = current()
+  if (!route || SiteModel.preview) return
+  const url = new URL(location.href)
+  url.pathname = href(route.kind,route.id,next).split('?')[0]
+  history.replaceState({...history.state,lang:next,filter:category},'',url)
 }
 export function closeRoute() {
   const kind = current()?.kind

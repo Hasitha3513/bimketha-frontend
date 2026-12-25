@@ -1,3 +1,4 @@
+import { smallArt } from '../../shared/brand'
 import { visit, remember } from '../catalog/navigation'
 import { href, navigate } from '../catalog/discovery'
 import { BookOpen } from 'lucide-react'
@@ -13,10 +14,10 @@ import './guides.css'
 const settings = () => forShop(C.length, site.guides, SiteModel.cat)
   .map((g, i) => SiteModel.categoryOn(i) ? g : { ...g, on: false })
 const title = () => t('Buying guide', 'තෝරාගැනීමේ මඟපෙන්වීම', 'வாங்கும் வழிகாட்டி')
-export function openGuide(category: number, from?: { product: number; quantity: number }, compare = false) {
+export function openGuide(category: number, from?: { product: number; quantity: number }, compare = false, landing?:URL) {
   const guides = settings()
   if (!guides[category]?.on) return
-  visit('guide',category)
+  visit('guide',category,!!landing,landing)
   if (compare) remember({guidePage:'grades'})
   show(title(), <GuideReader
     initial={category}
@@ -38,9 +39,9 @@ export function openLinkedGuide(slug: string) {
   const category = settings().findIndex(g => g.on && g.topic === slug)
   if (category < 0) return
   const compare = new URLSearchParams(location.search).get('photos') === '1'
+  const initial = new URL(location.href)
   shop(category,true)
-  visit('guide',category,true)
-  openGuide(category, undefined, compare)
+  openGuide(category, undefined, compare, initial)
 }
 
 export function guideEntry(category: number) {
@@ -55,7 +56,7 @@ export function guideEntry(category: number) {
     : local(lesson.title)
   return (
     <a href={href('guide',target,lang)} className="bgEntry" aria-haspopup="dialog" onClick={navigate(() => openGuide(target))}>
-      <img src={SiteModel.photo(all ? 'media/valley.webp' : lesson.photo)} alt="" loading="lazy" />
+      <img src={SiteModel.photo(all ? 'media/valley.webp' : lesson.photo)} srcSet={smallArt(all ? 'media/valley.webp' : lesson.photo)} decoding="async" alt="" loading="lazy" />
       <span className="bgEntryTitle">
         <span className="bgEyebrow"><BookOpen />{all ? t('Buying guides', 'මිලදී ගැනීමේ මඟපෙන්වීම්', 'வாங்கும் வழிகாட்டிகள்') : local(C[target])}</span>
         <span className="bgHeadline">{heading}</span>

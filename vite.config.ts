@@ -1,5 +1,5 @@
-import { packaging } from './scripts/packaging'
-import { cpSync } from 'node:fs'
+import { packaging } from './scripts/packaging.ts'
+import { cpSync, existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -8,6 +8,19 @@ export default defineConfig({
   plugins: [
     react(),
     packaging(),
+    {
+      name: 'catalog-preview-status',
+      configurePreviewServer(server) {
+        const dir = resolve(server.config.build.outDir)
+        server.middlewares.use((req,res,next) => {
+          const path = req.url?.split('?')[0] || '/'
+          if (!req.headers.accept?.includes('text/html') || ['/admin','/admin/','/layouts.html'].includes(path) ||
+            existsSync(resolve(dir,'.'+path)) || existsSync(resolve(dir,'.'+path+'.html'))) return next()
+          res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'})
+          res.end(readFileSync(resolve(dir,'404.html')))
+        })
+      },
+    },
     {
       name: 'bimketha-public-assets',
       apply: 'build',

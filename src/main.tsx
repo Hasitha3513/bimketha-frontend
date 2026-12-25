@@ -7,6 +7,7 @@ async function start() {
   const url = new URL(location.href)
   const admin = isAdminPath(url.pathname)
   if (admin) {
+    document.getElementById('firstPaint')?.remove()
     // Some static hosts serve the shop shell for extensionless paths.
     // Keep relative assets and fragment links on the same document.
     if (url.pathname === '/admin/') url.pathname = '/admin'
@@ -14,7 +15,7 @@ async function start() {
     robots.name = 'robots'
     robots.content = 'noindex,nofollow'
     document.head.append(robots)
-    document.querySelectorAll('link[rel=canonical], link[hreflang], base').forEach(el => el.remove())
+    document.querySelectorAll('link[rel=canonical], link[hreflang], meta[property^="og:"], meta[name^="twitter:"], script[data-catalog], base').forEach(el => el.remove())
     document.documentElement.lang = 'en'
     await Promise.all([import('./features/website-editor/studio.css'), import('./features/website-editor/manager.css')])
   } else {
@@ -46,6 +47,7 @@ async function start() {
   root.render(<Storefront />)
 }
 start().catch((error) => {
-  console.error(error)
+  document.getElementById('firstPaint')?.remove()
+  console.error('Storefront initialization failed',error instanceof Error ? error.name : 'Error')
   root.render(<p role="alert">Cannot load BIMKETHA. Enable browser storage and reload.</p>)
 })

@@ -1,7 +1,7 @@
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import type { ReactElement } from 'react'
-import { visit, closeRoute, restore } from '../catalog/navigation'
+import { visit, closeRoute, restore, switchRouteLanguage } from '../catalog/navigation'
 import { parseRoute } from '../catalog/discovery'
 import { openLinkedGuide } from '../buying-guides/store'
 import { BK, SiteModel, site } from './core'
@@ -27,6 +27,7 @@ type Control<K extends string> = K extends 'offersBtn'
 const $ = <K extends string>(id: K) => document.getElementById(id) as Control<K>,
   { get, set, items: P, categories: C, escape: esc } = BK
 const params = new URLSearchParams(location.search)
+let revealObserver: IntersectionObserver | undefined
 let lang = SiteModel.preview ? Number(params.get('lang') || 0) : (parseRoute(new URL(location.href), +get('lang', site.locale))?.lang ?? 0),
   category = -1,
   bag = get('bag', {}),
@@ -131,10 +132,12 @@ function home() {
   window.scrollTo(0, 0)
 }
 function switchLang(l: number) {
+  if (![0,1,2].includes(l)) return
+  switchRouteLanguage(l)
   lang = l
   set('lang', lang)
   draw()
-  visit('category',category,true)
+  openLocation()
 }
 function draw() {
   document.documentElement.lang = ['en', 'si', 'ta'][lang]
@@ -176,7 +179,7 @@ function show(title: string, body: string | ReactElement, cl = '') {
   dlg.removeAttribute('aria-label')
   clearInterval(filmTimer)
   dismiss()
-  dlg.removeAttribute('aria-labelledby')
+  dlg.setAttribute('aria-labelledby','panelHeading')
   dlg.className = cl
   window.BimViews.dialog(dlg, title, body, t('Close', 'වසන්න', 'மூடுக'), shut)
   const menu = dlg.querySelector<HTMLElement>('.list')
@@ -259,9 +262,10 @@ if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
 
 if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
 function reveal() {
+  revealObserver?.disconnect()
   if (paused) return
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const obs = new IntersectionObserver((entries) => {
+  const obs = revealObserver = new IntersectionObserver((entries) => {
     for (const entry of entries)
       if (entry.isIntersecting) {
         const el = entry.target as HTMLElement
@@ -308,7 +312,6 @@ window.addEventListener('storage', (e) => {
   }
   if (e.key === 'bimketha.browser.lang') {
     if ($('memberGate').open) return
-    shut()
     switchLang(+get('lang', 0))
   }
   if (e.key && e.key === BK.storageKey('orders') && dlg.open && dlg.classList.contains('cuHome')) account()

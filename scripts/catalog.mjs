@@ -1,5 +1,5 @@
 // Only immutable shipped catalog data enters the public build.
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
 import { items, categories } from '../src/features/catalog/defaults.ts'
 import { defaultOrigin, href, languages, metadata } from '../src/features/catalog/discovery.ts'
@@ -11,6 +11,38 @@ const site = new URL(origin)
 if (site.protocol !== 'https:' || site.origin !== origin) throw Error('BIMKETHA_ORIGIN must be a bare HTTPS origin')
 const template = readFileSync('dist/index.html','utf8')
 const urls = new Set()
+const titles = new Set()
+const descriptions = new Set()
+const links = new Set()
+const storefront = readdirSync('dist/assets').filter(name => /^(Storefront|start|site-model)-.*\.(js|css)$/.test(name))
+function prepareLanding(doc,lang,heading) {
+  doc.body.className = 'storefront'
+  for (const asset of storefront) {
+    const link = doc.createElement('link')
+    link.rel = asset.endsWith('.css') ? 'stylesheet' : 'modulepreload'
+    link.href = '/assets/' + asset
+    doc.head.append(link)
+  }
+  for (const name of ['valley','moon','kitchen']) {
+    const art = name === 'kitchen' ? 'url(/media/kitchen-small.webp)' :
+      'image-set(url(/media/'+name+'-small.avif) type("image/avif"),url(/media/'+name+'-small.webp) type("image/webp"))'
+    doc.documentElement.style.setProperty('--'+name+'-art',art)
+  }
+  if (!heading) return
+  const shell = doc.createElement('div')
+  shell.id = 'firstPaint'
+  const fallback = doc.createElement('noscript')
+  fallback.innerHTML = '<style>#firstPaint{position:relative;height:55svh}#firstPaint .rtitle{top:10%}</style>'
+  doc.head.append(fallback)
+  const prefix = ['Flavours of','ලක්දිව','இலங்கையின்'][lang]
+  shell.innerHTML = '<div class="rtitle"><div class="rkicker">&nbsp;</div><h1></h1></div>'
+  const title = shell.querySelector('h1')
+  title.textContent = prefix+' '
+  const accent = doc.createElement('em')
+  accent.textContent = heading.slice(prefix.length+1)
+  title.append(accent)
+  doc.body.prepend(shell)
+}
 for (const lang of languages.keys()) {
   const say = words(lang)
   function emit(kind,id) {
@@ -21,8 +53,20 @@ for (const lang of languages.keys()) {
     const dom = new JSDOM(template)
     const doc = dom.window.document
     const info = metadata(route)
+    if (titles.has(info.title) || !info.description || descriptions.has(info.description))
+      throw Error('Duplicate or missing metadata at '+path)
+    titles.add(info.title)
+    descriptions.add(info.description)
+    if (!existsSync('dist/'+info.image)) throw Error('Missing sharing image at '+path)
     doc.documentElement.dataset.origin = origin
     setHead(doc, route, info, origin, true)
+    if ((kind === 'guide' || kind === 'category') && id >= 0 && id <= 2) {
+      const preload = doc.createElement('link')
+      preload.rel = 'preload'
+      preload.setAttribute('as','image')
+      preload.href = '/media/cat'+id+'-small.webp'
+      doc.head.append(preload)
+    }
     const main = doc.createElement('main')
     const add = (tag,text) => {
       const el = doc.createElement(tag)
@@ -30,19 +74,23 @@ for (const lang of languages.keys()) {
       main.append(el)
       return el
     }
-    add('h1',info.heading)
+    prepareLanding(doc,lang,kind === 'home' && info.heading)
+    if (kind !== 'home') add('h1',info.heading)
     add('p',info.description)
     const img = add('img','')
     img.src = '/' + info.image
     img.alt = info.heading
     img.width = 280
+    img.loading = 'lazy'
     const cat = kind === 'product' ? items[id].cat : id
     for (const [i,c] of categories.entries()) {
       if (cat !== -1 && i !== cat) continue
       add('h2',say(c))
       const link = (k,n) => {
         const title = metadata({kind:k,id:n,lang}).heading
-        add('a',title).href = href(k,n,lang)
+        const destination = href(k,n,lang)
+        links.add(destination)
+        add('a',title).href = destination
         main.append(doc.createElement('br'))
       }
       if (kind !== 'category') link('category',i)
@@ -61,8 +109,12 @@ for (const lang of languages.keys()) {
   categories.forEach((_,i) => { emit('category',i); emit('guide',i) })
   items.forEach((p,i) => { if (!p.hidden) emit('product',i) })
 }
+for (const path of links) if (!urls.has(path)) throw Error('Broken catalog link '+path)
+for (const asset of ['bim-ai-small.webp','kitchen-small.webp','moon-small.avif','valley-small.avif'])
+  if (!existsSync('dist/media/'+asset)) throw Error('Missing responsive artwork '+asset)
 writeFileSync('dist/robots.txt','User-agent: *\nAllow: /\nSitemap: '+origin+'/sitemap.xml\n')
 writeFileSync('dist/sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
   Array.from(urls,path=>'<url><loc>'+origin+path+'</loc></url>').join('\n')+'\n</urlset>\n')
+writeFileSync('dist/404.html','<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Page unavailable · BIMKETHA</title><h1>Page unavailable</h1><a href="/">BIMKETHA · බිම්කෙත · கடை</a></html>')
 mkdirSync('dist/admin',{recursive:true})
 writeFileSync('dist/admin/index.html',readFileSync('dist/admin.html'))
