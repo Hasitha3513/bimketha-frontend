@@ -62,6 +62,29 @@ test('theme follows other tabs, handles keyboard dismissal and leaves admin alon
 
 test.describe('garden motion', () => {
   test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+  test('catalog entrance moves the artwork while the add button stays in place',async({page})=>{
+    await page.goto('/?theme=light')
+    const product=page.locator('#products .product').last()
+    await product.locator('.smallbag').waitFor()
+    await product.evaluate(el=>{
+      el.scrollIntoView({block:'center',behavior:'instant'})
+      function inspect(){
+        const animations=el.getAnimations({subtree:true})
+        const effects=animations.map(a=>a.effect).filter((a):a is KeyframeEffect=>a instanceof KeyframeEffect)
+        if(!effects.some(a=>a.target===el)){
+          requestAnimationFrame(inspect)
+          return
+        }
+        const moves=(effect:KeyframeEffect)=>effect.getKeyframes().some(frame=>frame.translate || frame.transform)
+        el.dataset.entrance=JSON.stringify({
+          artwork:effects.some(a=>a.target===el.querySelector('.visual img') && moves(a)),
+          movesButton:effects.some(a=>a.target?.contains(el.querySelector('.smallbag')) && moves(a)),
+        })
+      }
+      requestAnimationFrame(inspect)
+    })
+    await expect(product).toHaveAttribute('data-entrance',JSON.stringify({artwork:true,movesButton:false}))
+  })
   test('day and night wildlife move across the viewport without blocking shopping', async ({ page }) => {
     await page.goto('/?theme=light')
     const layer = page.locator('.wildlife')

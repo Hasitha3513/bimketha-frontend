@@ -290,13 +290,10 @@ function reveal() {
     for (const entry of entries)
       if (entry.isIntersecting) {
         const el = entry.target as HTMLElement
-        el.animate(
-          [
-            { opacity: 0, transform: 'translateY(26px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 540, easing: 'ease-out', fill: 'backwards', delay: Number(el.dataset.delay) },
-        )
+        // Keep the hit areas stationary when a shopper taps during the entrance.
+        const timing = { duration: 540, easing: 'ease-out', fill: 'backwards' as const, delay: Number(el.dataset.delay) }
+        el.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+        el.querySelector('.visual img')?.animate([{ translate: '0 26px' }, { translate: '0 0' }], timing)
         obs.unobserve(el)
       }
   })
