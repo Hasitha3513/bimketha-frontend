@@ -63,7 +63,7 @@ function followPrice(i: number) {
 }
 function detail(i: number, initial = 1) {
   if (!P[i] || P[i].hidden) return
-  if (!isPreview) window.BimLocal.remember(i)
+  if (!isPreview) { window.BimLocal.remember(i); Club.metric('product.'+i) }
   visit('product',i)
   remember({quantity:initial})
   units = initial

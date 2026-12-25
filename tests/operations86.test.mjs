@@ -494,3 +494,21 @@ test('reseller listing requires approved active member and fully allocated recei
   reseller(owner,'Suspended','hold')
   assert.throws(()=>resellerReview(owner))
 })
+import {insights,follow,followups} from '../src/features/analytics/insights.ts'
+import {community} from '../src/features/community/community.ts'
+test('consented daily product funnel and executive note preserve figures across refund',()=>{
+  const owner=checkout()
+  community('event',{event:'bag'})
+  optIn(true)
+  for(const event of ['visit','product.0','bag','checkout'])community('event',{event})
+  optIn(false);community('event',{event:'checkout'})
+  const r=insights(today(),today())
+  assert.deepEqual(r.counts,{visit:1,'product.0':1,bag:1,checkout:1})
+  assert.equal(r.web,1200)
+  follow(r,'Check register')
+  advance(owner,'BK',1);advance(owner,'BK',2)
+  customerAction('BK','Return','bad');resolveClaim(owner,'BK','Approved');resolveClaim(owner,'BK','Refunded')
+  assert.equal(insights(today(),today()).web,0)
+  assert.equal(followups()[0].report.web,1200)
+  assert.throws(()=>follow(r,'stale'))
+})

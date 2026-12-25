@@ -40,6 +40,11 @@ export function community(path: string, body?: Record<string, unknown>) {
     const stats = read<Record<string, number>>('stats', {}),
       event = String(body?.event)
     if (/^[\w.-]{1,128}$/.test(event)) save('stats', { ...stats, [event]: (stats[event] || 0) + 1 })
+    if(owner&&/^(visit|checkout|bag|product\.\d+)$/.test(event)&&read<Record<string,boolean>>('consent',{})[owner]){
+      const day=today(),all=read<Record<string,Record<string,number>>>('dailyEngagement',{})
+      const row=all[day]||{}
+      save('dailyEngagement',{...all,[day]:{...row,[event]:(row[event]||0)+1}})
+    }
     return {}
   }
   if (path === 'feed')
