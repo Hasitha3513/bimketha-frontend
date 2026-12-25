@@ -82,9 +82,9 @@
 .rkicker,.tnum,.rfoot button{display:flex;align-items:center;justify-content:center;gap:16px;font:700 clamp(11px,.84vw,16px)/1.4 DM,SI,TA,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--gold)}
 .rkicker svg{height:auto;width:clamp(52px,5.6vw,112px);stroke-width:1.35}
 .rkicker svg:last-child{transform:scaleX(-1)}
-.rtitle h1{font:400 clamp(75px,min(8.95vw,13.8svh),188px)/1.1 var(--type);letter-spacing:-.052em;margin:.06em 0 .22em;text-shadow:0 4px 30px #00120644;color:#fffbed}
-.rtitle h1 em,.storefront .rshop em,.tchapter h2 em{display:inline;font-weight:400;letter-spacing:-.052em}
-.rtitle h1 em{color:#ffdd99}
+.rtitle h1,.rtitle .brandLine{font:400 clamp(75px,min(8.95vw,13.8svh),188px)/1.1 var(--type);letter-spacing:-.052em;margin:.06em 0 .22em;text-shadow:0 4px 30px #00120644;color:#fffbed}
+.rtitle h1 em,.rtitle .brandLine em,.storefront .rshop em,.tchapter h2 em{display:inline;font-weight:400;letter-spacing:-.052em}
+.rtitle h1 em,.rtitle .brandLine em{color:#ffdd99}
 .storefront .rcta{background:#ffdf9c;color:#132f22;border-radius:999px;min-height:clamp(48px,6.3svh,66px);padding:0 clamp(23px,2.1vw,42px);display:inline-flex;align-items:center;justify-content:center;gap:18px;font-weight:700;font-size:clamp(15px,1.12vw,20px);letter-spacing:.005em;position:relative;isolation:isolate;overflow:hidden;transition:background .35s,transform .4s}
 .rcta:before{content:"";position:absolute;inset:0;transform:translateX(-110%) skewX(-24deg);z-index:-1;background:linear-gradient(90deg,transparent,#fffc,transparent);transition:transform .7s}
 .rcta:hover:before{transform:translateX(110%) skewX(-24deg)}
@@ -214,7 +214,7 @@ html:not([lang=en]) .storefront #header nav{font-size:15px;gap:1.7vw}
  .storefront{--head:72px}
  .storefront #header .logo img{width:49px}
  .rtitle{top:15%}
- .rtitle h1{font-size:min(8.6vw,12.9svh)}
+ .rtitle h1,.rtitle .brandLine{font-size:min(8.6vw,12.9svh)}
  .tstage{--diameter:min(40vw,58svh)}
  .tchapter h2{font-size:min(8.15vw,10.6svh)}
  .tchapter p{margin:20px 0 15px}
@@ -226,7 +226,7 @@ html:not([lang=en]) .storefront #header nav{font-size:15px;gap:1.7vw}
  .rstill{width:min(91vw,calc(var(--h)*1.43))}
  .tasteCopy{left:6%;width:41%}
  .tsteps{left:6%;right:6%}
- .rtitle h1{font-size:min(10vw,12svh)}
+ .rtitle h1,.rtitle .brandLine{font-size:min(10vw,12svh)}
  .tactions{gap:18px;flex-wrap:wrap}
  .storefront .tactions .rcta{padding-inline:20px}
 }
@@ -411,3 +411,14 @@ html[lang=ta] .storefront .rtitle h1{font-size:min(5.55vw,9.3svh)}
 .routeIntro h1{font-size:clamp(2rem,6vw,5rem);line-height:1.2}
 .routeIntro p{max-width:54ch;font-size:clamp(1rem,2vw,1.25rem);text-wrap:balance}
 .routeIntro img{width:min(100%,580px);height:min(36svh,320px);object-fit:contain;border-radius:16px}
+
+.routeIntro .rtitle{display:none}
+@media(min-width:1101px) and (min-height:700px){
+  #firstPaint.routeIntro:has(.brandLine){padding-top:42svh}
+  .routeIntro .rtitle{display:block}
+  .routeIntro .brandLine{display:block;animation:none}
+  html:not([lang=en]) .routeIntro .brandLine{font-size:min(5.55vw,9.3svh);line-height:1.34}
+  html:not([lang=en]) .routeIntro :is(.brandLine,.brandLine em){font-style:normal;letter-spacing:0}
+  .routeIntro:has(.brandLine) h1{font-size:clamp(2rem,5svh,4rem)}
+  .routeIntro:has(.brandLine) img{height:30svh}
+}

@@ -94,15 +94,23 @@ function prepareLanding(doc,route,info,path) {
   doc.head.insertBefore(preload,doc.querySelector('link[as=font]'))
   const shell = doc.createElement('div')
   shell.id = 'firstPaint'
-  if (home) {
+  // Wide product pages open over the home scene. Establish its wordmark
+  // alongside the public product copy before the interactive dialog takes over.
+  if (home || kind === 'product') {
     const prefix = ['Flavours of','ලක්දිව','இலங்கையின்'][lang]
     shell.innerHTML = '<div class="rtitle"><div class="rkicker">&nbsp;</div><span class="landingHeading"></span></div>'
     const title = shell.querySelector('.landingHeading')
+    const headline = home ? info.heading : metadata({kind:'home',id:-1,lang}).heading
+    if (!home) {
+      title.className = 'brandLine'
+      title.parentElement.setAttribute('aria-hidden','true')
+    }
     title.textContent = prefix+' '
     const accent = doc.createElement('em')
-    accent.textContent = info.heading.slice(prefix.length+1)
+    accent.textContent = headline.slice(prefix.length+1)
     title.append(accent)
-  } else {
+  }
+  if (!home) {
     // These fields also supply the public, no-script description. Stock and
     // commercial terms are resolved only by the live catalog.
     shell.className = 'routeIntro'
