@@ -194,6 +194,9 @@ export function refund(id: string, receipt: string, reason: string) {
       units,
       note: reason,
       reversed: receipt,
+      // Receipt evidence only. The original redemption is returned once below.
+      discount: sale.discount,
+      points: sale.points,
       attribution:sale.attribution&&{agent:sale.attribution.agent,estimate:-sale.attribution.estimate},
       customer: sale.customer,
       allocations: sale.allocations,

@@ -14,7 +14,8 @@ import { read, save, today } from '../../shared/storage'
 import { customers, inactive } from '../account/profiles'
 import { balance } from '../orders/fulfillment'
 import { outlets } from '../partners/network'
-import { availableUnits, journal } from '../inventory/stock'
+import { breakdown } from './receipt'
+import { availableUnits, journal, type Movement } from '../inventory/stock'
 import { money, photo, useSearch, Grid } from '../admin/ui'
 import { EditorForm, choices, useNotice, Tabs } from '../admin/controls'
 import {
@@ -427,22 +428,14 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
               <BrandSeal size={52} />
               <h2>Receipt · {last.id}</h2>
               {reversed.has(last.id) && <strong>Reversed</strong>}
-              {Object.entries(last.units).map(([i, n]) => (
-                <p key={i}>
-                  {items[+i]?.name[0] || 'SKU ' + (+i + 1)} × {-n} · {money(-n * (last.prices?.[i] || 0))}
-                </p>
-              ))}
+              <ReceiptLines row={last} names={items.map(item => item.name[0])} />
               {last.attribution&&<p>Agent {last.attribution.agent} · estimate only {money(last.attribution.estimate)}</p>}
               <p>Lots · {pickText(last.allocations) || 'Legacy receipt'}</p>
               {last.offline && <p>Offline cash</p>}
               {!!last.earned && <p>Earned · {last.earned} points</p>}
-              {!!last.points && <p>Points used · {last.points}</p>}
-              {!!last.discount && <p>Discount · {money(last.discount)}</p>}
               <b>{money(last.sale!)}</b>
-              <p>
-                {last.method} · Change {money(last.paid! - last.sale!)}
-              </p>
-              <button onClick={() => print()}>Print receipt</button>
+              <p>{last.method} · Change {last.paid === undefined ? 'Unavailable' : money(last.paid - last.sale!)}</p>
+              <button onClick={() => printReceipt('current')}>Print receipt</button>
             </article>
           )}
         </div>
@@ -451,11 +444,30 @@ function Billing({ id, outlet }: { id: string; outlet: string }) {
   )
 }
 
+function printReceipt(target: 'copy' | 'current') {
+  document.body.dataset.receiptPrint = target
+  try { window.print() } finally { delete document.body.dataset.receiptPrint }
+}
+
+function ReceiptLines({row, history = [], names}: {row: Movement; history?: Movement[]; names?: string[]}) {
+  const {lines, gross, discount, points, reconciled} = breakdown(row, history)
+  const signed = (value?: number) => value === undefined ? 'Unavailable' :
+    (value > 0 ? '+' : '') + money(value)
+  return <>
+    {lines.map(({sku,units,amount}) =>
+      <p key={sku}>{names?.[+sku] || 'SKU ' + (+sku+1)} × {units} · {amount === undefined ? 'Unavailable' : money(amount)}</p>)}
+    <p>Gross · {gross === undefined ? 'Unavailable' : money(gross)}</p>
+    <p>Discount · {signed(discount)} / Points · {signed(points)}</p>
+    {!reconciled && <p role="status">Incomplete or inconsistent historical breakdown. Check the original receipt.</p>}
+  </>
+}
+
 function ReceiptHistory({outlet}: {outlet: string}) {
   const [day, changeDay] = useState(today)
   const [selected, select] = useState('')
   const reversed = reversals()
-  const list = journal().filter(m => m.outlet === outlet && m.sale &&
+  const history = journal()
+  const list = history.filter(m => m.outlet === outlet && m.sale &&
     new Date(m.at + 19800000).toISOString().slice(0, 10) === day)
   const receipt = list.find(m => m.id === selected)
   const net = list.reduce((n, m) => n + (m.sale || 0), 0)
@@ -478,13 +490,11 @@ function ReceiptHistory({outlet}: {outlet: string}) {
       {receipt.reversed && <p>Reversal of {receipt.reversed}</p>}
       {reversed.has(receipt.id) && <strong>Reversed</strong>}
       {read('exchange.' + receipt.id, '') && <p>Replacement for {read('exchange.' + receipt.id, '')}</p>}
-      {Object.entries(receipt.units).map(([sku,n]) =>
-        <p key={sku}>SKU {+sku+1} × {-n} · {money(-n * (receipt.prices?.[sku] || 0))}</p>)}
+      <ReceiptLines row={receipt} history={history} />
       <p>{pickText(receipt.allocations)}</p>
-      <p>Discount · {money(receipt.discount || 0)} / Points · {receipt.points || 0}</p>
       <strong>{receipt.method} · {money(receipt.sale!)}</strong>
       {receipt.paid !== undefined && <p>Tender · {money(receipt.paid)} / Change · {money(receipt.paid - receipt.sale!)}</p>}
-      <button onClick={() => print()}>Reprint receipt</button>
+      <button onClick={() => printReceipt('copy')}>Reprint receipt</button>
     </article>}
     {receipt?.prices && Number(receipt.sale)>0 && !reversed.has(receipt.id) && staff()?.role!=='Cashier' &&
       Object.values(receipt.units).reduce((a,n)=>a-n,0)>1 && <PartialQuote key={receipt.id} receipt={receipt}/>}

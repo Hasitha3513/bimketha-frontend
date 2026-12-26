@@ -92,8 +92,8 @@
 
 .admin .receiptCopy { max-width: 32rem; overflow-wrap: anywhere }
 @media print {
-  .admin main:has(.receiptCopy) > *:not(:has(.receiptCopy)),
-  .admin details:has(.receiptCopy) > :not(.receiptCopy) { display:none }
+  body:not([data-receipt-print=current]) .admin main:has(.receiptCopy) > *:not(.receiptCopy,:has(.receiptCopy)),
+  body:not([data-receipt-print=current]) .admin details:has(.receiptCopy) > :not(.receiptCopy) { display:none }
 }
 
 .admin button.primary,.admin main a.primary:not(.launch a){min-height:44px}

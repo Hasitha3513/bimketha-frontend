@@ -105,9 +105,9 @@ export function Station({ outlet, device }: { outlet: string; device: string }) 
       </details>
       {notice}
       <style>
-        {'@media print{body:has(.receipt) .admin .receipt{width:' +
+        {'@media print{body:has(.receipt):is([data-receipt-print=current],:not(:has(.receiptCopy))) .admin .receipt{width:' +
           paper +
-          'mm;padding:3mm;box-sizing:border-box;color:black;background:white;position:absolute;left:0;top:0}body:has(.receipt) .admin *{visibility:hidden}body:has(.receipt) .admin .receipt,body:has(.receipt) .admin .receipt *{visibility:visible}}'}
+          'mm;padding:3mm;box-sizing:border-box;color:black;background:white;position:absolute;left:0;top:0}body:has(.receipt):is([data-receipt-print=current],:not(:has(.receiptCopy))) .admin *{visibility:hidden}body:has(.receipt):is([data-receipt-print=current],:not(:has(.receiptCopy))) .admin .receipt,body:has(.receipt):is([data-receipt-print=current],:not(:has(.receiptCopy))) .admin .receipt *{visibility:visible}}'}
       </style>
     </section>
   )
