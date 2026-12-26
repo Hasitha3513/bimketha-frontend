@@ -16,8 +16,8 @@ export function breakdown(row: Movement, history: Movement[]) {
   const gross = lines.length && lines.every(l => l.amount !== undefined)
     ? lines.reduce((sum, line) => sum + line.amount!, 0) : undefined
   const sign = row.reversed ? 1 : -1
+  const adjustment = (value?: number) => value ? sign * value : value
   const reconciled = gross !== undefined && discount !== undefined && points !== undefined &&
     gross + sign * (discount + points) === row.sale
-  return { lines, gross, discount: discount === undefined ? undefined : sign * discount,
-    points: points === undefined ? undefined : sign * points, reconciled }
+  return { lines, gross, discount: adjustment(discount), points: adjustment(points), reconciled }
 }

@@ -428,7 +428,10 @@ test('sale and reversal copies reconcile original prices, points, split, cash an
     }
     assert.equal(breakdown(legacy,[]).reconciled,false)
     assert.equal(breakdown(legacy,[]).discount,undefined)
-    assert.equal(breakdown(sale,[]).reconciled,true)
+    const copy = breakdown(sale,[])
+    assert.equal(copy.reconciled,true)
+    assert.equal(copy.points,0-tender.points)
+    assert.equal(copy.discount,0-tender.discount)
     assert.deepEqual([...data],snapshot)
     window.BimContent.products[0].price = 600
   }

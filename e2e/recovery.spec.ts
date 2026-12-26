@@ -45,7 +45,7 @@ test('discounted exchange reprint reconciles historical gross and net without re
   await scan(1)
   await page.getByLabel('Discount LKR').fill('100')
   await click('Complete sale')
-  await expect(page.locator('.receipt')).toContainText('Discount · Rs. -100')
+  await expect(page.locator('.receipt')).toContainText('Discount · Rs. -100 / Points · Rs. 0')
   await scan(2)
   await page.getByRole('combobox',{name:'Exchange receipt'}).selectOption({index:1})
   await page.getByLabel('Exchange reason').fill('Demo replacement')
