@@ -1,13 +1,35 @@
 import { policies, validatePlan, type Revision } from './policy.ts'
-import { ensure, read, save, perform } from '../../shared/storage.ts'
+import { ensure, read, save, perform, operator } from '../../shared/storage.ts'
 import { staff } from '../admin/assignments.ts'
 
 function sanitized(r: Revision) {
   const { kind, mode, value, threshold, upper, start, end, id, status } = r
   const result = { kind, mode, value, threshold, upper, start, end, id, status }
+  const optional = [
+    'name',
+    'description',
+    'reference',
+    'member',
+    'outlet',
+    'basis',
+    'minimum',
+    'cap',
+    'fixed',
+    'bands',
+    'scope',
+    'target',
+    'period',
+    'by',
+    'reviewer',
+    'reason',
+    'parent',
+    'version',
+    'decided',
+  ]
+  for (const k of optional) if (Object.hasOwn(r, k)) Object.assign(result, { [k]: r[k as keyof Revision] })
   validatePlan(result)
   ensure(
-    /^CFG-[A-F0-9]{8}$/.test(id) && ['Draft', 'Pending approval'].includes(status),
+    /^CFG-[A-F0-9]{8}$/.test(id) && ['Draft', 'Pending approval', 'Approved', 'Rejected'].includes(status),
     'Invalid preview record.',
   )
   return result
@@ -59,7 +81,15 @@ export async function restore(text: string, expected: string) {
   )
   const prior = policies()
   ensure(!prior.length, 'Restore only in an empty policy workspace.')
-  const plans = snapshot.plans.map((p) => ({ ...p, status: 'Draft' }))
+  const plans = snapshot.plans.map((p) => ({
+    ...p,
+    status: 'Draft',
+    by: operator(),
+    version: 1,
+    reviewer: undefined,
+    reason: undefined,
+    decided: undefined,
+  }))
   perform('Restore demonstration previews', String(plans.length), () => {
     save('previewRollback', { prior, expected: JSON.stringify(plans) })
     save('policyPreviews', plans)
