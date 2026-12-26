@@ -1,6 +1,30 @@
 # Final frontend regression
 
-## Delivery rerun · 2026-12-26
+## Closure · 2026-12-26
+
+Tested c7804355a9f26e64a9da28d1c20e51521ff307f9 on the production build. Use the commands and Ubuntu compatibility setup below. Playwright used the original three projects, 6,500 ms action timeout, two workers, zero retries and isolated port 4281. The temporary configuration supplied absolute paths, the WPE launcher and Vite --bypass-lock for the second preview. The owner preview remained on 4310.
+
+|Check|Result|
+|---|---|
+|npm ci --include=dev, lint, typecheck and production build|PASS. Existing esbuild allowScripts notice. No dependency changes.|
+|npm test|286/286. All 281 baseline cases retained, including seven BC cases extended for newly available modes, plus five new tests.|
+|Browser run one|357/357 in 9.0 min. 119 Chromium, 119 Firefox, 119 WebKit.|
+|Browser run two|357/357 in 8.9 min. 119 per engine.|
+|Unique tests|643 from 629. Added five Node tests and three browser journeys on each engine. No skipped cases.|
+|Independent repeats|Photo 10 per engine, wildlife 20 and seasonal 3. All 30, 60 and 9 passed respectively.|
+|Configuration|41 Node cases and 9 journey executions per full run. A separate production check repeated all nine with fictional assignments, asserting agent, franchise and outlet selections after each Calculate and Restore plus reload.|
+|Integration|60/60 mapped local outcomes below. INT-55–57 remain non-posting.|
+|Workspace evidence|310 distinct Chromium workflows passed scripts/verify-workspace-evidence.mjs. Review decisions script passed. Independent blank, duplicate and Restore rejection 310 each. Duplicate revise rejection 309, excluding final-only UX-15-003.|
+|Responsive and input|195 distinct layouts without overflow, broken images or detected collisions. 195 control clicks. Minimum heights 46, 50 and 107 px for home, product and comparison. Nine landscape touch checks and six 200% Chromium focus checks passed. Firefox emitted 65 autoplay warnings and 13 preload warnings.|
+|SEO, assets, appearance|99 public paths, 44 referenced assets, admin and offline noindex. Eight matching V8.8 screenshots. HTTP 200 and visible controls for 19 entry points.|
+|F01–F04|Recovery, receipt and export, localized cancellation and wildlife checks passed. Historical intermittency remains a risk.|
+|C01|Reproduced exactly as in the table below for both WebKit launchers and minimal HTML. Chromium passed both controls.|
+|npm audit, npm audit --omit=dev|Zero reported vulnerabilities in either audit.|
+
+The initial unit run passed 285 of 286. INT-50 tried to create a duplicate after restore to simulate later edits. The revised fixture asserts duplicate rejection and makes a distinct edit before testing rollback denial. No rollback assertion was removed. Early policy probes misidentified a wrapped select and the invoice snapshot button. The final locators use the actual accessible names. Focused probes and both full runs passed without increased timeouts or forced interaction. No supplemental checks are counted as extra unique tests.
+
+## Historical delivery rerun · 2026-12-26
+
 
 Production source matched the approved c99ba51 baseline. Added tests/business-configuration.test.mjs at f6d1ee1. Repeated the install and commands below using new temporary output directories, the same Ubuntu compatibility configuration and zero retries. Ran the extra seasonal case with --workers=2 --retries=0 --repeat-each=3 -g "previous revision restores seasonal".
 
@@ -105,6 +129,8 @@ Both WebKit launchers emitted a crash event and “page.goto: Page crashed” at
 
 The following table links the prior INT fixtures to the rerun tests. A pass covers only the stated local outcome. Grouped assertions can cover several scenarios. Register evidence, previews, reversals and posted local transactions are distinct. See [original fixture detail](V8.6-INTEGRATION-EVIDENCE.md) for preconditions and expected values.
 
+Line references below use the closure checkout. In the requirements register, current N references are Node test line numbers and E references are browser scenario ordinals in operations86. Historical columns retain their original numbering.
+
 |ID|Scenario|Evidence rerun|Outcome|
 |---|---|---|---|
 |INT-01|Create while paused, publish, enable, reopen → Only released products listed|e2e/availability.spec.ts|PASS|
@@ -141,29 +167,29 @@ The following table links the prior INT fixtures to the rerun tests. A pass cove
 |INT-32|Attempt allocation of two → Quarantine unavailable|tests/operations86.test.mjs:89 INT-32/33 damaged units unavailable through return and inspection, explicit release once|PASS|
 |INT-33|Return, receive and explicitly release → No automatic availability|tests/operations86.test.mjs:89 INT-32/33 damaged units unavailable through return and inspection, explicit release once|PASS|
 |INT-34|Try checkout, enable site, collect two → Correct desk only, one reservation|tests/operations86.test.mjs:130 INT-34 optional branch handover holds HQ units once|PASS|
-|INT-35|Assign Fast, retire, add two stops and deliver → Retain rate, protect route|tests/operations86.test.mjs:142 INT-35 courier snapshot, two checkpoints and delivery + tests/operations86.test.mjs:777 assigned outlet only after courier reassignment, checkpoint and proof|PASS|
+|INT-35|Assign Fast, retire, add two stops and deliver → Retain rate, protect route|tests/operations86.test.mjs:142 INT-35 courier snapshot, two checkpoints and delivery + tests/operations86.test.mjs:778 assigned outlet only after courier reassignment, checkpoint and proof|PASS|
 |INT-36|Fail, receive return and inspect → Hold until inspection|tests/operations86.test.mjs:161 INT-36 failed route is isolated until inspected and refunded|PASS|
-|INT-37|Scan sample QR then refund. Repeat offline and reconcile. → No automatic commission|tests/operations86.test.mjs:177 INT-37 code and QR, self denial, disabled mode, refund estimate and suspended agent + tests/operations86.test.mjs:958 INT-37 offline agent estimate and reversal net to zero after receipt review|PASS Estimate only|
+|INT-37|Scan sample QR then refund. Repeat offline and reconcile. → No automatic commission|tests/operations86.test.mjs:177 INT-37 code and QR, self denial, disabled mode, refund estimate and suspended agent + tests/operations86.test.mjs:959 INT-37 offline agent estimate and reversal net to zero after receipt review|PASS Estimate only|
 |INT-38|Dispute 50, investigate and approve → Retain statement snapshot|tests/operations86.test.mjs:217 INT-38 dispute changes net once without changing the approved statement|PASS|
-|INT-39|Reserve and approve 300 → No excess or duplicate expense|tests/operations86.test.mjs:234 INT-39 petty cash reserves pending spend and reconciles through the journal + tests/operations86.test.mjs:707 agent expense reimbursement matches reviewed float and one drawer payment|PASS|
+|INT-39|Reserve and approve 300 → No excess or duplicate expense|tests/operations86.test.mjs:234 INT-39 petty cash reserves pending spend and reconciles through the journal + tests/operations86.test.mjs:708 agent expense reimbursement matches reviewed float and one drawer payment|PASS|
 |INT-40|Issue matched invoice then allocate 1,000 → No double exposure|tests/operations86.test.mjs:246 INT-40 credit includes commitments once, then pending and approved partial payment + tests/operations86.test.mjs:294 Trade rates are private, with minimum, quote snapshot and credit statement|PASS|
 |INT-41|Approve handoff, confirm as buyer and reuse → One buyer order|tests/operations86.test.mjs:326 INT-41 scoped agent handoff posts one buyer order, ranking drops after refund|PASS|
 |INT-42|Try early issue, approve, issue and return → Issued lot and one reversal|tests/operations86.test.mjs:360 INT-42 sample lot issuance and reversal once, scoped follow-up dismissal|PASS|
 |INT-43|Overlap M1, then same worker, reschedule and cancel → Enforce both resources|tests/operations86.test.mjs:389 INT-43/44 versioned source, combined capacity, staff and machine reservations|PASS|
 |INT-44|Receive second lot, move first → Apply combined occupancy|tests/operations86.test.mjs:389 INT-43/44 versioned source, combined capacity, staff and machine reservations|PASS|
-|INT-45|Assign A, then suspend and attempt decision → Recheck at posting|tests/operations86.test.mjs:20 INT-45 / INT-58 assigned transaction refuses peers, expiration and suspension at posting + tests/operations86.test.mjs:867 delegation enforcement covers settlements, disputes, voucher and settings decisions|PASS|
+|INT-45|Assign A, then suspend and attempt decision → Recheck at posting|tests/operations86.test.mjs:20 INT-45 / INT-58 assigned transaction refuses peers, expiration and suspension at posting + tests/operations86.test.mjs:868 delegation enforcement covers settlements, disputes, voucher and settings decisions|PASS|
 |INT-46|Create overlapping category campaign → Warn and prevent conflict|tests/operations86.test.mjs:497 INT-46/47 campaign conflict, best price, one redemption, refund history|PASS|
-|INT-47|Try better offer and low spend. Redeem and refund. → Single redemption, attributed net|tests/operations86.test.mjs:497 INT-46/47 campaign conflict, best price, one redemption, refund history + tests/operations86.test.mjs:898 campaign eligibility follows explicit consent at redemption|PASS|
+|INT-47|Try better offer and low spend. Redeem and refund. → Single redemption, attributed net|tests/operations86.test.mjs:497 INT-46/47 campaign conflict, best price, one redemption, refund history + tests/operations86.test.mjs:899 campaign eligibility follows explicit consent at redemption|PASS|
 |INT-48|Disable buyer coupons then restore → Only selected member affected|tests/operations86.test.mjs:526 INT-48 access rollback is account specific|PASS|
 |INT-49|Render Sinhala, deliver Tamil before and after consent → Require valid placeholders and consent|tests/operations86.test.mjs:537 INT-49 localized templates require consent, valid placeholders and unique delivery|PASS|
-|INT-50|Export, tamper, restore, interrupt, undo → Integrity and stale protection|tests/operations86.test.mjs:559 INT-50 safe settings export, tamper, conflict, quota interruption, rollback + tests/operations86.test.mjs:797 INT-50 local profile checkpoint swaps records and undo atomically, stale, quota and corruption protected|PASS Local checkpoint separate from Git backup|
-|INT-51|Inspect timeline and linked activity after order → Own payment and order only|tests/operations86.test.mjs:432 INT-51 account links order and payment, separate shopper sees no shared event + tests/operations86.test.mjs:828 customer review combines payment, ticket, loyalty, reversal and membership without cross-account leakage|PASS|
+|INT-50|Export, tamper, restore, interrupt, undo → Integrity and stale protection|tests/operations86.test.mjs:559 INT-50 safe settings export, tamper, conflict, quota interruption, rollback + tests/operations86.test.mjs:798 INT-50 local profile checkpoint swaps records and undo atomically, stale, quota and corruption protected|PASS Local checkpoint separate from Git backup|
+|INT-51|Inspect timeline and linked activity after order → Own payment and order only|tests/operations86.test.mjs:432 INT-51 account links order and payment, separate shopper sees no shared event + tests/operations86.test.mjs:829 customer review combines payment, ticket, loyalty, reversal and membership without cross-account leakage|PASS|
 |INT-52|Create variant, duplicate, stock and sell → Independent inventory|tests/operations86.test.mjs:437 INT-52 pack variants inherit independently, start empty and sell from their own balance|PASS|
 |INT-53|Reject, revise, approve and repeat → Publish approved selection only|tests/operations86.test.mjs:451 INT-53 optional review preserves prior link through rejection and publishes once|PASS|
-|INT-54|Suspend current shift, attempt charge and reactivate → Deny inactive terminal|tests/operations86.test.mjs:195 INT-54 suspension blocks an existing shift and duplicate registration + tests/operations86.test.mjs:754 terminal reassignment requires closure and reconciliation with local timestamp|PASS|
-|INT-55|Calculate 5% of 1,200 and save another draft → Shared non-posting preview|tests/operations86.test.mjs:587 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax|PASS Preview only. No policy approval or transaction|
-|INT-56|Compare 900 and 1,200 → Apply eligible bands only|tests/operations86.test.mjs:587 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax|PASS Preview only. No policy approval or transaction|
-|INT-57|Preview inclusive, exclusive and exempt → No checkout change|tests/operations86.test.mjs:587 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax|PASS Preview only. No policy approval or transaction|
-|INT-58|Advance one day and attempt direct posting → Expiry respected|tests/operations86.test.mjs:20 INT-45 / INT-58 assigned transaction refuses peers, expiration and suspension at posting + tests/operations86.test.mjs:867 delegation enforcement covers settlements, disputes, voucher and settings decisions|PASS|
-|INT-59|Merge, correct, archive and rerun scan → Preserve evidence and revalidate|tests/operations86.test.mjs:608 INT-59 merge duplicate legacy lead, preserve source, revalidate and deny replay + tests/operations86.test.mjs:908 INT-59 block orphaned documents, quarantine broken links and correct missing fields|PASS|
-|INT-60|Revise rate, change zone and restore through review → Keep historical amounts|tests/operations86.test.mjs:587 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax + tests/operations86.test.mjs:847 reviewed display settings propagate and roll back without editing orders|PASS|
+|INT-54|Suspend current shift, attempt charge and reactivate → Deny inactive terminal|tests/operations86.test.mjs:195 INT-54 suspension blocks an existing shift and duplicate registration + tests/operations86.test.mjs:755 terminal reassignment requires closure and reconciliation with local timestamp|PASS|
+|INT-55|Calculate 5% of 1,200 and save another draft → Shared non-posting preview|tests/operations86.test.mjs:588 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax|PASS Preview only. Demo reviews covered separately. No financial posting|
+|INT-56|Compare 900 and 1,200 → Apply eligible bands only|tests/operations86.test.mjs:588 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax|PASS Preview only. Demo reviews covered separately. No financial posting|
+|INT-57|Preview inclusive, exclusive and exempt → No checkout change|tests/operations86.test.mjs:588 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax|PASS Preview only. Demo reviews covered separately. No financial posting|
+|INT-58|Advance one day and attempt direct posting → Expiry respected|tests/operations86.test.mjs:20 INT-45 / INT-58 assigned transaction refuses peers, expiration and suspension at posting + tests/operations86.test.mjs:868 delegation enforcement covers settlements, disputes, voucher and settings decisions|PASS|
+|INT-59|Merge, correct, archive and rerun scan → Preserve evidence and revalidate|tests/operations86.test.mjs:609 INT-59 merge duplicate legacy lead, preserve source, revalidate and deny replay + tests/operations86.test.mjs:909 INT-59 block orphaned documents, quarantine broken links and correct missing fields|PASS|
+|INT-60|Revise rate, change zone and restore through review → Keep historical amounts|tests/operations86.test.mjs:588 INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax + tests/operations86.test.mjs:848 reviewed display settings propagate and roll back without editing orders|PASS|

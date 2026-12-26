@@ -1,6 +1,36 @@
-# Final local frontend acceptance
+# Frontend demonstration acceptance
 
-## Local delivery review · 2026-12-26
+## Final closure · 2026-12-26
+
+**Frontend demonstration functionally complete. Production readiness pending.** BIMKETHA-FINAL-CLOSURE approves configurable examples and six-branch delivery. The GitHub result is verified separately after committing this evidence. See [delivery scope](FINAL-FRONTEND-GITHUB-DELIVERY.md).
+
+At application and test revision c7804355a9f26e64a9da28d1c20e51521ff307f9, customer acceptance remains 71/71. Administrative acceptance moves from 306/310 to 310/310. Verified original requirements rise from 377/381 (98.95%) to 381/381 (100%). The additional 10/10 stay outside this denominator. These figures cover the defined local scenarios. They do not count every possible combination of data, devices or production integrations.
+
+|Area|Verified|Total|
+|---|---:|---:|
+|Public storefront|23|23|
+|Identity and access|12|12|
+|Customer workspace|27|27|
+|Checkout and payments|9|9|
+|Marketing agent|39|39|
+|Franchise member|47|47|
+|Outlet POS|33|33|
+|Bulk & packaging|34|34|
+|Warehouse & procurement|22|22|
+|Wholesale & distribution|13|13|
+|Delivery & fulfillment|10|10|
+|Head office ERP|59|59|
+|Finance & settlement|23|23|
+|Marketing & academy|16|16|
+|Support & governance|14|14|
+|Additional|10|10|
+
+The [register](FINAL-FRONTEND-REQUIREMENTS.csv) retains previous audit classifications. Four references now pass based on configuration calculations, scoped rendering, independent review and browser persistence under the [approved demo](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md). UX-05-025 covers agent incentives, UX-06-035 and UX-12-033 use one royalty model and UX-13-011 covers isolated tax. The underlying workspace record is separate from any financial posting.
+
+[Regression](FINAL-FRONTEND-REGRESSION.md) covers 643 unique cases, two clean browser runs, 60 integration fixtures and separate layout and control sweeps. [Performance](FINAL-FRONTEND-PERFORMANCE.md) passed all 16 route medians with residual mobile Tea variability. [Limitations](FRONTEND-KNOWN-LIMITATIONS.md) include C01, physical devices, receipt printing, local data and real services. [Production decisions](FINAL-FRONTEND-OWNER-DECISIONS.md) remain open. No production rates or real transaction authority are implied.
+
+## Historical local delivery review · before owner approval
+
 
 **Frontend complete except owner decisions** for the previously accepted local scope. Production readiness is pending. No new commercial behavior or GitHub publication was authorized. All four preview-dependent references remain open. The 36 new regression cases include explicit limits on unavailable behavior. They do not grant approval or close the four requirements.
 

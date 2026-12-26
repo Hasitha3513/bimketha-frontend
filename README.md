@@ -1,12 +1,12 @@
 # BIMKETHA frontend
 
-[Local delivery](docs/FINAL-FRONTEND-GITHUB-DELIVERY.md) · [Functional inventory](docs/FRONTEND-FUNCTIONAL-INVENTORY.md) · [Commercial preview controls](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) · [Known limitations](docs/FRONTEND-KNOWN-LIMITATIONS.md)
+[GitHub delivery](docs/FINAL-FRONTEND-GITHUB-DELIVERY.md) · [Functional inventory](docs/FRONTEND-FUNCTIONAL-INVENTORY.md) · [Commercial preview controls](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) · [Known limitations](docs/FRONTEND-KNOWN-LIMITATIONS.md)
 
-Run `node --import tsx tests/business-configuration.test.mjs` to check the non-posting controls separately. The owner has not authorized configuration changes or GitHub publication.
+Run `node --import tsx tests/business-configuration.test.mjs` to check the non-posting controls separately. BIMKETHA-FINAL-CLOSURE authorizes simulated configuration and six-branch GitHub delivery only. Production financial rules, merging and deployment remain outside scope.
 
 React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local correction branch `fix/frontend-final-acceptance` starts at V8.8 `5bcdf41dc8fd05d3c3696a47ec00db52cf60a200`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused on this local branch.
 
-See [final frontend sign-off](docs/FINAL-FRONTEND-SIGNOFF.md), [corrections](docs/FINAL-FRONTEND-CORRECTIONS.md), [regression evidence](docs/FINAL-FRONTEND-REGRESSION.md), [requirements](docs/FINAL-FRONTEND-REQUIREMENTS.csv), [performance](docs/FINAL-FRONTEND-PERFORMANCE.md) and [pending owner decisions](docs/FINAL-FRONTEND-OWNER-DECISIONS.md).
+See [final frontend sign-off](docs/FINAL-FRONTEND-SIGNOFF.md), [corrections](docs/FINAL-FRONTEND-CORRECTIONS.md), [regression evidence](docs/FINAL-FRONTEND-REGRESSION.md), [requirements](docs/FINAL-FRONTEND-REQUIREMENTS.csv), [performance](docs/FINAL-FRONTEND-PERFORMANCE.md) and [production decisions](docs/FINAL-FRONTEND-OWNER-DECISIONS.md).
 
 See the [V8.8 product LCP and mobile TBT report](docs/V8.8-PERFORMANCE-ACCEPTANCE.md) and the [V8.8 comparison data](docs/V8.8-COLD-RUNS.csv).
 
@@ -120,6 +120,10 @@ Edit the service worker in `src/features/mobile/bk-sw.ts`. TypeScript generates 
 The [workspace index](docs/WORKSPACE-RULES.md) links all 310 entries to their rules. It lists decision inputs, evidence and which entries can use local data or apply a transaction. The 11 policy files live under `src/features/records/policies/`. Policies provide a result or hold reason as fields change. The same checks run when saving and advancing a record. Linked values are checked for changes at review and posting. Operators can assign one follow-up per revision.
 
 Use `UX-13-005` to try a hold. Enter a reference, an amount of 50, an invoice total of 100 and receipts of 60. Save and reopen the record. Changing the amount to 60 gives an open receivable of 40 and enables review. For a payment allocation, select a local approved invoice with an available balance first. Use a second demo operator for approval.
+
+## Business settings
+
+Open [Operations](http://localhost:4310/admin.html#operations) → Policies for Bonus, Royalty and Tax. Preview values, save a draft, submit and switch to an independent demo reviewer. Expand a revision to restore it as a draft. The same approved royalty terms appear under the franchise outlet. [Examples and precedence](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) describe these non-posting calculations. Use [POS](http://localhost:4310/admin.html#pos) for shifts and [Partners](http://localhost:4310/admin.html#applications) for agent and franchise applications. Physical mobile, screen reader and receipt printer checks remain pending.
 
 ## Exercise the workflows
 

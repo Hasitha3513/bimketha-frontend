@@ -1,4 +1,277 @@
-# Local delivery performance
+# Final demonstration performance
+
+**All eight route medians meet every target on both profiles.** Compare Delivery (28ad417) to Closure (c780435). The [CSV](FINAL-FRONTEND-COLD-RUNS.csv) contains 48 samples for each plus 96 earlier historical rows. All 48 Delivery rows matched fresh extraction of the existing reports, whose build hashes matched the retained output. The pre-edit production output matched that build. We reused these samples under the same conditions. All 48 Closure samples were fresh. Each page passed the requested language, route, visible content and build identity checks. The photo query opened /guide/tea/?photos=1.
+
+Use scripts/performance/cold.mjs and aggregate.py as described under Reproduction below. Same machine, Node 24.22.0, npm 11.19.1, Lighthouse 13.9.1, Chromium 141.0.7390.37, en-US, Asia/Colombo daytime, localhost:4310, simulated mobile and desktop preset. One fresh Chromium process per sample, three samples per group in series after all browser checks. Rename the two default output labels to Delivery and Closure. Tables show independent medians [minimum, maximum] and Closure minus Delivery. Calculate pass counts before display rounding.
+
+|Target|Delivery mobile|Closure mobile|Delivery desktop|Closure desktop|
+|---|---:|---:|---:|---:|
+|Performance ≥90 mobile and ≥95 desktop|8|8|8|8|
+|FCP ≤1,800 ms|8|8|8|8|
+|LCP ≤2,500 ms|8|8|8|8|
+|TBT ≤200 ms|8|8|8|8|
+|CLS ≤0.100|8|8|8|8|
+|SEO, accessibility and Best Practices each 100|8|8|8|8|
+|All together out of eight|8|8|8|8|
+
+## Investigation
+
+- Mobile Tea LCP rose from 1,758 to 2,409 ms and Performance fell from 99 to 97. One image candidate of size 71,676 remained in all six samples. Each made 42 requests, with the same images and three fewer bytes overall on Closure. Observed, unsimulated LCP ranged from 55–69 ms before and 55–70 ms after. Slower simulated results were already present in Delivery (2,557 ms). The data do not establish a new blocking resource or a single cause. Keep watching this route, especially on real mobile networks.
+- Retained individual LCP misses on Tea (2,511 ms) and Tea Guide (2,556 ms). Guide median improved by 45 ms. Tamil mobile TBT peaked at 195 ms. The mobile Tea category has only 91 ms of median LCP margin.
+- Desktop Cinnamon transferred 273,330 additional median bytes. Two candidate runs requested four existing bimketha-pop0–3-small.webp images totaling 273,332 bytes. One did not. Desktop Cinnamon median LCP fell by about 5 ms. The resource difference is measured, its timing cause is uncertain. No artwork or animations were suppressed.
+- Lab medians do not establish field performance or physical accessibility.
+
+## Mobile medians and ranges
+
+| Route | Metric | Delivery median [min, max] | Closure median [min, max] | Delta |
+|---|---|---:|---:|---:|
+| / | Perf | 99 [99, 99] | 99 [99, 99] | 0 |
+| / | FCP_ms | 1654.77 [1563.27, 1654.83] | 1654.88 [1555.41, 1656.08] | 0.11 |
+| / | LCP_ms | 1654.77 [1563.27, 1654.83] | 1654.88 [1555.41, 1656.08] | 0.11 |
+| / | TBT_ms | 28.0 [22, 55.5] | 42.5 [29.5, 75.5] | 14.5 |
+| / | CLS | 0 [0, 0] | 0 [0, 0] | 0 |
+| / | SI_ms | 1969.84 [1935.7, 2050.2] | 1913.56 [1824.22, 2249.93] | -56.28 |
+| / | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | Requests | 43 [43, 43] | 43 [43, 43] | 0 |
+| / | Total_B | 954691 [954691, 954691] | 954684 [954684, 954684] | -7 |
+| / | Image_B | 497288 [497288, 497288] | 497288 [497288, 497288] | 0 |
+| / | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| / | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| / | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /category/tea/ | Perf | 99 [96, 99] | 97 [96, 99] | -2 |
+| /category/tea/ | FCP_ms | 1558.33 [1503.97, 1562.67] | 1548.97 [1504.11, 1559.61] | -9.37 |
+| /category/tea/ | LCP_ms | 1758.17 [1756.33, 2556.95] | 2409.26 [1751.47, 2510.57] | 651.08 |
+| /category/tea/ | TBT_ms | 80.5 [79.5, 90.5] | 72 [65.5, 83.5] | -8.5 |
+| /category/tea/ | CLS | 0.01499 [0.01499, 0.02317] | 0.01541 [0.01447, 0.018] | 0.00042 |
+| /category/tea/ | SI_ms | 2337.49 [2283.13, 2427.14] | 2311.63 [2302.66, 2586.32] | -25.87 |
+| /category/tea/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | Requests | 42 [42, 42] | 42 [42, 42] | 0 |
+| /category/tea/ | Total_B | 1097797 [1097797, 1097797] | 1097794 [1097794, 1097794] | -3 |
+| /category/tea/ | Image_B | 640952 [640952, 640952] | 640952 [640952, 640952] | 0 |
+| /category/tea/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /category/tea/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /category/tea/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /guide/tea/ | Perf | 97 [97, 98] | 98 [96, 98] | 1 |
+| /guide/tea/ | FCP_ms | 1504.83 [1503.94, 1558.69] | 1553.58 [1503.33, 1566.16] | 48.75 |
+| /guide/tea/ | LCP_ms | 1804.92 [1756.19, 1806.04] | 1760.16 [1753.58, 2555.83] | -44.76 |
+| /guide/tea/ | TBT_ms | 139 [129.5, 146.5] | 98 [66, 98.5] | -41 |
+| /guide/tea/ | CLS | 0.00208 [0.00208, 0.00208] | 0.00208 [0.00208, 0.00208] | 0.0 |
+| /guide/tea/ | SI_ms | 2755.59 [2687.9, 2761.15] | 2750.55 [2489.9, 2773.22] | -5.03 |
+| /guide/tea/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | Requests | 41 [41, 41] | 41 [41, 41] | 0 |
+| /guide/tea/ | Total_B | 1098018 [1098018, 1098018] | 1098016 [1098016, 1098016] | -2 |
+| /guide/tea/ | Image_B | 641072 [641072, 641072] | 641072 [641072, 641072] | 0 |
+| /guide/tea/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /guide/tea/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /guide/tea/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /?guide=tea&photos=1 | Perf | 98 [97, 99] | 99 [99, 99] | 1 |
+| /?guide=tea&photos=1 | FCP_ms | 1653.73 [1649.79, 1655.09] | 1655.04 [1654.96, 1656.57] | 1.3 |
+| /?guide=tea&photos=1 | LCP_ms | 1653.73 [1649.79, 1655.09] | 1655.04 [1654.96, 1656.57] | 1.3 |
+| /?guide=tea&photos=1 | TBT_ms | 98 [64.5, 143.5] | 70 [64.5, 87] | -28 |
+| /?guide=tea&photos=1 | CLS | 0 [0, 0] | 0 [0, 0] | 0 |
+| /?guide=tea&photos=1 | SI_ms | 2490.25 [2270.3, 2558.37] | 2315.61 [2223.46, 2340.94] | -174.64 |
+| /?guide=tea&photos=1 | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | Requests | 44 [44, 44] | 44 [44, 44] | 0 |
+| /?guide=tea&photos=1 | Total_B | 1281307 [1281307, 1281307] | 1281300 [1281300, 1281300] | -7 |
+| /?guide=tea&photos=1 | Image_B | 823904 [823904, 823904] | 823904 [823904, 823904] | 0 |
+| /?guide=tea&photos=1 | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /?guide=tea&photos=1 | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /?guide=tea&photos=1 | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /product/ceylon-black-tea/ | Perf | 98 [98, 98] | 99 [98, 99] | 1 |
+| /product/ceylon-black-tea/ | FCP_ms | 1504.34 [1504.32, 1546.24] | 1504.01 [1503.82, 1555.8] | -0.33 |
+| /product/ceylon-black-tea/ | LCP_ms | 1580.41 [1546.24, 1580.42] | 1579.77 [1555.8, 1580.01] | -0.63 |
+| /product/ceylon-black-tea/ | TBT_ms | 115.5 [109, 134.5] | 93.5 [89.5, 128.5] | -22.0 |
+| /product/ceylon-black-tea/ | CLS | 0.00208 [0.00208, 0.00208] | 0.00208 [0.00208, 0.00208] | 0.0 |
+| /product/ceylon-black-tea/ | SI_ms | 2511.85 [2504.51, 2671.7] | 2413.32 [2388.8, 2471.13] | -98.52 |
+| /product/ceylon-black-tea/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | Requests | 38 [38, 38] | 38 [38, 38] | 0 |
+| /product/ceylon-black-tea/ | Total_B | 951001 [951001, 951001] | 950998 [950998, 950998] | -3 |
+| /product/ceylon-black-tea/ | Image_B | 494022 [494022, 494022] | 494022 [494022, 494022] | 0 |
+| /product/ceylon-black-tea/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /product/ceylon-black-tea/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /product/ceylon-black-tea/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /category/cinnamon/ | Perf | 98 [98, 98] | 99 [97, 99] | 1 |
+| /category/cinnamon/ | FCP_ms | 1549.94 [1548.64, 1553.3] | 1504.44 [1504.0, 1545.23] | -45.5 |
+| /category/cinnamon/ | LCP_ms | 1976.94 [1976.64, 1978.8] | 2030.01 [1974.73, 2331.66] | 53.07 |
+| /category/cinnamon/ | TBT_ms | 115.5 [110, 118.5] | 51 [48, 69.5] | -64.5 |
+| /category/cinnamon/ | CLS | 0.01874 [0.01874, 0.01879] | 0.015 [0.01499, 0.01541] | -0.00374 |
+| /category/cinnamon/ | SI_ms | 2491.42 [2354.55, 2551.27] | 2321.73 [2312.61, 2353.66] | -169.69 |
+| /category/cinnamon/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | Requests | 43 [43, 43] | 43 [43, 43] | 0 |
+| /category/cinnamon/ | Total_B | 1130975 [1130975, 1130975] | 1130973 [1130973, 1130973] | -2 |
+| /category/cinnamon/ | Image_B | 674132 [674132, 674132] | 674132 [674132, 674132] | 0 |
+| /category/cinnamon/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /category/cinnamon/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /category/cinnamon/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /si/ | Perf | 98 [97, 98] | 99 [99, 99] | 1 |
+| /si/ | FCP_ms | 1556.21 [1505.76, 1560.38] | 1505.13 [1504.57, 1505.37] | -51.09 |
+| /si/ | LCP_ms | 1556.21 [1505.76, 1560.38] | 1505.13 [1504.57, 1505.37] | -51.09 |
+| /si/ | TBT_ms | 133.5 [122.5, 163] | 101 [78.5, 108.0] | -32.5 |
+| /si/ | CLS | 0 [0, 0] | 0 [0, 0] | 0 |
+| /si/ | SI_ms | 2590.99 [2391.64, 2703.83] | 2459.1 [2449.62, 2680.84] | -131.9 |
+| /si/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | Requests | 45 [45, 45] | 45 [45, 45] | 0 |
+| /si/ | Total_B | 1188334 [1188334, 1188334] | 1188330 [1188330, 1188330] | -4 |
+| /si/ | Image_B | 497288 [497288, 497288] | 497288 [497288, 497288] | 0 |
+| /si/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /si/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /si/ | Font_B | 359594 [359594, 359594] | 359594 [359594, 359594] | 0 |
+| /ta/ | Perf | 98 [98, 98] | 98 [96, 99] | 0 |
+| /ta/ | FCP_ms | 1505.4 [1505.25, 1564.59] | 1504.91 [1504.75, 1506.27] | -0.48 |
+| /ta/ | LCP_ms | 1505.4 [1505.25, 1564.59] | 1504.91 [1504.75, 1506.27] | -0.48 |
+| /ta/ | TBT_ms | 129 [107.0, 157.5] | 139.5 [115, 195] | 10.5 |
+| /ta/ | CLS | 0 [0, 0] | 0 [0, 0] | 0 |
+| /ta/ | SI_ms | 2539.62 [2446.66, 2545.04] | 2410.31 [2229.68, 2524.5] | -129.32 |
+| /ta/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /ta/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /ta/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /ta/ | Requests | 45 [45, 45] | 45 [45, 45] | 0 |
+| /ta/ | Total_B | 1023703 [1023703, 1023703] | 1023699 [1023699, 1023699] | -4 |
+| /ta/ | Image_B | 497288 [497288, 497288] | 497288 [497288, 497288] | 0 |
+| /ta/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /ta/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /ta/ | Font_B | 194866 [194866, 194866] | 194866 [194866, 194866] | 0 |
+
+## Desktop medians and ranges
+
+| Route | Metric | Delivery median [min, max] | Closure median [min, max] | Delta |
+|---|---|---:|---:|---:|
+| / | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | FCP_ms | 440.01 [417.76, 447.3] | 406.38 [405.26, 425.97] | -33.63 |
+| / | LCP_ms | 440.01 [417.76, 447.3] | 406.38 [405.26, 425.97] | -33.63 |
+| / | TBT_ms | 0 [0, 0] | 0 [0, 0] | 0 |
+| / | CLS | 0.00352 [0.00352, 0.00352] | 0.00352 [0.00352, 0.00352] | 0.0 |
+| / | SI_ms | 677.9 [633.73, 696.01] | 652.27 [626.08, 674.21] | -25.63 |
+| / | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| / | Requests | 48 [48, 48] | 48 [48, 48] | 0 |
+| / | Total_B | 1341999 [1341999, 1341999] | 1341992 [1341992, 1341992] | -7 |
+| / | Image_B | 884596 [884596, 884596] | 884596 [884596, 884596] | 0 |
+| / | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| / | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| / | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /category/tea/ | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | FCP_ms | 396.64 [364.44, 400.17] | 375.4 [364.71, 376.76] | -21.24 |
+| /category/tea/ | LCP_ms | 400.17 [385.56, 554.52] | 389.9 [385.89, 390.26] | -10.28 |
+| /category/tea/ | TBT_ms | 0 [0, 1.5] | 0 [0, 0.5] | 0 |
+| /category/tea/ | CLS | 0.00941 [0.00891, 0.0102] | 0.0103 [0.01027, 0.01352] | 0.00089 |
+| /category/tea/ | SI_ms | 679.34 [654.89, 720.07] | 718.51 [655.9, 728.06] | 39.18 |
+| /category/tea/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/tea/ | Requests | 43 [43, 43] | 43 [43, 43] | 0 |
+| /category/tea/ | Total_B | 1485105 [1485105, 1485105] | 1485102 [1485102, 1485102] | -3 |
+| /category/tea/ | Image_B | 1028260 [1028260, 1028260] | 1028260 [1028260, 1028260] | 0 |
+| /category/tea/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /category/tea/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /category/tea/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /guide/tea/ | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | FCP_ms | 364.46 [363.51, 377.12] | 365.47 [364.16, 385.0] | 1.01 |
+| /guide/tea/ | LCP_ms | 526.15 [391.12, 527.81] | 386.84 [385.0, 508.33] | -139.31 |
+| /guide/tea/ | TBT_ms | 0 [0, 0] | 0 [0, 2.5] | 0 |
+| /guide/tea/ | CLS | 0.00395 [0.00395, 0.00397] | 0.00395 [0.00395, 0.00397] | 0.0 |
+| /guide/tea/ | SI_ms | 880.12 [877.83, 906.08] | 889.3 [823.46, 891.49] | 9.18 |
+| /guide/tea/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /guide/tea/ | Requests | 41 [41, 41] | 41 [41, 41] | 0 |
+| /guide/tea/ | Total_B | 1463164 [1463164, 1463164] | 1463162 [1463162, 1463162] | -2 |
+| /guide/tea/ | Image_B | 1006218 [1006218, 1006218] | 1006218 [1006218, 1006218] | 0 |
+| /guide/tea/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /guide/tea/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /guide/tea/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /?guide=tea&photos=1 | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | FCP_ms | 405.64 [405.18, 417.87] | 419.17 [403.98, 436.79] | 13.53 |
+| /?guide=tea&photos=1 | LCP_ms | 405.64 [405.18, 417.87] | 419.17 [403.98, 436.79] | 13.53 |
+| /?guide=tea&photos=1 | TBT_ms | 0 [0, 8] | 2 [0, 15] | 2 |
+| /?guide=tea&photos=1 | CLS | 0.00352 [0.00352, 0.00354] | 0.00352 [0.00352, 0.00352] | 0.0 |
+| /?guide=tea&photos=1 | SI_ms | 792.37 [770.89, 836.15] | 823.88 [781.59, 891.91] | 31.51 |
+| /?guide=tea&photos=1 | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /?guide=tea&photos=1 | Requests | 44 [44, 44] | 44 [44, 44] | 0 |
+| /?guide=tea&photos=1 | Total_B | 1646453 [1646453, 1646453] | 1646446 [1646446, 1646446] | -7 |
+| /?guide=tea&photos=1 | Image_B | 1189050 [1189050, 1189050] | 1189050 [1189050, 1189050] | 0 |
+| /?guide=tea&photos=1 | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /?guide=tea&photos=1 | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /?guide=tea&photos=1 | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /product/ceylon-black-tea/ | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | FCP_ms | 419.28 [418.97, 425.42] | 416.61 [403.6, 417.71] | -2.67 |
+| /product/ceylon-black-tea/ | LCP_ms | 419.28 [418.97, 425.42] | 416.61 [403.6, 417.71] | -2.67 |
+| /product/ceylon-black-tea/ | TBT_ms | 0 [0, 1] | 0 [0, 0] | 0 |
+| /product/ceylon-black-tea/ | CLS | 0.00454 [0.00454, 0.00454] | 0.00454 [0.00264, 0.00454] | 0.0 |
+| /product/ceylon-black-tea/ | SI_ms | 866.4 [742.29, 871.5] | 778.8 [759.35, 799.38] | -87.6 |
+| /product/ceylon-black-tea/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /product/ceylon-black-tea/ | Requests | 43 [43, 43] | 43 [43, 43] | 0 |
+| /product/ceylon-black-tea/ | Total_B | 1422703 [1422703, 1422703] | 1422700 [1422700, 1422700] | -3 |
+| /product/ceylon-black-tea/ | Image_B | 965724 [965724, 965724] | 965724 [965724, 965724] | 0 |
+| /product/ceylon-black-tea/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /product/ceylon-black-tea/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /product/ceylon-black-tea/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /category/cinnamon/ | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | FCP_ms | 365.04 [364.95, 377.83] | 364.94 [364.09, 365.29] | -0.1 |
+| /category/cinnamon/ | LCP_ms | 430.83 [426.19, 508.82] | 426.18 [425.11, 551.9] | -4.65 |
+| /category/cinnamon/ | TBT_ms | 0 [0, 2] | 0 [0, 0] | 0 |
+| /category/cinnamon/ | CLS | 0.01051 [0.00921, 0.0147] | 0.01046 [0.00962, 0.01606] | -5e-05 |
+| /category/cinnamon/ | SI_ms | 735.88 [726.52, 751.83] | 734.9 [686.35, 749.12] | -0.98 |
+| /category/cinnamon/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /category/cinnamon/ | Requests | 44 [44, 44] | 48 [44, 48] | 4 |
+| /category/cinnamon/ | Total_B | 1518283 [1518283, 1518283] | 1791613 [1518281, 1791613] | 273330 |
+| /category/cinnamon/ | Image_B | 1061440 [1061440, 1061440] | 1334772 [1061440, 1334772] | 273332 |
+| /category/cinnamon/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /category/cinnamon/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /category/cinnamon/ | Font_B | 126188 [126188, 126188] | 126188 [126188, 126188] | 0 |
+| /si/ | Perf | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | FCP_ms | 379.1 [365.79, 382.49] | 379.4 [364.69, 387.55] | 0.3 |
+| /si/ | LCP_ms | 379.1 [365.79, 382.49] | 379.4 [364.69, 387.55] | 0.3 |
+| /si/ | TBT_ms | 11.5 [7, 32] | 14.5 [5, 21] | 3.0 |
+| /si/ | CLS | 0.00066 [0.00066, 0.00066] | 0.00066 [0.00066, 0.00066] | 0.0 |
+| /si/ | SI_ms | 801.16 [794.02, 886.0] | 797.65 [783.22, 811.88] | -3.51 |
+| /si/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /si/ | Requests | 50 [50, 50] | 50 [50, 50] | 0 |
+| /si/ | Total_B | 1575642 [1575642, 1575642] | 1575638 [1575638, 1575638] | -4 |
+| /si/ | Image_B | 884596 [884596, 884596] | 884596 [884596, 884596] | 0 |
+| /si/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /si/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /si/ | Font_B | 359594 [359594, 359594] | 359594 [359594, 359594] | 0 |
+| /ta/ | Perf | 99 [99, 99] | 99 [95, 99] | 0 |
+| /ta/ | FCP_ms | 365.57 [364.74, 378.9] | 365.88 [365.16, 387.25] | 0.31 |
+| /ta/ | LCP_ms | 811.64 [806.58, 811.7] | 814.04 [802.26, 1577.4] | 2.41 |
+| /ta/ | TBT_ms | 9.0 [5.0, 15.5] | 11 [5.5, 17] | 2.0 |
+| /ta/ | CLS | 0.00054 [0.00054, 0.00054] | 0.00054 [0, 0.00054] | 0.0 |
+| /ta/ | SI_ms | 778.65 [752.18, 802.73] | 750.75 [699.0, 754.22] | -27.9 |
+| /ta/ | SEO | 100 [100, 100] | 100 [100, 100] | 0 |
+| /ta/ | A11y | 100 [100, 100] | 100 [100, 100] | 0 |
+| /ta/ | BP | 100 [100, 100] | 100 [100, 100] | 0 |
+| /ta/ | Requests | 50 [50, 50] | 50 [50, 50] | 0 |
+| /ta/ | Total_B | 1411011 [1411011, 1411011] | 1411007 [1411007, 1411007] | -4 |
+| /ta/ | Image_B | 884596 [884596, 884596] | 884596 [884596, 884596] | 0 |
+| /ta/ | JS_B | 220772 [220772, 220772] | 220771 [220771, 220771] | -1 |
+| /ta/ | CSS_B | 26596 [26596, 26596] | 26596 [26596, 26596] | 0 |
+| /ta/ | Font_B | 194866 [194866, 194866] | 194866 [194866, 194866] | 0 |
+
+## Historical delivery comparison
 
 The [sample file](FINAL-FRONTEND-COLD-RUNS.csv) retains the 96 earlier rows and adds 48 fresh Delivery rows. Compare Final (accepted correction baseline) to Delivery, three independent cold profiles per route and device. Prior Final rows exactly matched re-aggregation of all 48 saved Lighthouse reports. The clean build at c99ba51 and its test-only successor f6d1ee1 is byte-identical to the prior saved production output. No second baseline rebuild was needed. Same host, Chrome, tools, daylight theme, production origin and serial procedure as below. No slow samples excluded.
 

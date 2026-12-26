@@ -1,18 +1,22 @@
-# Local delivery and remote comparison
+# Six-branch delivery
 
-Owner authorization for publication is NO. The only GitHub operation here was read-only branch inspection against https://github.com/Hasitha3513/bimketha-frontend.git. No push, dry-run push, tracking change, PR, merge, tag, visibility change or deployment was performed. No CI run was started by this work.
+BIMKETHA-FINAL-CLOSURE supersedes the previous local-only delivery. The owner authorizes these six heads on the public repository [Hasitha3513/bimketha-frontend](https://github.com/Hasitha3513/bimketha-frontend). No tags, main update, merge, pull request, release or deployment. This document records the pre-publication scope. The owner receipt records the final commit, backup digest and live result after committing this file.
 
-On 2026-12-26 the fetch and push URLs matched. git ls-remote --heads origin returned V8.3 at `572b61fb6c7726d46cb1a3d14d26e10283f0ed60` and main at `5c5b1e305b7693d6db58678efe680cd4d750e093`. None of the following six names appeared. No same-name upstream, ahead/behind pair, remote SHA or verified remote branch URL exists for them.
+|Branch|SHA before closure|Unpublished increment|Remote at intake|
+|---|---|---:|---|
+|feature/v8.4-frontend-business-logic-audit|01c30456bad7aae28036a4994735c6134cfae186|19|Absent|
+|feature/v8.5-frontend-functional-completion|998648ba3d988a909d817284fb7fcbe353b376f8|22|Absent|
+|feature/v8.6-remaining-frontend-completion|eb1d9aa50fd15f7cb9ef17c6a0d60af6096e77d2|24|Absent|
+|feature/v8.7-mobile-paint-recovery|ffb679b4c83f76651ca87d0fe2089f68e9321514|4|Absent|
+|feature/v8.8-product-lcp-mobile-tbt|5bcdf41dc8fd05d3c3696a47ec00db52cf60a200|5|Absent|
+|fix/frontend-final-acceptance|28ad4170e485650282e31c0492d5d331f6b10655|10|Absent|
 
-|Local branch|Local SHA at intake|Remote head|Unpublished increment at intake|
-|---|---|---|---:|
-|feature/v8.4-frontend-business-logic-audit|01c30456bad7aae28036a4994735c6134cfae186|Absent|19|
-|feature/v8.5-frontend-functional-completion|998648ba3d988a909d817284fb7fcbe353b376f8|Absent|22|
-|feature/v8.6-remaining-frontend-completion|eb1d9aa50fd15f7cb9ef17c6a0d60af6096e77d2|Absent|24|
-|feature/v8.7-mobile-paint-recovery|ffb679b4c83f76651ca87d0fe2089f68e9321514|Absent|4|
-|feature/v8.8-product-lcp-mobile-tbt|5bcdf41dc8fd05d3c3696a47ec00db52cf60a200|Absent|5|
-|fix/frontend-final-acceptance|c99ba5169d4a4c892091c5aa23ad3be760e129a3|Absent|8|
+The chain starts at published V8.3 `572b61fb6c7726d46cb1a3d14d26e10283f0ed60`. The existing 84 commits include the previous two local delivery commits. Only the correction head advances. Main at intake was `5c5b1e305b7693d6db58678afe680cd4d750e093`.
 
-The verified ancestry chain contains 82 prior unpublished commits. Only the final correction branch advances locally. Read its delivery SHA with `git rev-parse fix/frontend-final-acceptance`. The owner delivery receipt includes the post-commit SHA, bundle location, byte size and checksum. The file `branches.txt` beside the bundle records exact restored tips. This report does not grant permission to publish.
+## Release checks
 
-The repository backup uses git bundle create with --all, git bundle verify, a separate mirror clone, full fsck, exact local tip comparison and a check that all unpublished commit IDs are reachable in the restore. Keep browser data and any ordinary uncommitted files separate. See [backup notes](FINAL-FRONTEND-CORRECTIONS.md).
+- Verify both origin URLs, GitHub access and live refs. The workflow API reported zero workflows, hooks returned an empty list and Pages returned HTTP 404. No deployment configuration appeared in the outgoing history. No authorization to deploy.
+- Inventory all paths in the outgoing commits, including later removals. Scan new reachable blobs and commit messages since V8.3 for credential signatures, personal paths and contacts, sensitive filenames, generated files and opaque strings. The apparent home path was a relative storefront import crossing a line boundary in the scan. Pattern checks cannot guarantee the absence of every secret.
+- Require a clean tree and compare committed application files with tested c780435. Back up with `git bundle create <external-file> --all`. Verify the bundle, restore into an isolated mirror, run full fsck, compare every head and check the old and new unpublished commit sets against the restored history. Preserve earlier bundles. Browser storage and ordinary uncommitted files are outside a Git bundle.
+- Refresh origin without tags. Require new, identical or fast-forward heads. Use the exact table names as both sides of each refs/heads/ refspec. Run an atomic dry run with push.followTags=false before the atomic push with upstream tracking. Stop on conflict.
+- Fetch the six tracking references, compare local and live SHA with git ls-remote, confirm expected upstream names and zero divergence, compare main before and after, and count any local commits missing from remotes. Check workflow activity. A local commit or a dry run alone cannot establish publication.

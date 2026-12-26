@@ -2,7 +2,7 @@
 
 ## Delivery disposition
 
-No demonstration configuration changes or activation were authorized. Keep all prior settings. D01–D03 retain NEEDS_BUSINESS_DECISION for four references. [BC-01–36](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) records the supported previews and unimplemented options separately. D04–D14 remain provisional and apply only to their documented local flows.
+BIMKETHA-FINAL-CLOSURE approves D01–D03 as [configurable local demonstrations](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) and retains D04–D14 under the following demo boundaries. No production commercial or statutory approval was given.
 
 |Decision|Rechecked boundary|
 |---|---|
@@ -20,15 +20,15 @@ No demonstration configuration changes or activation were authorized. Keep all p
 
 Evidence includes tests/operations86.test.mjs, tests/bimketha-frontend-flows.test.mjs, tests/business-configuration.test.mjs and the [integration register](FINAL-FRONTEND-REGRESSION.md). These checks do not imply that every proposed configuration option exists.
 
-## Pending owner inputs
+## Production decisions still required
 
-All 14 decisions remain unapproved. Preserve current demo defaults pending explicit owner review. Only D01–D03 block the four requirement IDs below. D02 covers both sides of one revision.
+All 14 production decisions remain open. D02 covers both sides of one revision.
 
 |ID|Local demonstration|Owner decision needed|
 |---|---|---|
-|D01 · UX-05-025|Disabled, fixed, threshold or progressive bonus preview|Define qualifying fulfilled sales, period, thresholds, rates, cap, return window, reversals and approver.|
-|D02 · UX-06-035 and UX-12-033|One dated fixed, percentage or tiered royalty preview for member and HQ|Agree turnover basis, exclusions, deductions and refunds, tiers, fee, settlement interval, due date, offsets, receivable treatment and sign-off.|
-|D03 · UX-13-011|Isolated inclusive, exclusive or exempt tax preview|Obtain jurisdiction, taxable items, rates, evidence for exemptions, effective dates, rounding, invoice disclosure and return treatment.|
+|D01 · UX-05-025|Disabled, fixed, percent, threshold, target, whole and marginal bonuses with caps|Define qualifying fulfilled sales, period, thresholds, rates, cap, return window, reversals and approver.|
+|D02 · UX-06-035 and UX-12-033|Shared dated agreement with disabled, free, fixed, percent, combined and tiered modes|Agree turnover basis, exclusions, deductions and refunds, tiers, fee, settlement interval, due date, offsets, receivable treatment and sign-off.|
+|D03 · UX-13-011|Dated inclusive, exclusive, exempt, disabled and zero-rate examples with invoice, product and category overrides|Obtain jurisdiction, taxable items, rates, evidence for exemptions, effective dates, rounding, invoice disclosure and return treatment.|
 |D04|Manual commission review, available balance checks|Confirm clearing delay, holds, payout approval and reversal handling.|
 |D05|Independent statement review|Confirm settlement cycle, deductions and dispute authority.|
 |D06|Separate unpublished delivery and refund guidance|Approve service areas, timing, charges, cancellation and return criteria and final customer copy.|
