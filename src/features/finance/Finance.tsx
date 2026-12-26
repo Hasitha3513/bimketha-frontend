@@ -1,3 +1,6 @@
+import {canReview} from '../operations/authority'
+import { Reconciliation } from './Reconciliation'
+import { staff } from '../admin/assignments'
 import { FinanceDesk } from './FinanceDesk'
 import { unmatch } from './operations'
 import { useState } from 'react'
@@ -6,6 +9,7 @@ import { EditorForm, choices, Tabs, useNotice } from '../admin/controls'
 import { Grid, Export, money, Metrics, useSearch } from '../admin/ui'
 import { book, trial, journals, raise, decide, chart, closed, closeThrough, type AccountKey } from './books'
 export function Finance() {
+  const actor=staff()
   const rows = book(),
     t = trial(rows),
     manual = journals(),
@@ -48,7 +52,7 @@ export function Finance() {
             <td>{r.credit}</td>
             <td>{money(r.amount)}</td>
             <td>
-              {[r.debit, r.credit].includes('Bank') && (
+              {actor?.role!=='Finance reviewer' && [r.debit, r.credit].includes('Bank') && (
                 <button
                   onClick={() =>
                     run(() =>
@@ -104,11 +108,12 @@ export function Finance() {
       <Tabs
         items={{
           Ledger: ledger,
-          'Financial operations': <FinanceDesk />,
+          'Liabilities & settlements': <Reconciliation/>,
+          ...(actor?.role==='Finance reviewer'?{}:{'Financial operations': <FinanceDesk />}),
           'Trial balance': statements,
           'Journal review': (
             <>
-              <div className="tools">
+              {!actor && <div className="tools">
                 <label>
                   Demo operator{' '}
                   <select value={operator()} onChange={(e) => save('operator', e.target.value)}>
@@ -117,8 +122,8 @@ export function Finance() {
                     <option>Reviewer</option>
                   </select>
                 </label>
-              </div>
-              <EditorForm
+              </div>}
+              {actor?.role!=='Finance reviewer' && <EditorForm
                 title="Manual journal"
                 fields={[
                   ['detail', 'Narration'],
@@ -128,7 +133,7 @@ export function Finance() {
                 ]}
                 submit={(v) => raise(v.detail, v.debit as AccountKey, v.credit as AccountKey, +v.amount)}
                 label="Submit for review"
-              />
+              />}
               {notice}
               <p>Switch demo operator to review a different maker’s journal.</p>
               {manual.map((r) => (
@@ -142,11 +147,11 @@ export function Finance() {
                   <p>
                     {r.debit} / {r.credit} · {r.by} {r.checked && '→ ' + r.checked}
                   </p>
-                  {r.status === 'Pending' && (
+                  {r.status === 'Pending' && actor?.role!=='Finance operator' && (
                     <div className="actions">
                       {['Approve', 'Reject'].map((s, i) => (
                         <button
-                          disabled={r.by === operator()}
+                          disabled={!canReview(r.id,r.by)}
                           key={s}
                           onClick={() => run(() => decide(r.id, !i), s + ' · ' + r.id)}
                         >
@@ -157,12 +162,12 @@ export function Finance() {
                   )}
                 </section>
               ))}
-              <EditorForm
+              {!actor && <EditorForm
                 title={'Close manual posting periods · ' + (closed() || 'None closed')}
                 fields={[['date', 'Through', 'date']]}
                 label="Close through date"
                 submit={(v) => closeThrough(v.date)}
-              />
+              />}
             </>
           ),
         }}

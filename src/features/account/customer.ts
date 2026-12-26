@@ -1,3 +1,4 @@
+import { orderStatus } from '../orders/status'
 import type { Basket, Order } from '../storefront/model'
 import {
   t,
@@ -221,7 +222,7 @@ const Customer = (() => {
               '<span><b>' +
               esc(list[active].id) +
               '</b> · ' +
-              stages()[list[active].stage] +
+              stages(!!list[active].shipping)[list[active].stage] +
               '</span>' +
               icon('next'),
             'Customer.delivery(' + active + ')',
@@ -233,7 +234,7 @@ const Customer = (() => {
       `<div class="cuHomeBody">
    <div class="cuQuick">${quick('order', L.orders, go('orders'), list.length)}${quick('heart', wish(), 'saved()', visibleLikes().length)}${quick('address', L.addresses, go('addresses'), book().length)}</div>
    ${track}<div class="cuRows">${rows.join('')}</div>
-   <div class="cuFoot">${button(art('discover') + Club.name(), 'Customer.club()')}${isPreview ? '' : button(art('exit') + T('Sign out', 'ඉවත් වන්න', 'வெளியேறு'), 'Member.leave(this)')}</div>
+   <div class="cuFoot">${button(art('discover') + Club.name(), 'Customer.club()')}${isPreview ? '' : button(T('Switch account','ගිණුම මාරු කරන්න','கணக்கை மாற்று'),'Member.switchAccount(this)') + button(art('exit') + T('Sign out', 'ඉවත් වන්න', 'வெளியேறு'), 'Member.leave(this)')}</div>
    </div>`,
       'cuHome',
     )
@@ -340,14 +341,19 @@ const Customer = (() => {
               '</b></div>',
           )
           .join('')
+        const status = orderStatus(o, lang)
         body += `<section class="cuOrder"><div class="row"><strong>${esc(o.id)}</strong><b>${money(o.amount)}</b></div>
-    <small>${o.cancellation?.status === 'Cancelled' ? T('Cancelled', 'අවලංගු කළා', 'ரத்து செய்யப்பட்டது') : stages()[o.stage]} · ${o.gift ? giftKind(o.gift.kind) : o.shipping ? T('Pickup', 'ලබාගැනීම', 'கடையில் பெறுதல்') : gCostLabel()}</small>
+    <small>${status.cancelled ? status.cancellation : o.stage === 0 || o.stage === 4 ? status.payment : stages(!!o.shipping)[o.stage]} · ${o.gift ? giftKind(o.gift.kind) : o.shipping ? T('Pickup', 'ලබාගැනීම', 'கடையில் பெறுதல்') : gCostLabel()}</small>
     ${items}${o.promo ? dealLine({ ...o.promo, name: esc(o.promo.label) }) : ''}${o.gift ? giftTracking(o) : ''}
+    ${o.stage < 4 ? '<ol class="trackingSteps">' + stages(!!o.shipping).slice(0,4).map((label,step) =>
+      '<li' + (step === o.stage ? ' aria-current="step"' : '') + '>' +
+      (step < o.stage ? '✓ ' : '') + (step === o.stage ? '<strong>'+esc(label)+'</strong>' : esc(label)) + '</li>').join('')+'</ol>' : ''}
+    ${o.pickupSite?'<p>'+esc(o.pickupSite)+'</p>':''}
+    ${o.stops?.map(s=>'<p>'+esc(new Date(s.at).toLocaleString())+' · '+esc(s.note)+'</p>').join('')||''}
     ${o.tracking ? '<p>' + esc(o.courier) + ' · ' + esc(o.tracking) + '</p>' : ''}
     ${o.issue ? '<p>' + esc(o.issue) + '</p>' : ''}
     ${o.proof ? '<p>' + esc(o.proof) + '</p>' : ''}
-    ${o.cancellation?.status === 'Pending' ? '<p>' + T('Cancellation under review', 'අවලංගු කිරීම සලකා බලමින්', 'ரத்து கோரிக்கை பரிசீலனையில்') + '</p>' : ''}
-    ${o.cancellation?.status === 'Declined' ? '<p>' + T('Cancellation declined', 'අවලංගු කිරීම ප්‍රතික්ෂේප විය', 'ரத்து கோரிக்கை நிராகரிக்கப்பட்டது') + '</p>' : ''}
+    ${!status.cancelled && status.cancellation ? '<p>' + status.cancellation + '</p>' : ''}
     ${o.stage < 2 && !o.cancellation ? button(T('Cancel order', 'ඇණවුම අවලංගු කරන්න', 'ஆர்டரை ரத்து செய்க'), 'Customer.request(' + n + ',false,true)', 'ccBtn') : ''}
     ${o.claim ? '<small>' + T('Return', 'ආපසු යැවීම', 'திரும்பப் பெறுதல்') + ' · ' + esc({ Requested: T('Requested', 'ඉල්ලීම ලැබුණා', 'கோரப்பட்டது'), Approved: T('Approved', 'අනුමතයි', 'அங்கீகரிக்கப்பட்டது'), Declined: T('Declined', 'ප්‍රතික්ෂේප විය', 'நிராகரிக்கப்பட்டது'), Refunded: T('Refunded', 'මුදල් ආපසු දුන්නා', 'திருப்பித் தரப்பட்டது') }[o.claim.state] || o.claim.state) + '</small>' : ''}
     ${o.payment?.correction ? '<p>' + esc(o.payment.correction) + '</p>' + button(T('Correct payment reference', 'බැංකු අංකය නිවැරදි කරන්න', 'வங்கி எண்ணைத் திருத்தவும்'), 'Customer.request(' + n + ',true)', 'ccBtn') : ''}

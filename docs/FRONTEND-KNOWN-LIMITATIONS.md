@@ -1,0 +1,8 @@
+# Frontend limits and follow-up
+
+- D01–D03 support [approved demonstration calculations](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md). Production commercial and tax decisions remain open.
+- Calculate keeps entries in the mounted form. Save drafts before switching tools or reloading. Standalone settings export covers configuration terms. It is not a complete backup of browser accounts or historical statement data.
+- **C01 is open.** Playwright WebKit 26.0 on this Ubuntu host crashes on direct navigation after history changes and reload, even with a minimal local control. Do not infer a physical Safari issue. A historical wildlife timeout and a 430 px navigation timeout were not reproduced in the delivery sweeps. Firefox reported autoplay and font-preload warnings.
+- Physical Android Chrome, iOS Safari, TalkBack, VoiceOver and paper receipt printing are pending. Check real keyboard and language input, screen reader announcement and focus, zoom, scroll, cart, checkout, offline reopening, real paper widths and switching between current and historical receipts. A lab accessibility score is not a physical-device test.
+- Local storage can be lost with the profile or when quotas are exhausted. Git backups do not include browser records. Local checks do not establish production access control, multi-user integrity or remote synchronization.
+- Demo login, payment, commission, tax, invoice, settlement, notification and recovery results do not authorize real transactions. Production requires separate business and statutory review, trusted identity, persistence, financial integrations and operational controls. No backend or deployment is part of this delivery.

@@ -1,3 +1,4 @@
+import { orderStatus } from '../src/features/orders/status.ts'
 import { feature } from '../scripts/features.mjs'
 // Exercise account rendering and state changes with isolated, fictional customer records.
 import { strict as assert } from 'node:assert'
@@ -36,6 +37,7 @@ for (let lang = 0; lang < 3; lang++) {
   }
   const listing = { innerHTML: '', insertAdjacentHTML() {} }
   const ctx = {
+    orderStatus,
     lang,
     t: (...v) => v[lang],
     tr: (v) => v[lang],

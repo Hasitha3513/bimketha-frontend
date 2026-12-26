@@ -1,3 +1,4 @@
+import { orderStatus } from '../orders/status'
 import type { Order } from '../storefront/model'
 import { opts, c, s, F, day, line, openBox, L, action, bagBtn, art, save } from '../explore/club'
 import { esc, $, sum, get, tr, money, toast, set, lang, icon, dlg, P } from '../storefront/start'
@@ -95,19 +96,16 @@ function sample(stage = 2) {
   )
 }
 function track(o: Order, orders: Order[], i: number) {
-  if (o.cancellation?.status === 'Cancelled')
+  const status = orderStatus(o, lang)
+  if (status.cancelled)
     return openBox(
       L('delivery'),
-      '<p>' + esc(o.id) + ' · ' + s('Cancelled', 'අවලංගු කළා', 'ரத்து செய்யப்பட்டது') + '</p>',
+      '<p>' + esc(o.id) + ' · ' + status.summary + '</p>',
     )
   const r = o.gift?.recipient || o.delivery || {},
     slot = o.gift?.slot || r.slot || '',
     p = [4, 28, 72, 97, 0][o.stage] || 0
-  const labels = stages().slice(0, 4)
-  if (o.shipping) {
-    labels[2] = s('Ready for pickup', 'ලබාගත හැක', 'பெறத் தயார்')
-    labels[3] = collect()
-  }
+  const labels = stages(!!o.shipping).slice(0, 4)
   const place = o.gift ? gAddressText(r) : esc(r.address || places()[o.shipping ?? 0] || '')
   openBox(
     L('delivery'),
@@ -115,7 +113,7 @@ function track(o: Order, orders: Order[], i: number) {
    ${
      i >= 0
        ? `<select aria-label="${L('delivery')}" data-shop-change="track">${opts(
-           orders.map((x, n) => [n, esc(x.id) + ' · ' + stages()[x.stage]]),
+           orders.map((x, n) => [n, esc(x.id) + ' · ' + (x.stage === 0 || x.stage === 4 || x.cancellation || x.claim?.state === 'Refunded' ? orderStatus(x, lang).summary : stages(!!x.shipping)[x.stage])]),
            i,
          )}</select>`
        : '<b>BK-DEMO</b>'

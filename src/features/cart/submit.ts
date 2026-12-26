@@ -1,9 +1,12 @@
+import {checkCoupon} from '../promotions/coupons.ts'
+import {confirmHandoff} from '../partners/agent.ts'
+import {pickupSites} from '../delivery/routes.ts'
 import { allocate } from '../inventory/lots.ts'
 import { activeUser, shop } from '../account/profiles.ts'
 import type { Content } from '../catalog/types.ts'
 import { availableUnits } from '../inventory/stock.ts'
 import { perform } from '../../shared/storage.ts'
-import { capture, orders, type Order } from '../orders/fulfillment.ts'
+import { allOrders, capture, orders, type Order } from '../orders/fulfillment.ts'
 
 /** Rescheduling an existing order must not consume stock again. */
 export function validateOrders(content: Content, before: Order[], after: Order[]) {
@@ -27,6 +30,11 @@ export function validateOrders(content: Content, before: Order[], after: Order[]
     }
     if (
       ![0, 1].includes(order.stage) ||
+      order.route || order.stops || order.originReceipt || (order.pickupSite && (!order.shipping||!pickupSites().some(o=>o.id===order.pickupSite))) ||
+      order.claim || order.cancellation || order.issue || order.proof || order.tracking ||
+      allOrders().some(({order: saved}) => saved.id === order.id) ||
+      (order.delivery?.fee !== undefined && (!Number.isSafeInteger(order.delivery.fee) ||
+        order.delivery.fee < 0 || order.delivery.fee > order.amount)) ||
       !Number.isFinite(order.amount) ||
       order.amount < 0 ||
       !Object.keys(order.items).length
@@ -53,6 +61,13 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
       const ids = new Set(before.map((o) => o.id))
       const additions = after.filter((o) => !ids.has(o.id))
       if (additions.length > 1) throw Error('Submit one order at a time.')
+      const revision = body.bagRevision
+      if (revision !== undefined) {
+        const pending = additions[0]
+        if (!pending || pending.gift || revision !== user.data.bag?.revision ||
+            JSON.stringify(user.data.bag.value) !== JSON.stringify(pending.items))
+          throw Error('Bag changed. Refresh before placing this order.')
+      }
       for (const order of after) {
         const old = before.find((o) => o.id === order.id)
         if (old) {
@@ -68,9 +83,12 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
           }
           after[after.indexOf(order)] = old
         } else {
-          const extra = order as Order & { redeem?: number; referral?: string; credit?: number }
+          const extra = order as Order & { redeem?: number; referral?: string; credit?: number; cardId?: string; cardAmount?: number }
+          checkCoupon(order)
           order.allocations = allocate(window.BimContent, order.items)
-          capture(user, order, extra.redeem, extra.referral, extra.credit)
+          capture(user, order, extra.redeem, extra.referral, extra.credit, extra.cardId, extra.cardAmount)
+          delete extra.cardId
+          delete extra.cardAmount
           delete extra.credit
           delete extra.redeem
           delete extra.referral
@@ -79,7 +97,13 @@ export function storefrontRequest(path: string, body?: Record<string, unknown>, 
       return perform(
         additions.length ? 'Checkout' : 'Reschedule',
         additions[0]?.id || user.ref,
-        () => shop(path, body, scope),
+        () => {
+          const order=additions[0] as Order & {assist?:string}
+          if(order?.assist)confirmHandoff(order.assist,order)
+          if (revision !== undefined)
+            shop('data', { kind: 'bag', revision, value: {} }, user.ref)
+          return shop(path, body, user.ref)
+        },
         user.ref,
       )
     }

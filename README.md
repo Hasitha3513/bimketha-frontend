@@ -1,19 +1,56 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. The integration branch is `feature/visual-comparisons`. It includes the preceding feature branches. Use this branch to run both pages together. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
+[GitHub delivery](docs/FINAL-FRONTEND-GITHUB-DELIVERY.md) · [Functional inventory](docs/FRONTEND-FUNCTIONAL-INVENTORY.md) · [Commercial preview controls](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) · [Known limitations](docs/FRONTEND-KNOWN-LIMITATIONS.md)
+
+Run `node --import tsx tests/business-configuration.test.mjs` to check the non-posting controls separately. BIMKETHA-FINAL-CLOSURE authorizes simulated configuration and six-branch GitHub delivery only. Production financial rules, merging and deployment remain outside scope.
+
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local correction branch `fix/frontend-final-acceptance` starts at V8.8 `5bcdf41dc8fd05d3c3696a47ec00db52cf60a200`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused on this local branch.
+
+See [final frontend sign-off](docs/FINAL-FRONTEND-SIGNOFF.md), [corrections](docs/FINAL-FRONTEND-CORRECTIONS.md), [regression evidence](docs/FINAL-FRONTEND-REGRESSION.md), [requirements](docs/FINAL-FRONTEND-REQUIREMENTS.csv), [performance](docs/FINAL-FRONTEND-PERFORMANCE.md) and [production decisions](docs/FINAL-FRONTEND-OWNER-DECISIONS.md).
+
+See the [V8.8 product LCP and mobile TBT report](docs/V8.8-PERFORMANCE-ACCEPTANCE.md) and the [V8.8 comparison data](docs/V8.8-COLD-RUNS.csv).
+
+See the [V8.7 paint recovery report](docs/V8.7-PERFORMANCE-ACCEPTANCE.md) for regression results, mobile and desktop comparisons and the [96 cold measurements](docs/V8.7-COLD-RUNS.csv).
+
+Open the [Operations desk](http://localhost:4310/admin.html#operations) for approvals, inventory corrections, reconciliation, campaigns and local recovery. For historical evidence use the last V8.6 columns in the [matrix](docs/V8.6-FRONTEND-REQUIREMENTS-MATRIX.csv). See [local acceptance](docs/V8.6-FINAL-ACCEPTANCE.md), [57 dispositions](docs/V8.6-57-REQUIREMENTS-CLOSURE.md), [integration evidence](docs/V8.6-INTEGRATION-EVIDENCE.md), [owner decisions](docs/V8.6-OWNER-DECISIONS.md), [test procedure](docs/V8.6-TEST-EVIDENCE.md) and [performance](docs/V8.6-PERFORMANCE-ACCEPTANCE.md).
+
+Historical results are preserved in [V8.5 local acceptance](docs/V8.5-FINAL-ACCEPTANCE.md), the [requirements matrix](docs/V8.5-FRONTEND-REQUIREMENTS-MATRIX.csv), [open work](docs/V8.5-REMAINING-ISSUES.md), [owner decisions](docs/V8.5-BUSINESS-DECISIONS.md), [test evidence](docs/V8.5-TEST-EVIDENCE.md) and [performance](docs/V8.5-PERFORMANCE-ACCEPTANCE.md).
+
+Earlier reports include [V8.4 acceptance](docs/V8.4-FINAL-ACCEPTANCE.md), [requirements](docs/V8.4-FRONTEND-REQUIREMENTS-MATRIX.csv), [functional gaps](docs/V8.4-FUNCTIONAL-GAP-ANALYSIS.md), [integration scenarios](docs/V8.4-CROSS-MODULE-INTEGRATION.md), [test evidence](docs/V8.4-TEST-EVIDENCE.md) and [performance](docs/V8.4-PERFORMANCE-ACCEPTANCE.md). Use a separate browser profile with fictional data. Identity, codes, payment, gift cards and payouts are local simulations. See the [acceptance guide](docs/FRONTEND-ACCEPTANCE.md) for workflow checks, branch order and known gaps.
 
 ## Run locally
 
-Use Git, npm and Node.js 24 or Node.js 22.13+ on the 22.x line. From the project root run the following commands.
+Use Git, npm and Node.js 24.15+ on 24.x (also supported on 22.22.2+ within 22.x, or 26+). See the [V8.3 baseline](docs/V8.3-BASELINE-REVIEW.md), [mobile performance acceptance](docs/V8.3-MOBILE-PERFORMANCE-ACCEPTANCE.md) and [individual cold samples](docs/V8.3-COLD-RUNS.csv). Previous reports include the [V8.2 baseline](docs/V8.2-BASELINE-REVIEW.md) and [customer experience acceptance report](docs/V8.2-CUSTOMER-UX-ACCEPTANCE.md). From the project root run the following commands.
 
 ```sh
-npm ci
+npm ci --include=dev
+npm run lint
+npm run typecheck
 npm test
 npm run build
-npm run dev
 ```
 
-Open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. Serve the entire build at the domain root on one origin. The shop, admin and offline catalog use `index.html`, `admin.html` and `offline.html` respectively.
+Use `npm run dev` for development. For verification, install the matching browsers with `npx playwright install chromium firefox webkit` if missing. Leave port 4281 available for the test preview. After the build, run these checks and start the production preview at [localhost port 4310](http://localhost:4310/).
+
+```sh
+npm run e2e -- --workers=2 --retries=0
+npm run e2e -- --workers=1 --retries=0 --repeat-each=10 -g "product photo enlarges"
+npm audit
+npm audit --omit=dev
+git diff --check
+npm run preview -- --host localhost --strictPort --port 4310
+```
+
+With the local production preview running on port 4310, use a second terminal for the additional review checks.
+
+```sh
+node --import tsx scripts/verify-review-decisions.mjs
+node --import tsx scripts/verify-workspace-evidence.mjs
+```
+
+Use [Workspaces](http://localhost:4310/admin.html#records) for decision evidence, [Finance](http://localhost:4310/admin.html#finance) for local statements and [Point of sale](http://localhost:4310/admin.html#pos) for Training, Self scan and central collection after opening a shift. Staff access is a reversible local simulation. See [role limits](docs/V8.6-PERMISSIONS-ACCEPTANCE.md).
+
+With the development server running, open the [shop](http://localhost:5173/) and [admin](http://localhost:5173/admin.html) in the same browser profile. If Vite chooses a different port, use the URLs printed by Vite. `npm run preview` serves the compiled `dist/` directory. Serve the entire build at the domain root on one origin. The shop, admin and offline catalog use `index.html`, `admin.html` and `offline.html` respectively.
 
 On Ubuntu, `bash scripts/sync-local.sh` targets the BIMKETHA frontend directory in Documents. Pass another directory as the first argument to override it. The script clones into an empty directory or fast-forwards a clean checkout with a matching origin. It leaves other branches in place. It stops on uncommitted files, unexpected origins, diverged integration commits or an active Git operation. It runs a clean npm dependency install, tests and a build. It does not push or deploy.
 
@@ -21,7 +58,7 @@ On Ubuntu, `bash scripts/sync-local.sh` targets the BIMKETHA frontend directory 
 
 The supplied transparent 2048 × 2048 master is `public/media/bimketha.webp`. Browser icons and the 400 px display mark (`bimketha-seal.webp`) use the same artwork. The editor recognises the previous default logo and preserves uploaded replacements.
 
-The shop displays labels using 24 static SVG layouts generated by Vite from the original product photography and the display mark. Each layout in `scripts/packaging.ts` defines the viewport followed by the centres, dimensions and rotations of the seals. The same assets are served during development and included in the offline build. Original photography remains unchanged.
+The shop displays labels using 24 static SVG layouts generated by Vite from the original product photography and the display mark. Each layout in `scripts/packaging.ts` defines the viewport followed by the centres, dimensions and rotations of the seals. The same assets are served during development and included in the offline build. Original photography remains unchanged. The production build also generates WebP thumbnails and AVIF landscapes. Run `npm run build` before browser tests and serve the whole output from the origin root. Set `BIMKETHA_ORIGIN` to the bare public HTTPS origin at build time when it differs from the reference site. Configure the static host to return `404.html` with status 404 on unknown paths.
 
 ## Category availability
 
@@ -83,6 +120,10 @@ Edit the service worker in `src/features/mobile/bk-sw.ts`. TypeScript generates 
 The [workspace index](docs/WORKSPACE-RULES.md) links all 310 entries to their rules. It lists decision inputs, evidence and which entries can use local data or apply a transaction. The 11 policy files live under `src/features/records/policies/`. Policies provide a result or hold reason as fields change. The same checks run when saving and advancing a record. Linked values are checked for changes at review and posting. Operators can assign one follow-up per revision.
 
 Use `UX-13-005` to try a hold. Enter a reference, an amount of 50, an invoice total of 100 and receipts of 60. Save and reopen the record. Changing the amount to 60 gives an open receivable of 40 and enables review. For a payment allocation, select a local approved invoice with an available balance first. Use a second demo operator for approval.
+
+## Business settings
+
+Open [Operations](http://localhost:4310/admin.html#operations) → Policies for Bonus, Royalty and Tax. Preview values, save a draft, submit and switch to an independent demo reviewer. Expand a revision to restore it as a draft. The same approved royalty terms appear under the franchise outlet. [Examples and precedence](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) describe these non-posting calculations. Use [POS](http://localhost:4310/admin.html#pos) for shifts and [Partners](http://localhost:4310/admin.html#applications) for agent and franchise applications. Physical mobile, screen reader and receipt printer checks remain pending.
 
 ## Exercise the workflows
 

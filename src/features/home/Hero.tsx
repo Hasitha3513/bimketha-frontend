@@ -1,3 +1,6 @@
+import { smallArt } from '../../shared/brand'
+import { useSyncExternalStore } from 'react'
+import { isNight, subscribeTheme } from '../ambience/appearance'
 import { SoundToggle } from '../ambience/Sound'
 import type { Product } from '../catalog/types.ts'
 
@@ -36,6 +39,11 @@ const line = (
   </svg>
 )
 export function Hero({ lang, site, photo, price, products, open, shop, tour, journey }: HeroProps) {
+  const night = useSyncExternalStore(subscribeTheme, isNight)
+  const landscape = photo(night ? site.moon : site.landscape)
+  const small = smallArt(landscape)
+  const builtIn = small && /^media\/(valley|moon)\.webp$/.test(landscape)
+  const art = photo(site.art)
   const text = (a: string[]) => a[lang] || a[0]
   // The original still shows five packs together. When one is paused, use individual packs.
   const alternate = site.art === 'media/reserve.webp' && spots.some(([i]) => products[i]?.hidden)
@@ -46,8 +54,12 @@ export function Hero({ lang, site, photo, price, products, open, shop, tour, jou
   return (
     <div id="landing">
       <div className="landscape" aria-hidden="true">
-        <img fetchPriority="high" src={photo(site.landscape)} alt="" />
-        <img className="moonfield" src={photo(site.moon)} alt="" fetchPriority="low" />
+        <picture>
+          {builtIn && <source media="(max-width: 1100px)" type="image/avif" srcSet={small.replace('.webp','.avif')} />}
+          {builtIn && <source media="(max-width: 1100px)" srcSet={small} />}
+          <img className={night ? 'moonfield' : undefined} fetchPriority="high" src={landscape}
+            width={1774} height={887} alt="" />
+        </picture>
         <i />
       </div>
       <div className="rdawn" />
@@ -93,7 +105,7 @@ export function Hero({ lang, site, photo, price, products, open, shop, tour, jou
               )
             })}
           </div>
-        ) : <img src={photo(site.art)} fetchPriority="high" alt="" />}
+        ) : <img src={art} srcSet={smallArt(art)} {...(site.art === 'media/reserve.webp' ? {width:900,height:356} : {})} fetchPriority="high" alt="" />}
         {!alternate && site.art === 'media/reserve.webp' &&
           spots.map(([id, x, w, y]) => {
             const product = products[id]
@@ -118,7 +130,7 @@ export function Hero({ lang, site, photo, price, products, open, shop, tour, jou
       {site.plants &&
         ['rleft', 'rright'].map((side) => (
           <div key={side} className={'rplant ' + side}>
-            <img src="media/sprig.webp" alt="" />
+            <img src={smallArt("media/sprig.webp") || "media/sprig.webp"} fetchPriority="low" decoding="async" width={300} height={303} alt="" />
           </div>
         ))}
       <div className="rbase" />

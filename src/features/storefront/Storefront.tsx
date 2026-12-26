@@ -1,7 +1,7 @@
 import { Wildlife } from '../ambience/Wildlife'
 import { CatalogRoute } from '../mobile/Offline'
-import { RefillItems, type RefillProps } from '../subscriptions/RefillItems'
-import { Shelf, Recipe, type ShelfProps, type RecipeProps } from '../recipes/Kitchen'
+import type { RefillProps } from '../subscriptions/RefillItems'
+import type { ShelfProps, RecipeProps } from '../recipes/Kitchen'
 import {
   Search,
   ProductDetail,
@@ -17,14 +17,24 @@ import { flushSync } from 'react-dom'
 
 import { Filters, Products, type CatalogProps } from '../catalog/Catalog'
 import { Hero, type HeroProps } from '../home/Hero'
-import { SignIn, type LoginProps } from '../account/SignIn'
+import type { LoginProps } from '../account/SignIn'
 
-import { Checkout, type CheckoutProps } from '../cart/Checkout'
-import { Inbox } from '../engagement/Engagement'
-import { Partner } from '../partners/Network'
+import type { CheckoutProps } from '../cart/Checkout'
+
 import { subscribe } from '../../shared/storage'
-import { MemberTools, type MemberProps } from '../account/MemberTools'
-import { Help } from './Help'
+import type { MemberProps } from '../account/MemberTools'
+
+import { deferred } from './Deferred'
+
+const SignIn = deferred('SignIn','SignIn',async () => (await import('../account/SignIn')).SignIn)
+const Shelf = deferred('Kitchen','Shelf',async () => (await import('../recipes/Kitchen')).Shelf)
+const Recipe = deferred('Kitchen','Recipe',async () => (await import('../recipes/Kitchen')).Recipe)
+const RefillItems = deferred('RefillItems','RefillItems',async () => (await import('../subscriptions/RefillItems')).RefillItems)
+const Checkout = deferred('Checkout','Checkout',async () => (await import('../cart/Checkout')).Checkout)
+const Inbox = deferred('Engagement','Inbox',async () => (await import('../engagement/Engagement')).Inbox)
+const Partner = deferred('Network','Partner',async () => (await import('../partners/Network')).Partner)
+const MemberTools = deferred('MemberTools','MemberTools',async () => (await import('../account/MemberTools')).MemberTools)
+const Help = deferred('Help','Help',async () => (await import('./Help')).Help)
 const roots = new WeakMap<Element, Root>()
 function mount(target: Element, view: ReactNode) {
   let root = roots.get(target)
@@ -63,7 +73,7 @@ function dialog(target: HTMLDialogElement, title: string, body: ReactNode, label
     dialogRoot!.render(
       <>
         <div className="row dhead">
-          <h3>{fragment(title)}</h3>
+          <h3 id="panelHeading">{fragment(title)}</h3>
           <button type="button" className="round" aria-label={label} onClick={close}>
             <X />
           </button>
@@ -143,18 +153,42 @@ declare global {
     BimViews: typeof views
   }
 }
+// Startup must not depend on a running timer clock. Post one task on
+// engines without the priority scheduler and release both ports on delivery.
+function yieldToBrowser(): Promise<void> {
+  const scheduler = (window as Window & { scheduler?: { yield?: () => Promise<void> } }).scheduler
+  if (scheduler?.yield) return scheduler.yield()
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => {
+      port1.close()
+      port2.close()
+      resolve()
+    }
+    port2.postMessage(null)
+  })
+}
+
 export default function Storefront() {
   useEffect(() => {
     window.BimViews = views
     let live = true
     let release: (() => void) | undefined
     void import('./start')
-      .then((shop) => {
-        if (live) release = shop.bindActions()
+      .then(async (shop) => {
+        // Separate module evaluation from the initial synchronous React roots.
+        // Mount and bind together so a painted control never misses its first tap.
+        await yieldToBrowser()
+        if (!live) return
+        shop.startStore()
+        release = shop.bindActions()
       })
       .catch((e) => {
-        console.error(e)
-        document.getElementById('header')!.textContent = e.message
+        if (!live) return
+        document.getElementById('firstPaint')?.remove()
+        console.error('Shop unavailable',e instanceof Error ? e.name : 'Error')
+        const header = document.getElementById('header')
+        if (header) header.textContent = 'Cannot open the shop. Check your connection and reload.'
       })
     return () => {
       live = false
@@ -163,7 +197,7 @@ export default function Storefront() {
   }, [])
   return (
     <>
-      <a id="skipCatalog" href="#catalog">
+      <a id="skipCatalog" href={location.pathname + location.search + "#catalog"}>
         Skip to products
       </a>
       <header id="header" />

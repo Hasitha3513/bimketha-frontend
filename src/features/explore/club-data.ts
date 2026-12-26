@@ -98,6 +98,7 @@ export const ClubData = (() => {
       keyof typeof labels,
       boolean
     >),
+    deliveryNote: ['', '', ''],
     memberAssistant: true,
     assistantLauncher: true,
     assistantGreetings: true,

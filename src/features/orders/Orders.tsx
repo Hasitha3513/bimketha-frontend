@@ -1,3 +1,4 @@
+import { orderStatus } from './status'
 import { pickText } from '../inventory/lots'
 import { useState } from 'react'
 import { decideCancellation, advance, orders, logistics, resolveClaim } from '../orders/fulfillment.ts'
@@ -8,12 +9,14 @@ import { media } from '../../shared/media'
 import { EditorForm, useNotice } from '../admin/controls'
 export const stages = ['Review payment', 'Confirmed', 'Dispatched', 'Delivered', 'Rejected']
 export const displayStatus = (o: ReturnType<typeof orders>[number]) =>
-  o.cancellation?.status === 'Cancelled'
+  orderStatus(o).cancelled
     ? 'Cancelled'
     : o.cancellation?.status === 'Pending'
       ? 'Cancellation requested'
       : o.claim?.state === 'Refunded'
         ? 'Refunded'
+        : o.shipping && o.stage===2 ? 'Ready for collection'
+        : o.shipping && o.stage===3 ? 'Collected'
         : stages[o.stage]
 export function webOrders() {
   return customers().flatMap((user) => orders(user).map((order) => ({ user, order })))
@@ -23,18 +26,20 @@ export function Orders() {
   const [stage, filter] = useState(-1),
     [message, notify] = useState('')
   const { run, notice } = useNotice()
-  const filters = [...stages, 'Cancelled', 'Cancellation requested', 'Refunded']
+  const filters = [...stages, 'Cancelled', 'Cancellation requested', 'Refunded', 'Ready for collection', 'Collected']
   const displayStage = (o: ReturnType<typeof orders>[number]) => filters.indexOf(displayStatus(o))
+  const selected=new URLSearchParams(location.hash.split('?')[1]).get('entry')
   const rows = webOrders().filter(
     ({ user, order }) =>
-      (stage === -1 || stage === displayStage(order)) &&
+      (!selected||order.id===selected) && (stage === -1 || stage === displayStage(order)) &&
       matches([user.name, user.email, order.id, pickText(order.allocations)].join(' ')),
   )
-  function change(ref: string, id: string, from: number, reject = false) {
+  function change(ref: string, order: ReturnType<typeof orders>[number], reject = false) {
+    const {id,stage:from}=order
     if (reject && !confirm('Reject payment for ' + id + ' and release reserved stock?')) return
     try {
       advance(ref, id, from, reject)
-      notify(id + ' · ' + stages[reject ? 4 : from + 1])
+      notify(id + ' · ' + displayStatus({...order,stage:reject ? 4 : from+1}))
     } catch (e) {
       notify(String(e))
     }
@@ -42,6 +47,7 @@ export function Orders() {
   return (
     <>
       <div className="tools">
+        {selected&&<a href="#orders">Show all orders</a>}
         {input}
         <select aria-label="Filter orders" value={stage} onChange={(e) => filter(+e.target.value)}>
           <option value={-1}>All stages</option>
@@ -97,7 +103,7 @@ export function Orders() {
           ))}
           {o.payment && (
             <p>
-              {o.payment.method} · {o.payment.reference} {o.payment.correction}
+              {orderStatus(o).summary} · {o.payment.method} · {o.payment.reference} {o.payment.correction}
             </p>
           )}
           {o.payment?.slip && (
@@ -110,6 +116,7 @@ export function Orders() {
               {o.courier} · {o.tracking}
             </p>
           )}
+          {o.pickupSite&&<p>Collect at {o.pickupSite} · use the assigned POS.</p>}
           {o.issue && <p>Failed delivery · {o.issue}</p>}
           {o.proof && <p>Handover · {o.proof}</p>}
           {displayStage(o) === 1 && !o.shipping && (
@@ -187,7 +194,7 @@ export function Orders() {
           <div className="line">
             <b>{money(o.amount)}</b>
             <div className="actions">
-              {o.stage === 0 && <button onClick={() => change(u.ref, o.id, o.stage, true)}>Reject</button>}
+              {o.stage === 0 && <button onClick={() => change(u.ref, o, true)}>Reject</button>}
               {o.stage === 0 && !o.payment?.correction && (
                 <button
                   onClick={() => {
@@ -208,19 +215,19 @@ export function Orders() {
                   {o.issue ? 'Retry delivery' : 'Record failed delivery'}
                 </button>
               )}
-              {o.stage === 2 && !o.issue && (
+              {o.stage === 2 && !o.issue && !o.pickupSite && (
                 <button
                   className="primary"
                   onClick={() => {
-                    const note = prompt('Handover reference')
+                    const note = prompt(o.shipping ? 'Collection reference' : 'Handover reference')
                     if (note?.trim()) run(() => advance(u.ref, o.id, 2, false, note))
                   }}
                 >
-                  Mark delivered
+                  {o.shipping ? 'Confirm collection' : 'Mark delivered'}
                 </button>
               )}
               {displayStage(o) < 2 && !o.payment?.correction && (
-                <button className="primary" onClick={() => change(u.ref, o.id, o.stage)}>
+                <button className="primary" onClick={() => change(u.ref, o)}>
                   {o.shipping && o.stage === 1
                     ? 'Ready for collection'
                     : ['Approve payment', 'Dispatch', 'Mark delivered'][o.stage]}

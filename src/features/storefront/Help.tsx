@@ -5,6 +5,7 @@ import { useState } from 'react'
 export function Help({ lang, contact }: { lang: number; contact: () => void }) {
   const t = (en: string, si: string, ta: string) => [en, si, ta][lang]
   const [amount, change] = useState(1000)
+  const policy = window.BimContent.club.deliveryNote?.[lang]
   const faq = directory.find((x) => x.type === 'faq')
   return (
     <section className="partnerHub">
@@ -19,6 +20,7 @@ export function Help({ lang, contact }: { lang: number; contact: () => void }) {
             'கட்டணத்தின் போது தேதியைத் தேர்ந்தெடுக்கவும். எனது ஆர்டர்களில் விநியோகத்தைக் கண்காணிக்கலாம் அல்லது பெற்ற பின் திருப்பிக் கொடுக்கக் கோரலாம்.',
           )}
         </p>
+        {policy && <p>{policy}</p>}
       </details>
       <details className="panel">
         <summary>

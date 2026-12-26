@@ -1,10 +1,13 @@
+import {leads,outlets} from './directory.ts'
+export {leads,outlets,type Outlet} from './directory.ts'
+import {rateFor} from './contracts.ts'
 import { allocate, type Allocation } from '../inventory/lots.ts'
 import { ensure, integer, perform, read, save, uid } from '../../shared/storage.ts'
-import { customers, activeUser } from '../account/profiles.ts'
+import { customers, activeUser, inactive } from '../account/profiles.ts'
 import { applications, approved } from '../orders/fulfillment.ts'
-import { record, availableUnits } from '../inventory/stock.ts'
-export type Outlet = { id: string; owner: string; name: string; active: boolean; staff: string[] }
+import { record, journal, availableUnits } from '../inventory/stock.ts'
 export type Transfer = {
+  contract?:string
   allocations?: Allocation[]
   id: string
   owner: string
@@ -14,7 +17,6 @@ export type Transfer = {
   total: number
   state: 'Requested' | 'Quoted' | 'Accepted' | 'Sent' | 'Received' | 'Declined'
 }
-export const outlets = () => read<Outlet[]>('outlets', [])
 export const transfers = () => read<Transfer[]>('transfers', [])
 export const status = () => read<Record<string, string>>('applications', {})
 export function review(ref: string, index: number, decision: string) {
@@ -22,6 +24,8 @@ export function review(ref: string, index: number, decision: string) {
   ensure(
     user &&
       applications(user)[index] &&
+      status()[ref + index] !== decision &&
+      (decision !== 'Approved' || !inactive(ref)) &&
       ['Approved', 'Rejected', 'Suspended', 'Pending'].includes(decision),
     'Unknown application.',
   )
@@ -30,7 +34,7 @@ export function review(ref: string, index: number, decision: string) {
     save('applications', { ...status(), [ref + index]: decision })
     if (role === 1) {
       const list = outlets()
-      for (const row of list.filter((x) => x.owner === ref)) row.active = decision === 'Approved'
+      for (const row of list.filter((x) => x.owner === ref)) row.active = decision === 'Approved' && !row.paused
       if (decision === 'Approved' && !list.some((x) => x.owner === ref))
         list.push({
           owner: ref,
@@ -44,20 +48,32 @@ export function review(ref: string, index: number, decision: string) {
   })
 }
 export function newOutlet(owner: string, name: string) {
+  name = name.trim()
   const p = customers().find((x) => x.ref === owner)
   ensure(
-    p && approved(p, 1) && name.trim() && !outlets().some((x) => x.name === name),
+    p && approved(p, 1) && name.trim() && !outlets().some((x) => x.name.trim().toLowerCase() === name.toLowerCase()),
     'Check outlet name and franchise approval.',
   )
   perform('New outlet', name, () =>
     save('outlets', [...outlets(), { owner, id: uid('OUT'), name, active: true, staff: ['Counter'] }]),
   )
 }
+export function pauseOutlet(id: string, paused: boolean, reason: string) {
+  const list = outlets()
+  const outlet = list.find(o => o.id === id)
+  const owner = customers().find(u => u.ref === outlet?.owner)
+  ensure(outlet && owner && approved(owner, 1) && !!outlet.paused !== paused && reason.trim(),
+    'Check membership, current outlet status and reason.')
+  outlet.paused = paused
+  outlet.active = !paused
+  perform(paused ? 'Outlet paused' : 'Outlet resumed', id + ' · ' + reason.trim(), () => save('outlets', list))
+}
 export function newStaff(id: string, name: string) {
+  name = name.trim()
   const list = outlets(),
     outlet = list.find((x) => x.id === id)
   ensure(
-    outlet?.active && outlet.owner === activeUser()?.ref && name.trim() && !outlet.staff.includes(name),
+    outlet?.active && outlet.owner === activeUser()?.ref && name.trim() && !outlet.staff.some(x => x.trim().toLowerCase() === name.toLowerCase()),
     'Check outlet access and staff name.',
   )
   outlet.staff.push(name)
@@ -97,6 +113,11 @@ export function routeStock(id: string, next: Transfer['state'], amount = 0) {
     'The request has already moved.',
   )
   if (next === 'Quoted') {
+    const rate=rateFor(item.to==='Trade'?'Trade':'Supply',item.to==='Trade'?item.owner:item.to,item.sku)
+    if(rate){
+      ensure(item.units>=rate.min&&amount===item.units*rate.price,'Check the active contract rate and minimum.')
+      item.contract=rate.id
+    }
     ensure(integer(amount), 'Enter the quoted total.')
     item.total = amount
   }
@@ -127,21 +148,115 @@ export function routeStock(id: string, next: Transfer['state'], amount = 0) {
     member ? item.owner : undefined,
   )
 }
-type Lead = { id: string; name: string; due: string; phase: string; note: string }
-export const leads = (owner: string) => read<Lead[]>('leads.' + owner, [])
-export function lead(id: string, name: string, due: string, phase: string, note: string) {
+export function lead(id: string, name: string, due: string, phase: string, note: string, revision?:number) {
   const user = activeUser()
+  name = name.trim()
+  ensure(['New','Contacted','Won','Lost'].includes(phase) && /^\d{4}-\d{2}-\d{2}$/.test(due) &&
+    Number.isFinite(Date.parse(due)) && new Date(due).toISOString().slice(0,10) === due,
+    'Check follow-up date and stage.')
   ensure(user && approved(user, 0) && name && due, 'Check access and contact details.')
   const list = leads(user.ref)
-  ensure(!id || list.some((x) => x.id === id), 'Unknown lead.')
+  const previous=list.find(x=>x.id===id)
+  ensure(!id || (previous && previous.name===name), 'Unknown lead.')
+  ensure(id || !list.some(x=>x.name.toLowerCase()===name.toLowerCase()),'Lead already exists.')
+  const history=previous?.history || []
+  ensure(revision===undefined || revision===history.length,'Refresh this lead before editing.')
+  ensure(!previous || previous.phase!==phase || previous.due!==due || previous.note!==note,'No change to follow-up.')
+  const prior=previous && !previous.history ? [{at:0,due:previous.due,phase:previous.phase,note:previous.note}] : history
   perform(
     'Sales follow-up',
     phase,
     () =>
       save('leads.' + user.ref, [
-        { id: id || uid('LEAD'), name, due, phase, note },
+        { id: id || uid('LEAD'), name, due, phase, note, history:[...prior,{at:Date.now(),due,phase,note}] },
         ...list.filter((x) => x.id !== id),
       ]),
     user.ref,
   )
+}
+
+type Expense = {outlet:string; ref:string; amount:number; note:string; at:number}
+const expenses=()=>read<Expense[]>('outletExpenses',[])
+function ownOutlet(id:string) {
+  const ref=activeUser()?.ref
+  ensure(ref && id!=='Trade','Select an active outlet.')
+  verify(id,ref)
+  return ref
+}
+export function outletExpense(id:string, ref:string, amount:number, note:string) {
+  const owner=ownOutlet(id)
+  ref=ref.trim().toUpperCase()
+  ensure(integer(amount) && ref && note.trim() && !expenses().some(x=>x.outlet===id && x.ref===ref),
+    'Check amount, reason and unique outlet reference.')
+  perform('Outlet expense',id+' · '+ref,()=>save('outletExpenses',[
+    {outlet:id,ref,amount,note:note.trim(),at:Date.now()},...expenses()
+  ]),owner)
+}
+export const outletCosts=(id:string)=>expenses().filter(x=>x.outlet===id).reduce((n,x)=>n+x.amount,0)
+export function outletStatement(id:string) {
+  ownOutlet(id)
+  const costs=expenses().filter(x=>x.outlet===id)
+  const receipts=journal().filter(m=>m.outlet===id && m.sale)
+  const sales=receipts.reduce((n,m)=>n+(m.sale||0),0)
+  const expense=costs.reduce((n,x)=>n+x.amount,0)
+  return {sales,expense,costs,receipts,net:sales-expense}
+}
+export function moveBetween(from:string,to:string,sku:number,units:number,ref:string) {
+  const owner=ownOutlet(from)
+  ownOutlet(to)
+  const c=window.BimContent
+  ref=ref.trim().toUpperCase()
+  ensure(ref && from!==to && integer(sku,0) && integer(units) && availableUnits(c,from)[sku]>=units,
+    'Check reference, outlets and available units.')
+  perform('Inter-outlet handover',ref,()=>{
+    const key='handover.'+owner
+    const refs=read<string[]>(key,[])
+    ensure(!refs.includes(ref),'Handover already recorded.')
+    const allocations=allocate(c,{[sku]:units},from)
+    for(const [outlet,delta] of [[from,-units],[to,units]] as const)
+      record(c.products.length,{outlet,allocations,units:{[sku]:delta},note:'Handover '+ref+' · '+from+' → '+to})
+    save(key,[ref,...refs])
+  },owner)
+}
+
+type Spotlight={sku:number;revision:number}
+export function spotlight(){
+  const user=activeUser()
+  if(!user || !approved(user,0))return
+  const value=read<Spotlight>('spotlight.'+user.ref,{sku:-1,revision:0})
+  const product=window.BimContent.products[value.sku]
+  return {...value,sku:product && !product.hidden ? value.sku : -1}
+}
+export function featureProduct(ref:string,sku:number,revision:number){
+  const prior=spotlight(), product=window.BimContent.products[sku]
+  ensure(prior && activeUser()?.ref===ref && prior.revision===revision,'Refresh this storefront.')
+  ensure(sku===-1 || (integer(sku,0) && product && !product.hidden),'Choose a visible product.')
+  ensure(prior.sku!==sku,'No change to storefront.')
+  if(moderated()){
+    ensure(!submissions().some(x=>x.owner===ref&&x.status==='Pending'),'Pending review.')
+    return perform('Submit storefront',ref,()=>save('featuredSubmissions',[{id:uid('LINK'),owner:ref,sku,revision,status:'Pending',reason:''},...submissions()]))
+  }
+  perform('Update agent storefront',ref,()=>save('spotlight.'+ref,{sku,revision:revision+1}))
+}
+
+import {staff} from '../admin/assignments.ts'
+type Submission={id:string;owner:string;sku:number;revision:number;status:string;reason:string}
+export const submissions=()=>read<Submission[]>('featuredSubmissions',[])
+export const moderated=()=>read('reviewFeatured',false)
+export function toggleModeration(){
+  ensure(staff()===undefined&&!submissions().some(x=>x.status==='Pending'),'Review pending changes first.')
+  perform('Storefront review mode',String(!moderated()),()=>save('reviewFeatured',!moderated()))
+}
+export function moderate(id:string,accept:boolean,reason:string){
+  const list=submissions(),r=list.find(x=>x.id===id)
+  ensure(staff()===undefined&&r?.status==='Pending'&&reason.trim(),'Check pending proposal and evidence.')
+  const current=read<Spotlight>('spotlight.'+r.owner,{sku:-1,revision:0})
+  const product=window.BimContent.products[r.sku]
+  if(accept)ensure(current.revision===r.revision&&customers().some(u=>u.ref===r.owner&&approved(u,0))&&(r.sku===-1||product&&!product.hidden),'Refresh member and product.')
+  r.status=accept?'Published':'Rejected'
+  r.reason=reason
+  perform('Featured product '+r.status,id,()=>{
+    if(accept)save('spotlight.'+r.owner,{sku:r.sku,revision:r.revision+1})
+    save('featuredSubmissions',list)
+  })
 }

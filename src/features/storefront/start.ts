@@ -1,6 +1,8 @@
 export { bindActions } from './actions'
 import type { Basket } from '../storefront/model'
 import type { ReactElement } from 'react'
+import { visit, closeRoute, restore, switchRouteLanguage } from '../catalog/navigation'
+import { parseRoute } from '../catalog/discovery'
 import { openLinkedGuide } from '../buying-guides/store'
 import { BK, SiteModel, site } from './core'
 import { custom, applyWebsite, customMenu, isPreview, beginPromotions } from './sections'
@@ -25,7 +27,8 @@ type Control<K extends string> = K extends 'offersBtn'
 const $ = <K extends string>(id: K) => document.getElementById(id) as Control<K>,
   { get, set, items: P, categories: C, escape: esc } = BK
 const params = new URLSearchParams(location.search)
-let lang = SiteModel.preview ? Number(params.get('lang') || 0) : +get('lang', site.locale),
+let revealObserver: IntersectionObserver | undefined
+let lang = SiteModel.preview ? Number(params.get('lang') || 0) : (parseRoute(new URL(location.href), +get('lang', site.locale))?.lang ?? 0),
   category = -1,
   bag = get('bag', {}),
   likes = get('likes', []),
@@ -109,6 +112,17 @@ document.addEventListener('click', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') dismiss()
+  if (e.key === 'Tab' && dlg.open && !$('memberGate').open) {
+    const scope = dlg.querySelector('dialog[open]') || dlg
+    const controls = Array.from(scope.querySelectorAll<HTMLElement>(
+      'a[href],button:enabled,input:enabled,select:enabled,textarea:enabled,[tabindex]',
+    )).filter(el => el.tabIndex >= 0 && el.getClientRects().length)
+    const first = controls[0], last = controls.at(-1)
+    if (first && last && document.activeElement === (e.shiftKey ? first : last)) {
+      e.preventDefault()
+      ;(e.shiftKey ? last : first).focus()
+    }
+  }
 })
 function header() {
   reserveHeader()
@@ -123,19 +137,26 @@ function menu() {
 }
 function home() {
   shut()
+  category = -1
+  renderShop()
+  visit('home', -1)
   window.scrollTo(0, 0)
 }
 function switchLang(l: number) {
+  if (![0,1,2].includes(l)) return
+  switchRouteLanguage(l)
   lang = l
   set('lang', lang)
+  void Club.saveCatalog().catch(() => {})
   draw()
+  openLocation()
 }
-function draw() {
+function draw(renderCatalog = true) {
   document.documentElement.lang = ['en', 'si', 'ta'][lang]
   $('skipCatalog').textContent = t('Skip to products', 'නිෂ්පාදන වෙත යන්න', 'பொருட்களுக்குச் செல்லவும்')
   header()
   reserveHero()
-  reserveStore()
+  reserveStore(renderCatalog)
   footer()
   applyWebsite()
   Club.drawExtra()
@@ -144,15 +165,19 @@ function draw() {
 }
 
 const dlg = $('panel')
+let opener: HTMLElement | null
 function shut() {
   clearInterval(filmTimer)
   dlg.close()
 }
 dlg.onclose = () => {
+  closeRoute()
   if ($('toast')?.parentElement === dlg) document.body.append($('toast'))
   if (!dlg.open) {
     clearInterval(filmTimer)
     Customer.clear()
+    if (!document.querySelector('dialog[open]') && document.activeElement === document.body)
+      (opener?.isConnected ? opener : document.querySelector<HTMLElement>('#filters .active, #skipCatalog'))?.focus({preventScroll:true})
     if (dlg.matches('.aAccount,.cuHome,.cuPage')) {
       window.BimViews.closeDialog()
       dlg.replaceChildren()
@@ -166,15 +191,17 @@ dlg.onclick = (e) => {
   }
 }
 function show(title: string, body: string | ReactElement, cl = '') {
+  if (!dlg.open && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) opener = document.activeElement
   dlg.removeAttribute('aria-label')
   clearInterval(filmTimer)
   dismiss()
-  dlg.removeAttribute('aria-labelledby')
+  dlg.setAttribute('aria-labelledby','panelHeading')
   dlg.className = cl
   window.BimViews.dialog(dlg, title, body, t('Close', 'වසන්න', 'மூடுக'), shut)
   const menu = dlg.querySelector<HTMLElement>('.list')
   if (menu) customMenu(menu, true)
   if (!dlg.open) dlg.showModal()
+  else dlg.querySelector<HTMLElement>('.dhead button')?.focus({preventScroll:true})
   dlg.scrollTop = 0
 }
 function toast(s: string) {
@@ -237,29 +264,37 @@ const storefrontAppState = {
 window.addEventListener('pageshow', (e) => {
   if (e.persisted) location.reload()
 })
-draw()
-if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
-Club.init()
-Flash.init()
-if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
-  openLinkedGuide(params.get('guide')!)
+function openLocation() {
+  restore(n => { category = n }, n => { lang = n; draw() })
 }
-
-if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
+export function startStore() {
+  // Direct public routes resolve availability and filter before rendering cards.
+  const initialRoute = parseRoute(new URL(location.href))
+  // A fresh home can paint the header and hero before the below-fold grid.
+  // Hash navigation and browser history still need synchronous scroll targets.
+  draw(isPreview || !initialRoute || (initialRoute.kind === 'home' && !!location.hash))
+  openLocation()
+  if (!isPreview) window.addEventListener('popstate', openLocation)
+  if (site.gifts && !isPreview && !params.has('discover') && params.get('gift') === '1') openGift()
+  Club.init()
+  Flash.init()
+  if (!isPreview && !params.has('discover') && !dlg.open && params.has('guide')) {
+    openLinkedGuide(params.get('guide')!)
+  }
+  if (!params.has('discover') && !params.has('providerReturn')) beginPromotions()
+}
 function reveal() {
+  revealObserver?.disconnect()
   if (paused) return
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const obs = new IntersectionObserver((entries) => {
+  const obs = revealObserver = new IntersectionObserver((entries) => {
     for (const entry of entries)
       if (entry.isIntersecting) {
         const el = entry.target as HTMLElement
-        el.animate(
-          [
-            { opacity: 0, transform: 'translateY(26px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 540, easing: 'ease-out', fill: 'backwards', delay: Number(el.dataset.delay) },
-        )
+        // Keep the hit areas stationary when a shopper taps during the entrance.
+        const timing = { duration: 540, easing: 'ease-out', fill: 'backwards' as const, delay: Number(el.dataset.delay) }
+        el.animate([{ opacity: 0 }, { opacity: 1 }], timing)
+        el.querySelector('.visual img')?.animate([{ translate: '0 26px' }, { translate: '0 0' }], timing)
         obs.unobserve(el)
       }
   })
@@ -280,7 +315,11 @@ window.addEventListener('storage', (e) => {
   )
     renderShop()
   if (e.key === 'bimketha.browser.records' && Member.active()) syncCustomer()
-  if (e.key === 'bimketha.browser.liveRevision' && !dlg.open && !$('memberGate').open) location.reload()
+  if (e.key === 'bimketha.browser.liveRevision') {
+    const active = $('memberGate').open ? $('memberGate') : dlg
+    if (!active.open || active.querySelector('#productView,.bgReader')) location.reload()
+    else active.addEventListener('close', () => location.reload(), { once: true })
+  }
   if (e.key && e.key === BK.storageKey('likes')) {
     likes = get('likes', []).filter((i) => P[+i])
     renderShop()
@@ -292,9 +331,7 @@ window.addEventListener('storage', (e) => {
   }
   if (e.key === 'bimketha.browser.lang') {
     if ($('memberGate').open) return
-    lang = +get('lang', 0)
-    shut()
-    draw()
+    switchLang(+get('lang', 0))
   }
   if (e.key && e.key === BK.storageKey('orders') && dlg.open && dlg.classList.contains('cuHome')) account()
 })

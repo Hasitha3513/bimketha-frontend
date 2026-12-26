@@ -27,6 +27,7 @@ import { Customer } from '../account/customer'
 import { Flash } from '../promotions/flash'
 import { add, cart, checkout } from '../cart/checkout'
 import { assistant, ask, speak, makeGift } from '../assistant/advisor'
+import { smallArt } from '../../shared/brand'
 import { askBim, bimImage } from '../assistant/identity'
 import { play, spin, claim, progress, deals, consume, deliveryFee } from '../rewards/rewards'
 import { passport, look, scan } from '../passport/lookup'
@@ -192,7 +193,7 @@ function panelArt(k: string) {
     seasons: 'media/moon.webp',
     mobile: 'media/mood2.webp',
   }
-  return `<img loading="lazy" alt="" src="${artSrc(images[k])}">`
+  return `<img loading="lazy" alt="" src="${smallArt(artSrc(images[k])) || artSrc(images[k])}">`
 }
 function tiles(ks: string[]) {
   return ks.map((k) => action(art(k) + L(k) + Member.badge(k), "open('" + k + "')", 'ccTile')).join('')
@@ -263,7 +264,7 @@ function drawExtra() {
     .filter((k) => !c.showcase || !ms.includes(k))
     .map((k) => link(k))
     .join('')}</div></div>`
-  $('store').prepend(block)
+  $('catalog').after(block)
   if (F('mobile')) {
     document.body.insertAdjacentHTML(
       'beforeend',
@@ -301,6 +302,23 @@ function detailLinks(i: number) {
     '</div>'
   )
 }
+async function saveCatalog() {
+  if (isPreview || window !== top || !F('mobile') || !navigator.serviceWorker) return
+  const worker = (await navigator.serviceWorker.ready).active
+  worker?.postMessage({
+    mode: c.offline ? 'save' : 'clear',
+    brand: site.brand,
+    lang,
+    items: items().map(i => ({
+      title: prod(i).name,
+      price: prod(i).price,
+      size: prod(i).size,
+      // Blob URLs expire with the creating document. Keep the stable local reference.
+      img: site.products[i]?.img.startsWith('/bk-image/') ? site.products[i].img : prod(i).img,
+    })),
+  })
+}
+
 function init() {
   const jump = params.get('discover')
   if (!isPreview) {
@@ -338,21 +356,7 @@ function init() {
     if ('serviceWorker' in navigator)
       navigator.serviceWorker
         .register('/bk-sw.js')
-        .then(async (reg) => {
-          const worker = (await navigator.serviceWorker.ready).active
-          if (worker)
-            worker.postMessage({
-              mode: c.offline ? 'save' : 'clear',
-              brand: site.brand,
-              lang,
-              items: items().map((i) => ({
-                title: prod(i).name,
-                price: prod(i).price,
-                size: prod(i).size,
-                img: prod(i).img,
-              })),
-            })
-        })
+        .then(saveCatalog)
         .catch(() => {})
   }
   if (jump) {
@@ -412,6 +416,7 @@ const Club = {
   updateGroup,
   addresses,
   init,
+  saveCatalog,
   drawExtra,
   open,
   home,

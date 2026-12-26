@@ -3,6 +3,8 @@ import { allOrders, logistics, advance } from '../orders/fulfillment'
 import { saleable, availableUnits } from '../inventory/stock'
 import { issue } from '../finance/operations'
 export type Offer = {
+  recipients?:string
+  dispatch?:string
   buyer: string
   sku: number
   units: number
@@ -39,6 +41,10 @@ export function prepare(o: Offer) {
   const amount = estimate(o),
     p = window.BimContent.products[o.sku]
   ensure(o.buyer.trim() && o.consent && o.valid >= today(), 'Confirm buyer consent and expiry.')
+  if(o.recipients||o.dispatch){
+    const recipients=o.recipients?.split(',').map(x=>x.trim().toLowerCase())||[]
+    ensure(recipients.length===o.units&&recipients.every(Boolean)&&new Set(recipients).size===o.units&&o.dispatch&&o.dispatch>=today()&&Number.isFinite(Date.parse(o.dispatch)),'Supply one distinct fictional recipient per pack and a dispatch date.')
+  }
   const quote: Quote = {
     ...o,
     amount,
@@ -185,5 +191,22 @@ export function updateStop(
     }
     s.note = note
     save('route.stops', list)
+  })
+}
+
+import {allocate} from '../inventory/lots.ts'
+import {record} from '../inventory/stock.ts'
+import {aging} from '../finance/operations.ts'
+import {staff} from '../admin/assignments.ts'
+type GiftProof={id:string;recipient:string;proof:string;movement:string;at:number}
+export const giftProofs=()=>read<GiftProof[]>('corporateHandover',[])
+export function handGift(id:string,recipient:string,proof:string){
+  const q=quotes().find(x=>x.id===id&&x.state==='Invoiced')
+  ensure(staff()===undefined&&q&&q.recipients?.split(',').map(x=>x.trim()).includes(recipient)&&proof.trim()&&aging().some(d=>d.id===q.invoice&&d.state==='Approved'),'Check invoice, recipient and handover proof.')
+  ensure(!giftProofs().some(g=>g.id===id&&g.recipient===recipient),'Already handed over.')
+  perform('Corporate gift delivery',id,()=>{
+    const c=window.BimContent
+    const movement=record(c.products.length,{note:'Gift '+id,units:{[q.sku]:-1},allocations:allocate(c,{[q.sku]:1})})
+    save('corporateHandover',[{id,recipient,proof,movement:movement.id,at:Date.now()},...giftProofs()])
   })
 }

@@ -2,10 +2,10 @@
 @font-face{font-family:DM;src:url(/media/DMSans_700Bold.woff);font-weight:700;font-display:swap}
 @font-face{font-family:Play;src:url(/media/PlayfairDisplay_400Regular.woff);font-display:swap}
 @font-face{font-family:Play;src:url(/media/PlayfairDisplay_400Regular_Italic.woff);font-style:italic;font-display:swap}
-@font-face{font-family:SI;src:url(/media/NotoSansSinhala-Regular.woff);font-display:swap}
-@font-face{font-family:TA;src:url(/media/NotoSansTamil-Regular.woff);font-display:swap}
-@font-face{font-family:SIS;src:url(/media/NotoSerifSinhala-Regular.woff);font-display:swap}
-@font-face{font-family:TAS;src:url(/media/NotoSerifTamil-Regular.woff);font-display:swap}
+@font-face{font-family:SI;src:url(/media/NotoSansSinhala-Regular.woff);font-display:swap;unicode-range:U+0D80-0DFF,U+111E0-111FF}
+@font-face{font-family:TA;src:url(/media/NotoSansTamil-Regular.woff);font-display:swap;unicode-range:U+0B80-0BFF,U+11FC0-11FFF}
+@font-face{font-family:SIS;src:url(/media/NotoSerifSinhala-Regular.woff);font-display:swap;unicode-range:U+0D80-0DFF,U+111E0-111FF}
+@font-face{font-family:TAS;src:url(/media/NotoSerifTamil-Regular.woff);font-display:swap;unicode-range:U+0B80-0BFF,U+11FC0-11FFF}
 :root{--ink:#10351d;--deep:#0d2e20;--paper:#fffbf1;--gold:#ffcf70;--line:#dedbca;--type:Play,SIS,TAS,Georgia,serif;--pad:5.5vw;--head:84px;scroll-behavior:smooth;scroll-padding-top:calc(var(--head) + 15px)}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.55 DM,SI,TA,sans-serif}
@@ -74,6 +74,8 @@ h1 em{display:block;font-weight:400;color:var(--tone);padding-bottom:.045em}
 .name small,.muted,small{color:#64725f;font-size:14px}
 .name h3{font-size:clamp(21px,1.8vw,32px);margin-bottom:6px}
 .product .round:hover,.smallbag{color:#fff;background:var(--ink)}
+/* A deep link may scroll while the empty React host is still on screen. */
+#foot:empty{padding:0}
 footer{background:var(--deep);color:#fff8e8;padding-block:46px 26px}
 .columns{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
 footer .logo img{mix-blend-mode:normal}
@@ -147,7 +149,7 @@ html:not([lang=en]) header nav{font-size:14px;gap:1.6vw}
   .detail{gap:16px}
   .detail h2{font-size:28px}
   .filters{flex-wrap:nowrap;overflow:auto;padding-bottom:7px;scrollbar-width:thin}
-  .filters button{white-space:nowrap}}
+  .filters .filter{white-space:nowrap}}
 @media(max-width:740px){
   :root{--head:66px;--pad:5vw}
   header .wrap{gap:8px;width:92%}
@@ -216,3 +218,29 @@ footer .row{gap:12px}
 .savedCatalog #savedItems{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(146px,100%),1fr));gap:18px}
 .savedCatalog article{display:grid;gap:6px;overflow-wrap:anywhere}
 .savedCatalog article img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+
+.productPhoto{position:relative;cursor:zoom-in}
+.productPhoto svg,.productZoom .round{position:absolute;right:8px;top:8px;background:#fffef8;color:#153629;border-radius:50%;width:44px;height:44px;padding:10px}
+dialog.productZoom{width:min(94vw,1000px);max-width:94vw;margin:auto;padding:0;background:var(--sheet)}
+.detail dialog.productZoom img{display:block;width:100%;height:85dvh;max-height:85dvh;object-fit:contain}
+
+.productZoom .round{z-index:1}
+.productZoom .stack{padding:60px 22px 24px}
+.productZoom [role=status]{position:absolute;inset:45% 0 auto;text-align:center;background:var(--paper);padding:12px}
+.detailInfo{display:grid;gap:13px}
+.detail .stack>h2,.detailPrice{order:-2}
+.detailInfo{order:-1}
+@media(max-width:700px),(max-height:700px){
+  #productView .detailInfo{order:0}
+  #productView .detail{gap:10px}
+  #productView .productPhoto img{height:clamp(96px,22dvh,180px);object-fit:contain}
+  #productView .stack{gap:10px}
+  #productView .primary{padding:11px 12px;gap:6px;flex-wrap:wrap}
+  #productView .quantity button,#bagView .quantity button{min-width:44px;min-height:44px}
+  #panel:has(#productView){scroll-padding-top:80px}
+}
+
+#searchView .ccRow{margin-block:8px}
+#searchView .ccRow select{width:auto;max-width:100%;min-height:44px}
+#searchView .ccRow input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+#searchView .ccRow label,#checkoutView .primary{min-height:44px}

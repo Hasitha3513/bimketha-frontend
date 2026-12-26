@@ -32,6 +32,7 @@ import { custom, artSrc, storeGo, safeAction, tourEnabled, copyOr } from '../sto
 import { giftEntry, giftTools, giftTitle, giftArt } from '../gifting/hamper'
 import { trioName } from '../gifting/trio'
 import { Flash } from '../promotions/flash'
+import { smallArt } from '../../shared/brand'
 import { detail } from '../catalog/details'
 import { shop, renderShop } from '../catalog/actions'
 // Ceylon Reserve · all product IDs, languages, prices, saved items and checkout come from the existing shop.
@@ -116,6 +117,7 @@ function reserveMenu() {
   )
 }
 function reserveHero() {
+  document.getElementById('firstPaint')?.remove()
   window.BimViews.hero({
     lang,
     site,
@@ -159,6 +161,7 @@ const tastingNotes = () => [
 function tasteCard(i: number, k: number) {
   const p = P[+i],
     desc = tourCustom(i, k) ? tr(p.desc) : tastingNotes()[k]
+  const pack = tourCustom(i,k) ? p.img : artSrc('media/pop' + [1,2,0,3][k] + '.webp')
   return `<article class="tchapter taste${k}" ${k ? 'inert' : ''}>
   <div class="tasteCopy">
    <div class="tnum">${reserveLabel()} <span></span> 0${k + 1} / 0${reserveIds.length}</div>
@@ -167,10 +170,10 @@ function tasteCard(i: number, k: number) {
    <div class="tprice"><span data-unit="${i}">${money(Flash.unit(i))}</span> <small>· &nbsp;${esc(p.size)}</small></div>
    <div class="tactions">${b(icon('bag') + addText(), 'add(' + i + ')', 'rcta')}${b(t('View details', 'විස්තර බලන්න', 'விவரங்கள்') + arrowArt, 'detail(' + i + ')', 'topen')}</div>
   </div>
-  <button class="tpack" aria-label="${tr(p.name)}" data-shop-click="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${tourCustom(i, k) ? p.img : artSrc('media/pop' + [1, 2, 0, 3][k] + '.webp')}" alt="" decoding="async"></button>
+  <button class="tpack" aria-label="${tr(p.name)}" data-shop-click="detail(${i})"><img class="${tourCustom(i, k) ? 'customPack' : ''}" src="${smallArt(pack) || pack}" alt="" loading="lazy" fetchpriority="low" decoding="async"></button>
  </article>`
 }
-function reserveStore() {
+function reserveStore(renderCatalog = true) {
   const shortLabels = [tr(C[0]), tr(C[3]), t('Mango', 'අඹ', 'மாம்பழம்'), tr(C[7])]
   const tour = reserveIds
     .map((i, k) =>
@@ -243,7 +246,7 @@ function reserveStore() {
         return (
           <section key="gifts" className="rgift" hidden={!entry.on || !site.gifts}>
             <div className="rgiftphoto">
-              <img src={artSrc(site.basketPhoto)} alt="" loading="lazy" />
+              <img src={artSrc(site.basketPhoto)} srcSet={smallArt(artSrc(site.basketPhoto))} alt="" loading="lazy" />
             </div>
             <div>
               {fragment(reserveKicker(esc(site.brand)))}
@@ -288,7 +291,7 @@ function reserveStore() {
       return null
     }),
   )
-  renderShop()
+  if (renderCatalog) renderShop()
   setupReserve()
 }
 
@@ -331,7 +334,7 @@ function toTaste(k: number) {
   requestReserve()
 }
 function requestReserve() {
-  if (!rFrame) rFrame = requestAnimationFrame(paintReserve)
+  if (!document.hidden && !rFrame) rFrame = requestAnimationFrame(paintReserve)
 }
 function paintReserve(time: number) {
   rFrame = 0
@@ -419,10 +422,12 @@ function paintReserve(time: number) {
       String(paused ? 0 : rc((innerHeight - gift.top) / (innerHeight + gift.height)) - 0.5),
     )
 }
+let visibleSections: IntersectionObserver | undefined
 function setupReserve() {
+  clearTimeout(rElements?.settle)
+  visibleSections?.disconnect()
   document.body.classList.toggle('rquiet', paused)
   const theater = $('landing')
-  if (rElements) clearTimeout(rElements.settle)
   rElements = {
     landing: theater,
     still: theater.querySelector<HTMLElement>('.rstill')!,
@@ -458,7 +463,24 @@ function setupReserve() {
       toTaste((rElements.index || 0) - Math.sign(x))
     origin = null
   }
+  if ('IntersectionObserver' in window) {
+    visibleSections = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.classList.toggle('resting', !entry.isIntersecting)
+    })
+    visibleSections.observe(theater)
+    visibleSections.observe(rElements.tour)
+  }
   if (!rMounted) {
+    const visibility = () => {
+      document.body.classList.toggle('resting', document.hidden)
+      if (document.hidden) {
+        cancelAnimationFrame(rFrame)
+        rFrame = 0
+        clearTimeout(rElements.settle)
+      } else requestReserve()
+    }
+    document.addEventListener('visibilitychange', visibility)
+    visibility()
     rMounted = true
     window.addEventListener('scroll', requestReserve, { passive: true })
     window.addEventListener('resize', requestReserve)

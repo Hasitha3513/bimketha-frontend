@@ -1,3 +1,8 @@
+import {enabled} from '../engagement/templates'
+import {activeUser} from '../account/profiles'
+import {calendar,coupon} from '../promotions/coupons'
+import {handoffs} from '../partners/agent'
+import {pickupSites} from '../delivery/routes'
 import { useState } from 'react'
 import { uid } from '../../shared/storage'
 import { balance, type Payment } from '../orders/fulfillment'
@@ -9,14 +14,23 @@ type Submission = {
   slot: string
   fee: number
   pickup: boolean
+  pickupSite:string
   save: boolean
   payment: Payment
+  cardId: string
+  cardAmount: number
   credit: number
   redeem: number
+  coupon?:string
+  saving?:number
+  assist?:string
   referral: string
 }
 export interface CheckoutProps {
+  basket?:Record<string,number>
+  subtotal?:number
   lang: number
+  referral?: string
   addresses: string[]
   slots: string[]
   earliest: string
@@ -38,9 +52,17 @@ export function Checkout(p: CheckoutProps) {
     [busy, wait] = useState(false)
   const [credit, setCredit] = useState(0),
     [decline, simulate] = useState(false)
-  const available = balance().credit
+  const [cardId, chooseCard] = useState('')
+  const [code,apply]=useState('')
+  const original=p.subtotal??p.total
+  const promo=p.basket&&code?coupon(code,p.basket,original,original-p.total):undefined
+  const net=promo?original-promo.discount:p.total
+  const account = balance()
+  const cards = account.cards.filter(c => c.amount > 0)
+  const available = account.credit
+  const cardAmount = Math.min(cards.find(c => c.id === cardId)?.amount || 0, net - points - credit)
   const fee = pickup ? 0 : p.fee,
-    max = Math.max(0, Math.min(p.total, balance().available))
+    max = Math.max(0, Math.min(net, account.available))
   const fail = t(
     'Review your order and retry.',
     'ඇණවුම පරීක්ෂා කර නැවත උත්සාහ කරන්න.',
@@ -73,6 +95,8 @@ export function Checkout(p: CheckoutProps) {
           const payment: Payment = bank
             ? { method: 'Transfer', reference: text('reference') }
             : { method: 'Online' }
+          if (bank && !/^[a-z0-9-]{4,40}$/i.test(text('reference')))
+            throw Error(t('Check the demo bank reference.', 'ආදර්ශ බැංකු යොමුව පරීක්ෂා කරන්න.', 'மாதிரி வங்கி குறிப்பைச் சரிபார்க்கவும்.'))
           const file = d.get('slip')
           if (bank && file instanceof File && file.size)
             payment.slip = ((await upload(file)) as { id: string }).id
@@ -80,14 +104,19 @@ export function Checkout(p: CheckoutProps) {
             form.isConnected &&
             !(await p.submit({
               payment,
+              cardId,
+              cardAmount,
               credit,
               address,
               date: text('date'),
               slot: text('slot'),
               fee,
               pickup,
+              pickupSite:pickup?text('pickupSite'):'',
               save: d.has('keep'),
               redeem: points,
+              coupon:promo?.label,saving:promo?.discount,
+              assist:text('assist')||undefined,
               referral: text('referral'),
             }))
           )
@@ -111,7 +140,8 @@ export function Checkout(p: CheckoutProps) {
       {p.delivery && (
         <>
           {pickup ? (
-            <p>{p.zone}</p>
+            <><p>{p.zone}</p>{!!pickupSites().length&&<label>{t('Collection location · demo','ලබාගන්නා ස්ථානය · ආදර්ශ','பெறும் இடம் · மாதிரி')}
+              <select name="pickupSite"><option value="">HQ</option>{pickupSites().map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>}</>
           ) : (
             <>
               <label>
@@ -171,7 +201,7 @@ export function Checkout(p: CheckoutProps) {
         <>
           <label>
             {t('Sample bank reference', 'ආදර්ශ බැංකු යොමුව', 'மாதிரி வங்கி குறிப்பு')}
-            <input name="reference" defaultValue={ref} required minLength={4} maxLength={40} />
+            <input name="reference" pattern="(?:[A-Za-z0-9]|-){4,40}" defaultValue={ref} required minLength={4} maxLength={40} />
           </label>
           <label>
             {t('Sample slip image · optional', 'ආදර්ශ රිසිට්පත · අවශ්‍ය නම්', 'மாதிரி ரசீது · விருப்பம்')}
@@ -179,7 +209,13 @@ export function Checkout(p: CheckoutProps) {
           </label>
         </>
       )}
-      <label>
+      {p.basket&&enabled(activeUser()?.ref||'')&&calendar().some(c=>c.active)&&<label>{t('Coupon · best offer only','කූපනය · හොඳම වට්ටම පමණි','கூப்பன் · சிறந்த சலுகை மட்டும்')}
+        <input value={code} onChange={e=>{apply(e.target.value);setPoints(0);setCredit(0)}}/>
+        {code&&<span role="status">{promo?p.currency(promo.discount):t('Not eligible or a better offer applies','අදාළ නැත හෝ වඩා හොඳ වට්ටමක් ඇත','தகுதியில்லை அல்லது சிறந்த சலுகை உள்ளது')}</span>}
+      </label>}
+      {!!handoffs().length&&<label>{t('Confirm assisted order and enter agent ID below','සහාය තහවුරු කර නියෝජිත අංකය ඇතුළත් කරන්න','உதவியை உறுதிசெய்து முகவர் எண்ணை இடவும்')}
+          <select name="assist"><option value="">—</option>{handoffs().map(r=><option key={r.id} value={r.id}>{r.agent} · SKU {r.sku+1} × {r.qty}</option>)}</select></label>}
+        <label>
         {t(
           'Agent or referral ID · optional',
           'නියෝජිත හෝ යොමු අංකය · අවශ්‍ය නම්',
@@ -188,7 +224,7 @@ export function Checkout(p: CheckoutProps) {
         <input
           name="referral"
           maxLength={36}
-          defaultValue={new URLSearchParams(location.search).get('ref') || ''}
+          defaultValue={p.referral || ''}
         />
       </label>
       {!bank && (
@@ -206,9 +242,9 @@ export function Checkout(p: CheckoutProps) {
           <input
             type="number"
             min={0}
-            max={Math.max(0, Math.min(available, p.total - points))}
+            max={Math.max(0, Math.min(available, net - points))}
             value={credit}
-            onChange={(e) => setCredit(+e.target.value)}
+            onChange={(e) => setCredit(Math.max(0, Math.min(available, net - points, +e.target.value)))}
           />
         </label>
       )}
@@ -220,7 +256,11 @@ export function Checkout(p: CheckoutProps) {
             min={0}
             max={max}
             value={points}
-            onChange={(e) => setPoints(+e.target.value)}
+            onChange={(e) => {
+              const next = Math.min(max, Math.max(0, +e.target.value))
+              setPoints(next)
+              setCredit(Math.min(credit, net - next))
+            }}
           />
         </label>
       )}
@@ -228,9 +268,17 @@ export function Checkout(p: CheckoutProps) {
         <span>{t('Delivery', 'බෙදාහැරීම', 'விநியோகம்')}</span>
         {p.currency(fee)}
       </div>
-      <div className="row total">
+      {!!cards.length && <label>
+        {t('Demo gift card','ආදර්ශ තෑගි කාඩ්පත','மாதிரி பரிசு அட்டை')}
+        <select value={cardId} onChange={e => chooseCard(e.target.value)}>
+          <option value="">{t('Do not use','භාවිත නොකරන්න','பயன்படுத்த வேண்டாம்')}</option>
+          {cards.map(c => <option key={c.id} value={c.id}>{c.offer ? t('Voucher','වවුචරය','வவுச்சர்')+' · ' : ''}{c.id} · {p.currency(c.amount)}</option>)}
+        </select>
+        {cardAmount > 0 && <output>− {p.currency(cardAmount)}</output>}
+      </label>}
+      <div className="row total" aria-live="polite">
         <strong>{t('Total', 'මුළු මුදල', 'மொத்தம்')}</strong>
-        <strong>{p.currency(p.total + fee - points - credit)}</strong>
+        <strong>{p.currency(net + fee - points - credit - cardAmount)}</strong>
       </div>
       {error && <p role="alert">{error}</p>}
       <button className="primary wide" disabled={busy}>

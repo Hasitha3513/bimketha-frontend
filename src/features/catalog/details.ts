@@ -16,6 +16,7 @@ import {
   demo,
 } from '../storefront/start'
 import { Flash } from '../promotions/flash'
+import { visit, remember, overlay } from './navigation'
 import { detailGuide } from '../buying-guides/store'
 import { Member } from '../account/membership'
 import { Customer } from '../account/customer'
@@ -33,13 +34,22 @@ function mini(i: number, original = false) {
   )
 }
 const shopView = () => ({ lang, products: P, price: (i: number) => Flash.unit(i), money, detail })
-function searchBox() {
+function searchBox(query = '', scroll = 0) {
+  overlay('search')
   show(N()[5], '<div id="searchView"></div>')
-  results('')
-  $('q').focus()
+  results(query)
+  $('q').focus({preventScroll:true})
+  $('panel').scrollTop = scroll
 }
 function results(query: string) {
-  window.BimViews.search({ ...shopView(), query, categories: C })
+  window.BimViews.search({ ...shopView(), query, categories: C,
+    stock: isPreview ? undefined : window.BimLocal.stock(),
+    sort: history.state?.sort, inStock: history.state?.inStock,
+    preferences: (sort, inStock) => remember({sort, inStock}),
+    detail: i => {
+      remember({query:$('q').value, panelScroll:$('panel').scrollTop})
+      detail(i)
+    } })
 }
 function saved() {
   if (Member.block('wishlist', saved)) return
@@ -53,7 +63,9 @@ function followPrice(i: number) {
 }
 function detail(i: number, initial = 1) {
   if (!P[i] || P[i].hidden) return
-  if (!isPreview) window.BimLocal.remember(i)
+  if (!isPreview) { window.BimLocal.remember(i); Club.metric('product.'+i) }
+  visit('product',i)
+  remember({quantity:initial})
   units = initial
   const p = P[+i]
   show(tr(C[p.cat]), '<div id="productView"></div>', 'big')
@@ -62,7 +74,7 @@ function detail(i: number, initial = 1) {
     i,
     guide: detailGuide(i, () => units),
     initial,
-    setUnits: (n) => (units = n),
+    setUnits: (n) => { units = n; remember({quantity:n}) },
     addLabel: addText(),
     wish: wish(),
     liked: likes.includes(i),

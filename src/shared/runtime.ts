@@ -53,7 +53,7 @@ export async function bootstrap(overrides: Partial<FrontendServices> = {}) {
   const preview = window.top !== window && new URLSearchParams(location.search).has('preview')
   if (!preview && document.body.classList.contains('storefront')) {
     const check = () => {
-      if (!document.hidden && activeUser()) window.BimLocal.readyCount()
+      if (!document.hidden) window.BimLocal.readyCount()
     }
     check()
     document.addEventListener('visibilitychange', check)
@@ -61,11 +61,15 @@ export async function bootstrap(overrides: Partial<FrontendServices> = {}) {
   const metadata = document.createElement('script')
   metadata.type = 'application/json'
   metadata.id = 'published'
+  // Parsing the release history can involve fifteen complete catalog snapshots.
+  // Resolve one release and member after refill preparation, then reuse both.
+  const release = latest()
+  const user = preview ? undefined : activeUser()
   metadata.textContent = JSON.stringify({
-    ...latest(),
+    ...release,
     serverTime: Date.now(),
-    member: preview ? { known: true, until: 0 } : access(),
-    data: preview ? {} : activeUser()?.data || {},
+    member: preview ? { known: true, until: 0 } : access(release.revision, user || null),
+    data: user?.data || {},
     preview,
     providers: { factor: true },
   })

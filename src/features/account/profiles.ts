@@ -50,15 +50,14 @@ export const activeUser = () => {
   return customers().find((c) => c.ref === value.scope)
 }
 export const visits = (ref: string) => read<{ at: number; method: string }[]>('logins.' + ref, [])
-export function access() {
-  const data = session(),
-    user = activeUser()
+export function access(revision = latest().revision, user: Account | null = activeUser() || null) {
+  const data = session()
   return {
     known: true,
     until: 0,
     ...(data && user ? data : {}),
     displayName: user?.name ?? '',
-    storeRevision: latest().revision,
+    storeRevision: revision,
     storeTime: Date.now(),
   }
 }
@@ -69,6 +68,8 @@ export function enter(email: string, name: string, method: string, code = '') {
     throw Error('Check the demo email.')
   const people = customers()
   let user = people.find((c) => c.email === address)
+  if (method === 'Recovery' && (!user?.factor || code === demoCode || !user.codes.includes(code.replaceAll('-', ''))))
+    return false
   if (!user) {
     user = {
       email: address,
@@ -158,6 +159,16 @@ export function shop(path: string, body?: Record<string, unknown>, expected?: st
       throw Error('Unknown record')
     const revision = user.data[key]?.revision ?? 0
     if (body.revision !== revision) throw Error('Newer record exists')
+    if (key === 'applications' && Array.isArray(body.value)) {
+      const prior = user.data.applications?.value
+      const next = body.value
+      if ((Array.isArray(prior) && prior.some((item,i) => JSON.stringify(item) !== JSON.stringify(next[i]))) ||
+          next.some(a => !a || ![0,1,2].includes(a.role) || ![0,1,2].includes(a.city)) ||
+          new Set(next.map(a => a.role)).size !== next.length)
+        throw Error('Existing applications must keep their original role and position.')
+    }
+    if (key === 'applications' && Array.isArray(user.data.applications?.value) && !Array.isArray(body.value))
+      throw Error('Missing applications.')
     changeAccount(user.ref, (c) => {
       c.data[key] = { value: body.value, revision: revision + 1 }
     })

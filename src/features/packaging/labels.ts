@@ -1,6 +1,6 @@
-import { ensure, integer, perform, save, read, operator, uid, today } from '../../shared/storage'
-import { lotStock } from '../inventory/lots'
-import { saleable } from '../inventory/stock'
+import { ensure, integer, perform, save, read, operator, uid } from '../../shared/storage'
+import { dispatchCheck, lotStock } from '../inventory/lots'
+import { journal } from '../inventory/stock'
 import { runs, purchases } from '../warehouse/supply'
 export function lookupBatch(code: string) {
   const run = runs().find(
@@ -9,6 +9,8 @@ export function lookupBatch(code: string) {
   )
   const purchase = purchases().find((p) => p.id === run?.parent)
   if (!run || !purchase) return
+  const release = journal().find(m => m.batch?.output === run.label && m.units[run.sku] > 0)
+  const eligible = dispatchCheck(window.BimContent)
   return {
     sku: run.sku,
     code: run.label,
@@ -16,14 +18,15 @@ export function lookupBatch(code: string) {
     expiry: purchase.expiry,
     size: run.size,
     blocked:
-      run.status === 'Recalled' || purchase.expiry < today() || !saleable(window.BimContent, run.sku),
+      run.status === 'Recalled' ||
+      !eligible({ sku: run.sku, code: run.label, batchId: release?.id, expiry: purchase.expiry, quantity: run.count }),
   }
 }
 export function printable() {
   const c = window.BimContent
-  return lotStock(c).filter(
-    (l) => saleable(c, l.sku) && (!l.expiry || l.expiry >= today()) && !lookupBatch(l.code)?.blocked,
-  )
+  const eligible = dispatchCheck(c)
+  const recalled = new Set(runs().filter(r => r.status === 'Recalled').map(r => r.label))
+  return lotStock(c).filter(l => eligible(l) && !recalled.has(l.code))
 }
 export type Design = { width: number; heading: string; price: boolean; accent: string }
 type Job = {

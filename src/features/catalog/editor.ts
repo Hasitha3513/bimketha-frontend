@@ -64,6 +64,7 @@ function catalogTab() {
     title('Products') +
     switcher('Product', 'pick', items(), pick) +
     btn('+ New product', 'addProduct', 'cAdd') +
+    (p.variantOf===undefined?btn("+ Pack variant","packVariant","cAdd"):hint("Variant of SKU "+(p.variantOf+1)+" · separate stock")) +
     Lang() +
     trn('Name', k + 'name', 50) +
     trn('Description', k + 'desc', 270) +

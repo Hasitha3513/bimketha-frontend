@@ -23,7 +23,7 @@ function movie() {
   sceneIndex = 0
   show(N()[2], '<div id="story"></div><div class="row" id="storyTools"></div>', 'big')
   scene(0)
-  if (!paused) storefrontAppState.filmTimer = setInterval(() => scene(1), 6500)
+  if (!paused) storefrontAppState.filmTimer = setInterval(() => { if (!document.hidden) scene(1) }, 6500)
 }
 function scene(n: number) {
   sceneIndex = (sceneIndex + n + 3) % 3

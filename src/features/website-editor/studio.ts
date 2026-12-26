@@ -1,3 +1,4 @@
+import {addVariant} from '../catalog/variants'
 import { logo } from '../../shared/brand'
 import { renderInspector } from './Inspector'
 import { BK, SiteModel, RecipeBook, ClubData, SeasonCalendar, createQR, Sales } from '../storefront/core'
@@ -46,7 +47,7 @@ const $id = <K extends string>(id: K) =>
   live = SiteModel.live
 let revision = live.revision,
   source = SiteModel.defaults(live.content)
-let saved = BK.get<{ revision: number; data: typeof source } | null>('editorDraft', null),
+let saved = BK.get<{ revision: number; data: typeof source; token?: string } | null>('editorDraft', null),
   draft = structuredClone(saved && saved.revision === revision ? SiteModel.defaults(saved.data) : source)
 let changed = !!saved && saved.revision === revision,
   conflict = !!saved && saved.revision !== revision,
@@ -185,7 +186,7 @@ function status() {
     : conflict
       ? 'Draft conflict'
       : changed
-        ? 'Draft saved locally'
+        ? inMemory ? 'Draft in memory only' : 'Draft saved locally'
         : 'Published'
   $id('cVersion').textContent = 'Live version ' + revision
   document.querySelector<HTMLButtonElement>('.cmsBar .cPublish')!.disabled = busy || conflict || !changed
@@ -266,10 +267,31 @@ function preview(test = false) {
   frame.src = '/?' + args
   fit()
 }
+let draftToken = saved?.token
+let hasDraft = !!saved
+let inMemory = false
+function currentDraft() {
+  const current = BK.get<typeof saved>('editorDraft', null)
+  if (!!current === hasDraft && current?.token === draftToken) return true
+  conflict = true
+  status()
+  notice('Another tab changed this draft. Reload to compare before editing or publishing.', true)
+  return false
+}
+function storeDraft(clear = false) {
+  if (!currentDraft()) return
+  const token = clear ? undefined : crypto.randomUUID()
+  inMemory = !BK.set('editorDraft', clear ? null : { revision, data: draft, token })
+  if (inMemory) {
+    notice('Local storage unavailable. This change is in memory only.', true)
+    return
+  }
+  hasDraft = !clear
+  draftToken = token
+}
 function record(refresh = true) {
   changed = true
-  if (!conflict && !BK.set('editorDraft', { revision, data: draft }))
-    notice('Draft is in memory only. Local storage is full.', true)
+  if (!conflict) storeDraft()
   status()
   clearTimeout(wait)
   if (refresh) wait = setTimeout(preview, 430)
@@ -532,7 +554,7 @@ function validate() {
   return ''
 }
 async function publish() {
-  if (busy || conflict || !changed) return
+  if (busy || conflict || !changed || !currentDraft()) return
   busy = true
   status()
   const send = structuredClone(draft)
@@ -555,7 +577,7 @@ async function publish() {
     if (before === JSON.stringify(draft)) {
       draft = structuredClone(source)
       changed = false
-      BK.set('editorDraft', null)
+      storeDraft(true)
     } else record(false)
     BK.set('liveRevision', revision)
     notice(
@@ -622,14 +644,15 @@ function action(value: string) {
       'Reset this draft?',
       'Discard unpublished edits and return to the current published version.',
       () => {
+        if (!currentDraft()) return
         draft = structuredClone(source)
         sel = pick = catIndex = bl = 0
         mode = draft.theme
         section = 'home'
         conflict = false
         changed = false
-        BK.set('editorDraft', null)
-        notice('Draft reset.')
+        storeDraft(true)
+        if (!inMemory) notice('Draft reset.')
         renderTab()
       },
       'Reset',
@@ -779,6 +802,12 @@ function action(value: string) {
       j = n + (key === 'later' ? 1 : -1)
     if (j < 0 || j >= seq.length) return
     seq.splice(j, 0, seq.splice(n, 1)[0])
+  }
+  if(key==='packVariant'){
+    const size=prompt('New pack size · starts hidden with zero stock')
+    if(!size)return
+    try{pick=addVariant(draft.products,pick,size,Number(prompt('Unit price LKR')));draft.order.unshift(pick)}
+    catch(e){alert((e as Error).message);return}
   }
   if (key === 'addProduct') {
     pick = draft.products.length

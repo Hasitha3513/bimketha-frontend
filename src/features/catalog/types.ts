@@ -1,4 +1,5 @@
 export type Product = {
+  variantOf?:number
   name: string[]
   desc: string[]
   size: string
@@ -14,7 +15,7 @@ export type Content = {
   categories: string[][]
   brand: string
   order: number[]
-  club: { lots: { code: string; status: string; expiry: string }[]; recipes: { on: boolean }[] }
+  club: { deliveryNote?: string[]; lots: { code: string; status: string; expiry: string }[]; recipes: { on: boolean }[] }
   campaigns: { on: boolean }[]
   flashSales: unknown[]
 }

@@ -1,3 +1,4 @@
+import {Planning} from './Planning'
 import { EditorForm, Tabs, skuOptions, useNotice } from '../admin/controls'
 import { Grid, money, Metrics, Empty, Export } from '../admin/ui'
 import { supplier, suppliers, buy, purchases, receive, inspect } from './supply'
@@ -37,6 +38,7 @@ export function Warehouse() {
               ))}
             </>
           ),
+          Locations:<Planning/>,
           Purchasing: (
             <EditorForm
               title="Bulk purchase"

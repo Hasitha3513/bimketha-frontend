@@ -1,5 +1,7 @@
+import {canReview} from '../operations/authority.ts'
+import { staff } from '../admin/assignments.ts'
 import { splitJournal } from './operations.ts'
-import { credits } from '../account/services.ts'
+import { credits, giftCards } from '../account/services.ts'
 import { ensure, integer, operator, perform, read, save, today, uid } from '../../shared/storage.ts'
 import { allOrders, withdrawals } from '../orders/fulfillment.ts'
 import { journal } from '../inventory/stock.ts'
@@ -15,6 +17,7 @@ export const chart = {
   'Accumulated depreciation': 'Asset',
   'Recoverable tax': 'Asset',
   'Store credit': 'Liability',
+  'Demo gift cards': 'Liability',
   'Supplier payable': 'Liability',
   'Commission payable': 'Liability',
   'Taxes due': 'Liability',
@@ -39,10 +42,12 @@ export type Entry = {
   credit: AccountKey
   amount: number
 }
-type Request = Entry & { by: string; status: 'Pending' | 'Approved' | 'Rejected'; checked?: string }
+type Request = Entry & { by: string; status: 'Pending' | 'Approved' | 'Rejected'; checked?: string; reason?:string }
 export const journals = () => read<Request[]>('journals', [])
 export const closed = () => read('closed', '')
 export function raise(detail: string, debit: AccountKey, credit: AccountKey, amount: number) {
+  const actor=staff()
+  ensure(actor===undefined || actor?.role==='Finance operator','A finance operator must submit journals.')
   ensure(today() > closed(), 'This date is closed for manual posting.')
   ensure(
     integer(amount) &&
@@ -55,26 +60,31 @@ export function raise(detail: string, debit: AccountKey, credit: AccountKey, amo
   const id = uid('JE')
   perform('Journal submitted', id, () =>
     save('journals', [
-      { id, at: Date.now(), by: operator(), amount, detail, debit, credit, status: 'Pending' },
+      { id, at: Date.now(), by: actor?.id || operator(), amount, detail, debit, credit, status: 'Pending' },
       ...journals(),
     ]),
   )
   return id
 }
-export function decide(id: string, ok: boolean) {
+export function decide(id: string, ok: boolean, reason="") {
+  const actor=staff()
+  ensure(actor===undefined || actor?.role==='Finance reviewer','A finance reviewer must decide journals.')
+  const reviewer=actor?.id || operator()
   const list = journals(),
     row = list.find((x) => x.id === id)
   ensure(
-    row?.status === 'Pending' && operator() !== row.by,
+    row?.status === 'Pending' && canReview(id,row.by),
     'A different operator must review this journal.',
   )
   ensure(!ok || today() > closed(), 'This date is closed.')
-  row.checked = operator()
+  row.checked = reviewer
+  row.reason=reason.trim()
   row.status = ok ? 'Approved' : 'Rejected'
   row.at = Date.now()
   perform('Journal ' + row.status, id, () => save('journals', list))
 }
 export function closeThrough(date: string) {
+  ensure(staff()===undefined,'Close periods from head office.')
   ensure(
     date > closed() &&
       date <= today() &&
@@ -100,26 +110,31 @@ export function book() {
         amount: Math.abs(n),
       })
   }
+  for (const card of giftCards())
+    add(card.id, 'Demo gift card issued', card.at, 'Operating expense', 'Demo gift cards', card.amount)
   for (const credit of credits())
     add(credit.id, credit.reason, credit.at, 'Operating expense', 'Store credit', credit.amount)
   for (const { order: o } of allOrders()) {
     if (![1, 2, 3].includes(o.stage)) continue
     const time = o.at || 0,
       commission = o.benefits?.commission || 0
+    const card = o.benefits?.giftCard
+    if (card) add(o.id + '-GC', card.id, time, 'Demo gift cards', 'Web sales', card.amount)
     if (o.benefits?.credit)
       add(o.id + '-CR', 'Credit used', time, 'Store credit', 'Web sales', o.benefits.credit)
     add(o.id, 'Web payment', time, 'Bank', 'Web sales', o.amount)
     if (o.stage === 3)
       add(o.id + '-COM', 'Commission', time, 'Commissions', 'Commission payable', commission)
     if (o.claim?.state === 'Refunded') {
+      if (card) add(o.id + '-GCR', card.id, o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Demo gift cards', card.amount)
       if (o.benefits?.credit)
-        add(o.id + '-RET', 'Credit restored', o.claim.at, 'Web sales', 'Store credit', o.benefits.credit)
-      add(o.id + '-REF', 'Web refund', o.claim.at, 'Web sales', 'Bank', o.amount)
+        add(o.id + '-RET', 'Credit restored', o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Store credit', o.benefits.credit)
+      add(o.id + '-REF', 'Web refund', o.claim.refundedAt ?? o.claim.at, 'Web sales', 'Bank', o.amount)
       if (o.stage === 3)
         add(
           o.id + '-REV',
           'Reverse commission',
-          o.claim.at,
+          o.claim.refundedAt ?? o.claim.at,
           'Commission payable',
           'Commissions',
           commission,

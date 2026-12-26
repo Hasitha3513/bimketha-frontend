@@ -34,3 +34,8 @@ export function shopImage(src: string) {
   if (legacyLogo.test(src)) return logo
   return labelled.get(src) || src
 }
+
+export function smallArt(src: string) {
+  if (!import.meta.env?.PROD || !/^media\/(bimketha-\w+\.svg|(valley|moon|sprig|bim-ai|cat[0-2])\.webp)$/.test(src)) return
+  return src.replace(/\.\w+$/, '-small.webp')
+}

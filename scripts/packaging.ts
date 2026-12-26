@@ -1,7 +1,8 @@
+import sharp from 'sharp'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import { packs, shopImage } from '../src/shared/brand'
+import { packs, shopImage } from '../src/shared/brand.ts'
 
 // Normalised layout for each photograph. The first two values are the reference
 // viewport. Each seal is positioned by its centre, size and clockwise rotation.
@@ -97,10 +98,36 @@ export function packaging(): Plugin {
     },
     writeBundle: {
       order: 'post',
-      handler(options) {
+      async handler(options) {
         const mark = logo()
-        for (const [path, file] of paths)
-          writeFileSync(resolve(options.dir || 'dist', '.' + path), render(file, mark))
+        // librsvg cannot decode embedded WebP on every platform. Feed it PNG
+        // layers for rasterization only, including the transparent official seal.
+        const png = async (file:string) => 'data:image/png;base64,' +
+          (await sharp(resolve('public/media', file)).png().toBuffer()).toString('base64')
+        const seal = await png('bimketha-seal.webp')
+        const dir = options.dir || 'dist'
+        for (const [path, file] of paths) {
+          const svg = render(file, mark)
+          writeFileSync(resolve(dir, '.' + path), svg)
+          // Keep the full, self-contained SVG for zoom and offline use.
+          // Flatten the labelled layout once for small displays.
+          const width = file === 'reserve.webp' ? 900 : 480
+          const raster = svg.replace('data:image/webp;base64,' + mark, seal)
+            .replace(/data:image\/webp;base64,[^"]+/, file.endsWith('.webp') ? await png(file) : '')
+          await sharp(Buffer.from(raster), { limitInputPixels: 32_000_000 })
+            .resize({ width, withoutEnlargement: true }).webp({ quality: 84 })
+            .toFile(resolve(dir, '.' + path.replace('.svg', '-small.webp')))
+        }
+        for (const name of ['valley', 'moon', 'sprig', 'kitchen', 'bim-ai', 'cat0', 'cat1', 'cat2']) {
+          await sharp('public/media/' + name + '.webp')
+            .resize({ width: name === 'sprig' ? 300 : name === 'bim-ai' ? 256 : name.startsWith('cat') ? 600 : 1100, withoutEnlargement: true })
+            .webp({ quality: 80 }).toFile(resolve(dir, 'media/' + name + '-small.webp'))
+        }
+        for (const name of ['valley','moon']) {
+          await sharp('public/media/' + name + '.webp')
+            .resize(1100).avif({quality:56, effort:4})
+            .toFile(resolve(dir,'media/' + name + '-small.avif'))
+        }
       },
     },
   }

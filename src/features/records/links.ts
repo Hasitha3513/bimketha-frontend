@@ -1,5 +1,9 @@
-import { customers } from '../account/profiles.ts'
-import { allOrders, balance, paid } from '../orders/fulfillment.ts'
+import { outlets, outletCosts } from '../partners/network.ts'
+import { journal } from '../inventory/stock.ts'
+import { credits, giftCards } from '../account/services.ts'
+import { statements } from '../finance/reconciliation.ts'
+import { customers, inactive } from '../account/profiles.ts'
+import { approved, allOrders, balance, paid, withdrawals, settings } from '../orders/fulfillment.ts'
 import { drawer, shifts } from '../pos/register.ts'
 import { availableUnits } from '../inventory/stock.ts'
 import { purchases, pouches } from '../warehouse/supply.ts'
@@ -12,21 +16,68 @@ import type { Screen } from './directory.ts'
 export type Source = { id: string; label: string; values: Record<string, string | number> }
 export function sources(s: Screen): Source[] {
   switch (s.id) {
+    case 'UX-06-011':
+    case 'UX-06-031':
+    case 'UX-06-033': {
+      const c=window.BimContent
+      const stores=outlets().filter(o=>o.active)
+      if(s.id==='UX-06-011') return stores.flatMap(o=>availableUnits(c,o.id).map((qty,i)=>({
+        id:o.id+'/SKU-'+(i+1),label:o.name+' · '+c.products[i].name[0],
+        values:{Product:c.products[i].name[0], Price:c.products[i].price,'Outlet stock':qty}
+      })))
+      return stores.map(o=>{
+        const receipts=journal().filter(x=>x.outlet===o.id && x.sale)
+        const sales=receipts.filter(x=>x.sale!>0)
+        const revenue=sales.reduce((n,x)=>n+x.sale!,0)
+        const returns=receipts.filter(x=>x.sale!<0).reduce((n,x)=>n-x.sale!,0)
+        return {id:o.id,label:o.name,values:{Revenue:revenue,Returns:returns,Transactions:sales.length,
+          'Net sales':revenue-returns,'Operating costs':outletCosts(o.id)}}
+      })
+    }
+    case 'UX-06-036':
+    case 'UX-12-032':
+    case 'UX-13-019':
+      return statements().filter(x=>x.state!=='Rejected' && x.net>=0).map(x=>({
+        id:x.id,label:x.outlet+' · '+x.state,values:{Collections:x.net,Deductions:x.deduction,
+          'Franchise sales':x.net,'Retained fee':x.deduction,'Collected sales':x.net+(x.reversals||0),'Fees due':x.deduction,
+          Reversals:x.reversals||0}
+      }))
+    case 'UX-05-021':
+      return withdrawals().filter(x=>x.status==='Paid').map(x=>({id:x.id,label:x.owner,
+        values:{'Approved payout':x.amount,'Received payout':x.amount}}))
+    case 'UX-05-008':
+    case 'UX-05-009':
+      return [{id:'plan',label:'Current demo settings',values:{Rate:settings().commission,'Agent rate':settings().commission}}]
+    case 'UX-13-021': {
+      const issued=[...credits(),...giftCards()].reduce((n,x)=>n+x.amount,0)
+      const remaining=customers().reduce((n,u)=>{
+        const b=balance(u.ref)
+        return n+b.credit+b.cards.reduce((v,c)=>v+c.amount,0)
+      },0)
+      return [{id:'members',label:'Card & credit balances',values:{'Issued value':issued,'Redeemed value':issued-remaining}}]
+    }
+    case 'UX-05-017':
+    case 'UX-05-022':
+    case 'UX-13-018':
     case 'UX-05-001':
     case 'UX-05-019':
     case 'UX-07-008':
     case 'UX-12-026':
-      return customers().map((user) => {
+      return customers().filter(user=>s.id==='UX-07-008' || approved(user,0)).map((user) => {
+        const released=withdrawals().filter(x=>x.owner===user.ref && x.status==='Paid').reduce((n,x)=>n+x.amount,0)
         const b = balance(user.ref)
         const sales = allOrders()
           .filter(({ order: o }) => paid(o) && o.benefits?.agent === user.ref)
-          .reduce((n, { order }) => n + order.amount, 0)
+          .reduce((n, { order }) => n + (order.benefits?.eligible ?? order.amount), 0)
         return {
           id: user.ref,
           label: user.name,
           values: {
-            Member: user.ref,
-            'Available commission': b.commission,
+            Member: user.ref, Reference:user.ref,
+            'Commission earned':b.commission,'Released amount':released,
+            'Opening balance':0,'New earnings':b.commission,Withdrawn:released,
+            'Earned commission':b.commission,'Payout requested':b.commission-b.withdrawable,
+            'Available commission': b.withdrawable,
             'Pending commission': b.pending,
             'Attributed sales': sales,
             'Withdrawable balance': b.withdrawable,
@@ -46,7 +97,7 @@ export function sources(s: Screen): Source[] {
           id: t.id,
           label: t.device + ' · ' + t.cashier,
           values: {
-            Shift: t.id,
+            Shift: t.id, Reference:t.id,
             Terminal: t.device,
             Cashier: t.cashier,
             'Opening cash': t.opening,
@@ -84,9 +135,16 @@ export function sources(s: Screen): Source[] {
             Batch: p.lot,
           },
         }))
+    case 'UX-07-024': {
+      const c=window.BimContent
+      const locations=[{id:'HQ',name:'Head office'},...outlets().filter(x=>x.active && !inactive(x.owner))]
+      return locations.flatMap(branch=>availableUnits(c,branch.id).map((qty,i)=>{
+        const sku='SKU-'+(i+1)
+        return {id:branch.id==='HQ'?sku:branch.id+'/'+sku,label:branch.name+' · '+c.products[i].name[0],
+          values:{SKU:sku,'Shelf quantity':qty}}
+      }))
+    }
     case 'UX-05-007':
-    case 'UX-06-011':
-    case 'UX-07-024':
     case 'UX-09-011':
     case 'UX-09-012':
     case 'UX-09-014':
@@ -109,7 +167,6 @@ export function sources(s: Screen): Source[] {
           'Available inventory': qty,
           'Shelf quantity': qty,
           'System qty': qty,
-          'Outlet stock': qty,
           Location: 'HQ',
           Source: 'HQ',
         },
@@ -121,6 +178,7 @@ export function sources(s: Screen): Source[] {
     case 'UX-12-013':
       return allOrders()
         .filter(({ order: o }) =>
+          s.id === 'UX-05-010' ? !!o.benefits?.agent && paid(o) :
           s.id === 'UX-12-011' ? o.stage === 0 : s.id === 'UX-11-007' ? o.stage === 2 : paid(o),
         )
         .map(({ user, order: o }) => ({
@@ -130,7 +188,8 @@ export function sources(s: Screen): Source[] {
             Order: o.id,
             Reference: o.id,
             Customer: user.name,
-            'Eligible value': o.amount,
+            'Eligible value': o.benefits?.eligible ?? o.amount,
+            'Refunded portion':0,
             'Payment due': o.amount,
             'Captured amount': o.amount,
             'Already refunded': 0,

@@ -1,4 +1,4 @@
-import { read, today, ensure } from '../../shared/storage.ts'
+import { read, today, ensure, perform, save } from '../../shared/storage.ts'
 import { balances, journal, saleable } from './stock.ts'
 import { allOrders } from '../orders/fulfillment.ts'
 import type { Content } from '../catalog/types.ts'
@@ -12,8 +12,30 @@ export type Allocation = {
   source?: string
   batchId?: string
 }
+const lotKey = (line: Allocation) => JSON.stringify([line.sku, line.batchId || line.code])
+const holds = () => read<Record<string,string>>('lotQuarantine', {})
+export const quarantineReason = (line: Allocation) => holds()[lotKey(line)]
+export function quarantine(line: Allocation, hold: boolean, reason: string) {
+  const key = lotKey(line)
+  const list = holds()
+  ensure(reason.trim() && !!list[key] !== hold, 'Check the current hold and enter a reason.')
+  if (hold) {
+    ensure(lotStock(window.BimContent).some(x => lotKey(x) === key), 'Refresh the lot register.')
+    list[key] = reason.trim()
+  } else delete list[key]
+  perform(hold ? 'Quarantine lot' : 'End quarantine', line.code + ' · ' + reason.trim(),
+    () => save('lotQuarantine', list))
+}
 export function canDispatch(lines: Allocation[], content: Content) {
-  return lines.every((l) => saleable(content, l.sku) && (!l.expiry || l.expiry >= today()))
+  return lines.every(dispatchCheck(content))
+}
+// One snapshot per synchronous scan. A later checkout must see new holds.
+export function dispatchCheck(content: Content) {
+  const list = holds()
+  const recalls = read<number[]>('recallHolds', [])
+  const date = today()
+  return (l: Allocation) =>
+    !list[lotKey(l)] && saleable(content, l.sku, recalls, date) && (!l.expiry || l.expiry >= date)
 }
 // Opening balances and legacy adjustments use the catalog lot. Explicit receipts retain the original expiry.
 export function lotStock(c: Content, outlet = 'HQ') {
@@ -66,12 +88,13 @@ export function lotStock(c: Content, outlet = 'HQ') {
 }
 export function allocate(c: Content, items: Record<string, number>, outlet = 'HQ') {
   const pool = lotStock(c, outlet)
+  const eligible = dispatchCheck(c)
   const picks: Allocation[] = []
   for (const [key, n] of Object.entries(items)) {
     let left = n
-    ensure(Number.isSafeInteger(n) && n > 0, 'Invalid quantity.')
+    ensure(String(+key) === key && Number.isSafeInteger(n) && n > 0, 'Invalid quantity.')
     for (const row of pool) {
-      if (row.sku !== +key || !canDispatch([row], c)) continue
+      if (row.sku !== +key || !eligible(row)) continue
       const quantity = Math.min(left, row.quantity)
       picks.push({ ...row, quantity })
       left -= quantity

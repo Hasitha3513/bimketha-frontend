@@ -1,3 +1,4 @@
+import { media, prepareFiles } from '../../shared/media'
 import { displayName, logo, shopImage } from '../../shared/brand'
 import { useState, useEffect } from 'react'
 
@@ -18,7 +19,14 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
         if (!response) return
         const data: Catalog = await response.json()
         if (!Array.isArray(data.items)) return
-        if (!back) document.documentElement.lang = ['en', 'si', 'ta'][data.lang] || 'en'
+        const code = back ? document.documentElement.lang : location.pathname.split('/')[1]
+        if (code === 'si' || code === 'ta' || code === 'en') data.lang = ['en','si','ta'].indexOf(code)
+        document.documentElement.lang = ['en', 'si', 'ta'][data.lang] || 'en'
+        if (data.items.some(item => item.img.startsWith('/bk-image/'))) {
+          await prepareFiles().catch(() => {})
+          for (const item of data.items)
+            if (item.img.startsWith('/bk-image/')) item.img = media(item.img.slice(10)) || logo
+        }
         set(data)
       })
       .catch(() => set(undefined))

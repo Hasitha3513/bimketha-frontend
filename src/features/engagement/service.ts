@@ -30,6 +30,12 @@ const owner = () => {
   ensure(ref, 'Sign in first.')
   return ref
 }
+type MailState = 'Read' | 'Archived' | 'Unread'
+export const mailbox = (ref: string) => read<Record<string, MailState>>('inbox.' + ref, {})
+export function markMessage(ref: string, id: string, state: MailState) {
+  ensure(owner() === ref && messages().some(m => m.id === id && m.recipients.includes(ref)), 'Check recipient.')
+  perform('Local message ' + state, id, () => save('inbox.' + ref, { ...mailbox(ref), [id]: state }), ref)
+}
 export function optIn(on: boolean) {
   const ref = owner()
   perform('Marketing consent', String(on), () => save('consent', { ...consent(), [ref]: on }), ref)

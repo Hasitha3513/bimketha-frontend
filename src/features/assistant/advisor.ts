@@ -133,7 +133,7 @@ function ask(q: string) {
     body = c.recipes[idx]?.on ? recipeCard(idx) : link('kitchen')
   } else if (type === 'delivery' && F('delivery')) {
     const o = Member.active() ? get('orders', [])[0] : null
-    body = (o ? line(esc(o.id), stages()[o.stage]) : '') + link('delivery')
+    body = (o ? line(esc(o.id), stages(!!o.shipping)[o.stage]) : '') + link('delivery')
   } else if (type === 'gift' && site.gifts) {
     const kind = /hamper|කූඩ|கூடை/i.test(q) ? 'hamper' : 'giftpack'
     const quote = (ids: number[]) => {

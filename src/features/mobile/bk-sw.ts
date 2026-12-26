@@ -1,47 +1,67 @@
-type TerminalBuild = { version: string; paths: string[]; catalog: string[] }
+type TerminalBuild = { version: string; paths: string[]; catalog: string[]; identities: Record<string,string> }
+type CatalogMessage = {
+  mode: 'save' | 'clear'
+  lang: number
+  brand: string
+  items: { img: string; title: string[]; size: string; price: number }[]
+}
 const worker = self as unknown as ServiceWorkerGlobalScope & { terminal?: TerminalBuild }
 const shelf = 'bk-offline-v1'
-worker.addEventListener('install', (e) => e.waitUntil(worker.skipWaiting()))
+const marker = '/offline-assets'
+const record = '/offline-bag'
+let queue = Promise.resolve()
+
+async function saveCatalog(data?: CatalogMessage) {
+  if (data?.mode === 'clear') return void await caches.delete(shelf)
+  const build = worker.terminal
+  if (!data && !await caches.match(record,{cacheName:shelf})) return
+  const cache = await caches.open(shelf)
+  const previous: Record<string,string> = await (await cache.match(marker))?.json().catch(() => ({})) || {}
+  const keys = (await cache.keys()).map(key => new URL(key.url).pathname)
+  const paths = new Set(build?.catalog || ['/offline.html'])
+  const images = data ? data.items.map(item => new URL(item.img,worker.location.origin).pathname) : keys
+  for (const path of images) {
+    if (path.startsWith('/media/') && (!build || build.identities[path])) paths.add(path)
+  }
+  const identities: Record<string,string> = {}
+  const missing: Request[] = []
+  for (const path of paths) {
+    const id = build?.identities[path] || 'dev'
+    identities[path] = id
+    if (previous[path] !== id || !keys.includes(path) || (!data && path === '/offline.html'))
+      missing.push(new Request(path,{cache:'reload'}))
+  }
+  // addAll commits the batch atomically. Publish the record only after every
+  // new file is available. Interrupted writes can be retried on the next visit.
+  if (missing.length) await cache.addAll(missing)
+  if (data) {
+    const {mode,brand,lang,items} = data
+    await cache.put(record,Response.json({mode,brand,lang,
+      items:items.map(({title,price,size,img}) => ({title,price,size,img}))}))
+  }
+  await cache.put(marker,Response.json(identities))
+  for (const path of keys)
+    if (!paths.has(path) && path !== record && path !== marker) await cache.delete(path)
+}
+worker.addEventListener('install', (e) => {
+  e.waitUntil(saveCatalog().then(() => worker.skipWaiting()))
+})
 worker.addEventListener('activate', (e) => e.waitUntil(worker.clients.claim()))
 worker.addEventListener('message', (e) => {
-  const d = e.data as { mode: string; items?: { img: string }[] }
-  if (d.mode === 'clear') {
-    e.waitUntil(caches.delete(shelf))
-    return
-  }
-  if (d.mode !== 'save') return
-  e.waitUntil(
-    (async () => {
-      const cache = await caches.open(shelf)
-      const resources = worker.terminal?.catalog || ['/offline.html']
-      await cache.addAll(resources)
-      const images = new Set(
-        (d.items || [])
-          .map((p) => new URL(p.img, worker.location.origin + '/').href)
-          .filter(
-            (h) =>
-              h.startsWith(worker.location.origin + '/media/') ||
-              h.startsWith(worker.location.origin + '/bk-image/'),
-          ),
-      )
-      await Promise.allSettled(
-        [...images].map(async (src) => {
-          if (!(await cache.match(src))) await cache.add(src)
-        }),
-      )
-      for (const key of await cache.keys())
-        if (!images.has(key.url) && ![...resources, '/offline-bag'].includes(new URL(key.url).pathname))
-          await cache.delete(key)
-      await cache.put('/offline-bag', Response.json(d))
-    })(),
+  const data = e.data as CatalogMessage
+  if (data.mode !== 'save' && data.mode !== 'clear') return
+  queue = queue.then(() => saveCatalog(data)).then(
+    () => e.ports[0]?.postMessage(true),
+    () => e.ports[0]?.postMessage(false),
   )
+  e.waitUntil(queue)
 })
 worker.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return
   const url = new URL(e.request.url)
   if (url.origin !== location.origin) return
   if (url.pathname === '/offline-bag') {
-    e.respondWith(caches.match('/offline-bag').then((r) => r || Response.json({})))
+    e.respondWith(caches.match('/offline-bag',{cacheName:shelf}).then((r) => r || Response.json({})))
     return
   }
   if (url.pathname === '/offline.html' || worker.terminal?.catalog.includes(url.pathname)) {
@@ -58,16 +78,17 @@ worker.addEventListener('fetch', (e) => {
     )
     return
   }
-  if (e.request.mode === 'navigate' && ['/', '/index.html'].includes(url.pathname)) {
+  const shopPage = /^\/(?:si\/|ta\/)?(?:(?:product|category|guide)\/[a-z0-9-]+\/?)?$/
+  if (e.request.mode === 'navigate' && (url.pathname === '/index.html' || shopPage.test(url.pathname))) {
     e.respondWith(
       fetch(e.request).catch(
-        async () => (await caches.match('/offline.html')) || new Response('Offline', { status: 503 }),
+        async () => (await caches.match('/offline.html',{cacheName:shelf})) || new Response('Offline', { status: 503 }),
       ),
     )
     return
   }
   if (e.request.destination === 'image' && /^\/(media|bk-image)\//.test(url.pathname))
-    e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request)) || Response.error()))
+    e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request,{cacheName:shelf})) || Response.error()))
 })
 
 // The POS cache is installed on request. It contains only immutable release files and the admin shell.
@@ -99,18 +120,19 @@ worker.addEventListener('message', (event) => {
 worker.addEventListener('fetch', (event) => {
   const u = new URL(event.request.url)
   const build = worker.terminal
+  const path = ['/admin', '/admin/'].includes(u.pathname) ? '/admin.html' : u.pathname
   if (
     !build ||
     event.request.method !== 'GET' ||
     u.origin !== location.origin ||
-    !build.paths.includes(u.pathname) ||
+    !build.paths.includes(path) ||
     event.request.destination === 'image' ||
     build.catalog.includes(u.pathname)
   )
     return
   event.respondWith(
     fetch(event.request).catch(
-      async () => (await caches.match(u.pathname, { cacheName: build.version })) || Response.error(),
+      async () => (await caches.match(path, { cacheName: build.version })) || Response.error(),
     ),
   )
 })

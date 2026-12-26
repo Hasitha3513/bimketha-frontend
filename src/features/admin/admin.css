@@ -89,3 +89,14 @@
 
 .admin .decision{grid-column:1/-1;padding:15px 18px;border-inline-start:3px solid #c9a447;background:color-mix(in srgb,currentColor 4%,transparent);overflow-wrap:anywhere}
 .admin .decision output{font-weight:650;display:block;font-variant-numeric:tabular-nums}
+
+.admin .receiptCopy { max-width: 32rem; overflow-wrap: anywhere }
+@media print {
+  body:not([data-receipt-print=current]) .admin main:has(.receiptCopy) > *:not(.receiptCopy,:has(.receiptCopy)),
+  body:not([data-receipt-print=current]) .admin details:has(.receiptCopy) > :not(.receiptCopy) { display:none }
+}
+
+.admin button.primary,.admin main a.primary:not(.launch a){min-height:44px}
+.admin :is(button,input,select,a):focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.admin details summary{cursor:pointer;overflow-wrap:anywhere}
+.admin .records .tools label{min-width:0;max-width:100%;overflow:auto;padding:4px}

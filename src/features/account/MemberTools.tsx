@@ -1,3 +1,4 @@
+import { orderStatus } from '../orders/status'
 import { BrandSeal } from '../../shared/BrandSeal'
 import { requestClosure, requests, exportSelf } from './privacy'
 import { visits } from './profiles'
@@ -14,7 +15,7 @@ import {
   link,
   verifications,
   submitID,
-  viewed,
+  viewed, historyEnabled, retainHistory,
 } from './services'
 import { EditorForm } from '../admin/controls'
 export type MemberProps = {
@@ -26,7 +27,7 @@ export type MemberProps = {
 }
 export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
   const user = activeUser(),
-    [printId, select] = useState('')
+    [printId, select] = useState(''), [feedback, report] = useState(''), [history, setHistory] = useState(historyEnabled)
   if (!user) return null
   const t = (en: string, si: string, ta: string) => [en, si, ta][lang]
   const site = window.BimContent,
@@ -35,6 +36,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
     list = orders(user)
   const identity = verifications().find((x) => x.owner === user.ref)
   const itemName = (i: number) => site.products[i]?.name[lang] || site.products[i]?.name[0]
+  const cardLabel = t('Gift card','තෑගි කාඩ්පත','பரிசு அட்டை')
   const linkURL = location.origin + '/?ref=' + encodeURIComponent(user.ref)
   const closing = requests().find((x) => x.owner === user.ref)
   function downloadProfile() {
@@ -73,6 +75,7 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
           <p>
             {t('Store credit', 'ගිණුමේ මුදල්', 'கடை வரவு')} · {currency(receipt.benefits?.credit || 0)}
           </p>
+          {receipt.benefits?.giftCard && <p>{cardLabel} · {receipt.benefits.giftCard.id} · {currency(receipt.benefits.giftCard.amount)}</p>}
           <h3>
             {t('Paid', 'ගෙවූ මුදල', 'செலுத்தியது')} · {currency(receipt.amount)}
           </h3>
@@ -85,6 +88,10 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
     )
   return (
     <section className="partnerHub">
+      <label><input type="checkbox" style={{width:18}} checked={history} onChange={e=>{
+        retainHistory(e.target.checked,user.ref)
+        setHistory(e.target.checked)
+      }}/>{t('Remember future product views','ඉදිරියේදී බලන නිෂ්පාදන මතක තබාගන්න','இனி பார்க்கும் பொருட்களை நினைவில் கொள்')}</label>
       <div className="metrics">
         <span>
           {t('Store credit', 'ගිණුමේ මුදල්', 'கடை வரவு')}
@@ -106,19 +113,13 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
               {o.id} · {currency(o.amount)}
               <small>{o.payment?.reference}</small>
             </span>
-            {paid(o) ? (
+            <span>{orderStatus(o, lang).summary}</span>
+            {paid(o) && (
               <button onClick={() => select(o.id)}>{t('Invoice', 'ඉන්වොයිසිය', 'விலைப்பட்டியல்')}</button>
-            ) : (
-              <span>
-                {o.claim?.state === 'Refunded'
-                  ? t('Refunded', 'මුදල් ආපසු දුන්නා', 'திருப்பப்பட்டது')
-                  : o.stage === 4
-                    ? t('Rejected', 'ප්‍රතික්ෂේප විය', 'நிராகரிக்கப்பட்டது')
-                    : t('Under review', 'පරීක්ෂා කරමින්', 'பரிசீலனையில்')}
-              </span>
             )}
           </div>
         ))}
+        {b.cards.map(c => <p key={c.id}>{c.offer ? t('Personal voucher','පුද්ගලික වවුචරය','தனிப்பட்ட வவுச்சர்')+' · '+c.offer : cardLabel} · {c.id} · {currency(c.amount)}</p>)}
         {credits()
           .filter((c) => c.owner === user.ref)
           .map((c) => (
@@ -134,6 +135,17 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
         <h3>
           {b.loyalty >= 1000 ? 'Gold' : b.loyalty >= 250 ? 'Silver' : 'Green'} · {user.ref}
         </h3>
+        <p>{t('Loyalty points','පක්ෂපාතිත්ව ලකුණු','விசுவாசப் புள்ளிகள்')} · {b.loyalty} · Green 0 / Silver 250 / Gold 1000</p>
+        <progress value={Math.min(1000,Math.max(0,b.loyalty))} max={1000} aria-label={t('Tier progress','මට්ටමේ ප්‍රගතිය','நிலை முன்னேற்றம்')}/>
+        <button type="button" onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(linkURL)
+            report(t('Link copied','සබැඳිය පිටපත් කළා','இணைப்பு நகலெடுக்கப்பட்டது'))
+          } catch {
+            report(t('Copy the link below','පහත සබැඳිය පිටපත් කරන්න','கீழுள்ள இணைப்பை நகலெடுக்கவும்'))
+          }
+        }}>{t('Copy referral link','යොමු සබැඳිය පිටපත් කරන්න','பரிந்துரை இணைப்பை நகலெடு')}</button>
+        <p role="status">{feedback}</p>
         <a href={linkURL}>{linkURL}</a>
         <div style={{ maxWidth: 150 }} dangerouslySetInnerHTML={{ __html: qr(linkURL) }} />
       </details>

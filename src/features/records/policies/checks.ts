@@ -31,13 +31,14 @@ export const decision = (allowed: boolean, pass: string, hold: string): Outcome 
   summary: allowed ? pass : hold,
   allowed,
 })
-const format = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 3 })
-export function result(label: string, value: number, unit = '', allowed = true, reason = ''): Outcome {
+const format = new Intl.NumberFormat('en-LK', { maximumFractionDigits: 6 })
+export function result(label: string, value: number, unit = '', allowed = true, reason = '', digits = 3): Outcome {
   ensure(
     Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER / 100,
     'Result exceeds the supported range.',
   )
-  const precision = unit === 'LKR' ? 100 : 1000
+  const precision = unit === 'LKR' ? 100 : 10 ** digits
+  ensure(Math.abs(value) * precision <= Number.MAX_SAFE_INTEGER, 'Result exceeds the supported precision.')
   const amount = Math.round((value + Number.EPSILON) * precision) / precision
   const summary = [label, format.format(amount) + ' ' + unit, allowed ? '' : reason]
     .filter(Boolean)
@@ -127,6 +128,9 @@ export const add = (a: string, b: string, label: string, unit = 'LKR') =>
   formula([field(a), field(b)], (x, y) => result(label, x + y, unit))
 export const difference = (a: string, b: string, label: string, unit = 'LKR') =>
   formula([field(a), field(b)], (x, y) => result(label, x - y, unit))
+// Statements can have no activity yet. Requests to spend still require a positive amount.
+export const remainder = (a: string, b: string, label: string) =>
+  formula([field(a), field(b)], (x, y) => result(label, x - y, 'LKR', y <= x, b + ' exceeds ' + a))
 export const limit = (a: string, b: string, label: string, unit = 'LKR') =>
   formula([field(a), positive(b)], (x, y) => result(label, x - y, unit, y <= x, b + ' exceeds ' + a))
 export const stock = (a: string, b: string, label: string) =>

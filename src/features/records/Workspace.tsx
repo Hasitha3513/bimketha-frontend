@@ -2,12 +2,13 @@ import { sources, recheck } from './links'
 import { actionFor, assignTask, jobKey, post } from './actions'
 import { jobs } from '../automation/rules'
 import { policies } from './policies/index'
-import { inputs, required, checkRecord } from './directory'
+import { conflictingIds, inputs, required, checkRecord } from './directory'
 import { useState } from 'react'
 import { operator, read, save, today } from '../../shared/storage'
 import { Grid, Empty, Export } from '../admin/ui'
 import { EditorForm, choices, useNotice, type Field } from '../admin/controls'
 import { directory, groups, labels, flow, rows, upsert, transition, route, type Screen } from './directory'
+import { OperationsSummary } from './OperationsSummary'
 import { Insight } from './Insight'
 
 export function Workspace() {
@@ -113,6 +114,7 @@ export function Workspace() {
               <a href={route(visible)}>Open {visible.tool}</a>
             </div>
             <Insight screen={visible} />
+            <OperationsSummary id={visible.id} />
             <Register s={visible} />
           </section>
         ) : (
@@ -123,17 +125,43 @@ export function Workspace() {
   )
 }
 type Row = ReturnType<typeof rows>[number]
+function SourceComparison({screen, entry}: {screen:Screen; entry:Row}) {
+  const [opened, setOpened] = useState(false)
+  const names = labels(screen)
+  const current = opened && entry.reference ? sources(screen).find(item => item.id === entry.reference) : undefined
+  return <details onToggle={event=>setOpened(event.currentTarget.open)}>
+    <summary>Review evidence</summary>
+    {opened && <>
+      <p>{screen.task} · {entry.id}</p>
+      {entry.reference && <p role="status">{current?.label || 'Source no longer eligible'} · {entry.reference}</p>}
+      <dl>{names.map((name,i)=>{
+        const live = current?.values[name]
+        const saved = entry.values[i]
+        const changed = typeof live === 'number' ? !saved?.trim() || +saved !== live : live !== undefined && saved !== live
+        return <div key={i}>
+          <dt>{name}</dt><dd>{saved || '—'}{changed && <strong> · Current value {live}</strong>}</dd>
+        </div>
+      })}</dl>
+      <p>{screen.proof} · {entry.proof || 'No proof recorded'}</p>
+      <p>{entry.posting ? entry.posting.label+' · '+entry.posting.ref : 'No posting from this entry'}</p>
+      <a href={route(screen)}>Open {screen.tool}</a>
+    </>}
+  </details>
+}
 function Register({ s }: { s: Screen }) {
   const [source, link] = useState('')
   const [draft, edit] = useState<Row | null | undefined>(undefined),
     [text, query] = useState(''),
     [filter, status] = useState('Active'),
+    [sort, order] = useState('latest'),
+    [page, turn] = useState(0),
     [checks, check] = useState<Record<string, string>>({}),
     [mine, own] = useState(false)
   const { run, notice } = useNotice(),
     names = labels(s),
     steps = flow(s),
     records = rows(s)
+  const conflicts = conflictingIds(records, steps[0])
   const taskIds = new Set(jobs().map((t) => t.key))
   const linked = draft === undefined ? [] : sources(s)
   const snapshot = linked.find((item) => item.id === source)
@@ -144,9 +172,13 @@ function Register({ s }: { s: Screen }) {
     (r) =>
       (!focus || r.id === focus) &&
       (!mine || r.owner === operator()) &&
-      (filter === 'Active' ? r.status !== 'Archived' : r.status === filter) &&
-      r.values.join(' ').toLowerCase().includes(text.toLowerCase()),
-  )
+      (focus || (filter === 'Active' ? r.status !== 'Archived' : r.status === filter)) &&
+      [r.id, r.owner, r.reference, r.posting?.ref, ...r.values].join(' ').toLowerCase().includes(text.trim().toLowerCase()),
+  ).sort((a, b) => sort === 'due' ? (a.due || '9999').localeCompare(b.due || '9999')
+    : sort === 'first' ? a.values[0].localeCompare(b.values[0], 'en', {numeric: true})
+    : (b.at || 0) - (a.at || 0))
+  const pages = Math.max(1, Math.ceil(shown.length / 20))
+  const currentPage = Math.min(page, pages - 1)
   const policy = policies[s.id]
   const [preview, inspect] = useState<string>('')
   const fields: Field[] = inputs(s).map((input, i) => {
@@ -190,14 +222,20 @@ function Register({ s }: { s: Screen }) {
           placeholder="Search entries"
           aria-label="Search entries"
           value={text}
-          onChange={(e) => query(e.target.value)}
+          onChange={(e) => { query(e.target.value); turn(0) }}
         />
-        <select aria-label="Filter by state" value={filter} onChange={(e) => status(e.target.value)}>
+        <select aria-label="Filter by state" value={filter} onChange={(e) => { status(e.target.value); locate(''); turn(0) }}>
           {[...new Set(['Active', ...steps, 'Rejected', 'Archived'])].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
-        <button aria-pressed={mine} onClick={() => own(!mine)}>
+        <select aria-label="Sort entries" value={sort} onChange={e => { order(e.target.value); turn(0) }}>
+          <option value="latest">Recently changed</option>
+          <option value="due">Due date</option>
+          <option value="first">First field</option>
+        </select>
+        <button onClick={() => print()} disabled={!shown.length}>Print page</button>
+        <button aria-pressed={mine} onClick={() => { own(!mine); turn(0) }}>
           {mine ? 'Show everyone' : 'Assigned to me'}
         </button>
         <button
@@ -254,6 +292,7 @@ function Register({ s }: { s: Screen }) {
               ))}
             </select>
           </label>
+          {source && s.id === 'UX-13-021' && <small>Redeemed value includes reserved balances.</small>}
           {source && <small>Linked values must still match the source when reviewed.</small>}
         </div>
       )}
@@ -275,6 +314,9 @@ function Register({ s }: { s: Screen }) {
             edit(undefined)
             query('')
             status('Active')
+            order('latest')
+            turn(0)
+            own(false)
           }}
         >
           <div className="decision">
@@ -289,11 +331,16 @@ function Register({ s }: { s: Screen }) {
         </EditorForm>
       )}
       {notice}
+      {pages > 1 && <nav className="tools" aria-label="Entry pages">
+        <button disabled={!currentPage} onClick={() => turn(currentPage - 1)}>Previous page</button>
+        <span role="status">Page {currentPage + 1} of {pages} · {shown.length} entries</span>
+        <button disabled={currentPage === pages - 1} onClick={() => turn(currentPage + 1)}>Next page</button>
+      </nav>}
       {!shown.length ? (
         <Empty text="No matching entries." />
       ) : (
         <Grid head={[...names, 'Decision', 'State', 'Actions']}>
-          {shown.map((r) => {
+          {shown.slice(currentPage * 20, (currentPage + 1) * 20).map((r) => {
             const action = actionFor(s, r)
             const next = steps[steps.indexOf(r.status) + 1],
               last = next === steps.at(-1)
@@ -303,6 +350,7 @@ function Register({ s }: { s: Screen }) {
                   <td key={i}>{r.values[i]}</td>
                 ))}
                 <td>
+                  {conflicts.has(r.id) && <strong>Duplicate open entry · review before continuing</strong>}
                   {r.assessment ? (
                     <>
                       <b>{r.assessment.allowed ? 'Checked' : 'On hold'}</b>
@@ -331,6 +379,7 @@ function Register({ s }: { s: Screen }) {
                       {s.proof} · {r.proof}
                     </small>
                   )}
+                  <SourceComparison screen={s} entry={r} />
                   <details>
                     <summary>History</summary>
                     {r.history?.map((entry, i) => (

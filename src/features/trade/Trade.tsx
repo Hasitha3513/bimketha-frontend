@@ -5,7 +5,7 @@ import { money, Grid, photo, Export } from '../admin/ui'
 import { EditorForm, choices, skuOptions, useNotice } from '../admin/controls'
 import { Code } from '../packaging/Designer'
 import { allOrders } from '../orders/fulfillment'
-import { quotes, prepare, decideQuote, stops, assign, updateStop } from './trade'
+import { handGift,giftProofs,quotes, prepare, decideQuote, stops, assign, updateStop } from './trade'
 export function Quotes() {
   const { run, notice } = useNotice(),
     list = quotes()
@@ -27,6 +27,8 @@ export function Quotes() {
         label="Prepare quote"
         fields={[
           ['buyer', 'Buyer alias'],
+          ['recipients','Corporate gifts · fictional recipient codes, one per pack separated by commas','text','',true],
+          ['dispatch','Gift delivery date','date','',true],
           ['sku', 'Product', skuOptions()],
           ['units', 'Units', 'count', 1],
           ['discount', 'Discount %', 'zero', 0],
@@ -36,7 +38,7 @@ export function Quotes() {
         ]}
         submit={(v) =>
           prepare({
-            buyer: v.buyer,
+            buyer: v.buyer,recipients:v.recipients,dispatch:v.dispatch,
             sku: +v.sku,
             units: +v.units,
             discount: +v.discount,
@@ -55,7 +57,7 @@ export function Quotes() {
         {list.map((q) => (
           <tr key={q.id}>
             <td>
-              {q.buyer}
+              {q.buyer}{q.recipients&&<small>{q.dispatch} · {q.recipients} · {q.invoice}</small>}
               <small>{q.id}</small>
             </td>
             <td>
@@ -68,6 +70,10 @@ export function Quotes() {
             <td>{q.valid}</td>
             <td>
               {q.state} {q.invoice}
+              {q.invoice&&q.recipients?.split(",").map(x=>{
+                const ref=x.trim(),done=giftProofs().find(r=>r.id===q.id&&r.recipient===ref)
+                return done?<p key={ref}>{ref} · {done.proof} · {done.movement}</p>:<EditorForm key={ref} fields={[[ "proof","Delivery proof · "+ref ]]} label="Hand over one pack" submit={v=>handGift(q.id,ref,v.proof)}/>
+              })}
             </td>
             <td>
               {q.state === 'Prepared' ? (

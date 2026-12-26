@@ -1,6 +1,6 @@
 # BIMKETHA frontend acceptance
 
-Use `feature/visual-comparisons` for the current frontend. See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
+Use `feature/v8.3-mobile-performance-stabilization` for the current frontend and [V8.3 verification](V8.3-MOBILE-PERFORMANCE-ACCEPTANCE.md). See the [workspace index](WORKSPACE-RULES.md) for rule coverage by ID. The earlier checkpoint is `feature/frontend-acceptance`. It builds on `feature/frontend-integration` and includes the following branches in order. Each row identifies the change since the preceding branch. All commands and examples use local, fictional records.
 
 | Branch after `feature/` | What to exercise |
 | --- | --- |
@@ -17,7 +17,7 @@ Use `feature/visual-comparisons` for the current frontend. See the [workspace in
 | account-privacy | Download the member summary, inspect sign-ins and request account closure. Review it in Customers. Open orders prevent closure. Reopening preserves history. |
 | admin-navigation | Press Ctrl+K or use Find. Locate an order, account, SKU, tool or module ID. Select a matching record or pin a workspace. |
 | pos-display | Open a shift and choose Customer display in another tab of the same browser. Test a member credit sale and reversal. Check the customer display omits cashier and drawer data. |
-| frontend-acceptance | Run the full Node and jsdom suite, type checking and Vite build. Use the viewport tool for visual checks. The Ubuntu sync script targets this branch. |
+| frontend-acceptance | Run the full Node and jsdom suite, type checking and Vite build. Use the viewport tool for visual checks. The Ubuntu sync script now targets the current frontend listed above. |
 
 ## Additional feature branches
 

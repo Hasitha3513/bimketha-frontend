@@ -1,3 +1,10 @@
+import {Targets} from './Programs'
+import {reseller,resellers} from './programs'
+import {material} from '../governance/quality'
+import {Royalty} from '../governance/Policies'
+import {moderated,submissions,moderate,toggleModeration} from './network'
+import {AgentDesk} from './AgentDesk'
+import {rates} from './contracts'
 import { customerLabel } from '../account/labels'
 import { useState } from 'react'
 import { customers, activeUser } from '../account/profiles'
@@ -10,17 +17,18 @@ import {
   allOrders,
   settings,
 } from '../orders/fulfillment'
-import { availableUnits } from '../inventory/stock'
+import { availableUnits, journal } from '../inventory/stock'
 import {
   outlets,
   transfers,
   status,
   review,
   newOutlet,
+  pauseOutlet,
   newStaff,
   requestStock,
   routeStock,
-  leads,
+  spotlight, featureProduct, leads, moveBetween, outletExpense, outletStatement,
   lead,
 } from './network'
 import { EditorForm, skuOptions, choices, useNotice } from '../admin/controls'
@@ -33,6 +41,7 @@ function Requests({ owner, lang = 0 }: { owner?: string; lang?: number }) {
   return (
     <>
       <h2>{t('Stock and wholesale requests')}</h2>
+      {owner&&rates().filter(r=>r.state==='Approved'&&(r.party===owner||outlets().some(o=>o.owner===owner&&o.id===r.party&&o.active))).map(r=><p key={r.id}>{r.party} · {r.kind} · SKU {r.sku+1} · {money(r.price)} × {r.min}+ · {r.from} – {r.until}</p>)}
       {notice}
       {!rows.length ? (
         <Empty text={t('No requests yet.')} />
@@ -132,6 +141,24 @@ export function Network() {
         ]}
         submit={(v) => newOutlet(v.owner, v.name)}
       />
+      <h2>Outlet access</h2>
+      {outlets().map(o => {
+        const owner = customers().find(u => u.ref === o.owner)
+        return <section className="line" key={o.id}>
+          <span>{o.name} · {o.active ? 'Active' : o.paused ? 'Paused' : 'Membership inactive'}</span>
+          <button disabled={!owner || !approved(owner, 1)} onClick={() => {
+            const reason = prompt('Reason for changing access · ' + o.name)
+            if (reason !== null) run(() => pauseOutlet(o.id, !o.paused, reason))
+          }}>{o.paused ? 'Resume outlet' : 'Pause outlet'}</button>
+        </section>
+      })}
+      <details className="panel"><summary>Storefront moderation</summary>
+        <button onClick={()=>run(toggleModeration)}>{moderated()?'Disable':'Enable'} review for new links</button>
+        {submissions().map(r=><article key={r.id}>{r.owner} · {r.sku===-1?'Shop':window.BimContent.products[r.sku]?.name[0]} · {r.status} {r.reason}
+          {r.status==='Pending'&&<EditorForm fields={[[ 'action','Decision',choices('Reject','Publish')],['reason','Review note']]} submit={v=>moderate(r.id,v.action==='Publish',v.reason)}/>}
+        </article>)}
+      </details>
+      <AgentDesk/>
       <Requests />
     </>
   )
@@ -147,10 +174,14 @@ export function Partner({
 }) {
   const t = customerLabel(lang)
   const u = activeUser(),
-    [amount, set] = useState(1000)
+    [amount, set] = useState(1000),
+    {run,notice}=useNotice()
   if (!u) return null
   const b = balance(u.ref),
-    link = location.origin + '/?ref=' + encodeURIComponent(u.ref)
+    featured=spotlight(),
+    base=location.origin + '/?ref=' + encodeURIComponent(u.ref),
+    productURL=(sku:number)=>base+'&discover=product&item='+sku,
+    link=featured && featured.sku>=0 ? productURL(featured.sku) : base
   const stores = outlets().filter((x) => x.owner === u.ref && x.active)
   const list = applications(u)
   return (
@@ -174,6 +205,10 @@ export function Partner({
       {approved(u, 0) && (
         <>
           <h2>{t('Agent workspace')}</h2>
+          <AgentDesk owner={u.ref} lang={lang}/>
+          {journal().filter(m=>m.attribution?.agent===u.ref).map(m=><p key={m.id}>POS · {m.id} · {money(m.attribution!.estimate)} · {["Preview only","ආදර්ශය පමණි","முன்னோட்டம் மட்டும்"][lang]}</p>)}
+          <p>{u.name} · {u.ref} · {t('Approved')}</p>
+          <p>{t('Earned')} · {money(b.commission)} · {t('Commission rate')} · {settings().commission}%</p>
           <Metrics
             values={[
               [t('Available'), money(b.withdrawable)],
@@ -182,10 +217,27 @@ export function Partner({
           />
           <details className="panel">
             <summary>{t('My storefront and QR')}</summary>
+            {submissions().filter(r=>r.owner===u.ref).map(r=><p key={r.id}>{r.status} · {r.reason}</p>)}
+            {featured && <label>{t('Featured product')}
+              <select value={featured.sku} onChange={event=>{
+                const sku=Number(event.target.value)
+                run(()=>{
+                  try{ featureProduct(u.ref,sku,featured.revision) }
+                  catch{ throw Error(t('Refresh this storefront.')) }
+                },moderated()?t('Pending'):t('Link and QR updated'))
+              }}>
+                <option value={-1}>{t('Shop home')}</option>
+                {window.BimContent.products.map((p,i)=>!p.hidden &&
+                  <option key={i} value={i}>{p.name[lang]||p.name[0]}</option>)}
+              </select>
+            </label>}
+            {notice}
             <p>
               <a href={link}>{link}</a>
             </p>
             <div style={{ maxWidth: 165 }} dangerouslySetInnerHTML={{ __html: qr(link) }} />
+            {window.BimContent.products.map((p,i)=>!p.hidden &&
+              <p key={i}><a href={productURL(i)}>{p.name[lang]||p.name[0]}</a> · {money(p.price)}</p>)}
             <label>
               {t('Eligible sale LKR')}
               <input type="number" min={0} value={amount} onChange={(e) => set(+e.target.value)} />
@@ -241,6 +293,7 @@ export function Partner({
               <summary>
                 {l.name} · {t(l.phase)} · {l.due}
               </summary>
+              {l.history?.map((h,i)=><p key={i}>{h.at?new Date(h.at).toLocaleDateString():'—'} · {t(h.phase)} · {h.due} · {h.note}</p>)}
               <EditorForm
                 lang={lang}
                 fields={[
@@ -255,7 +308,7 @@ export function Partner({
                   ['due', 'Follow up', 'date', l.due],
                   ['note', 'Notes', 'text', l.note],
                 ]}
-                submit={(v) => lead(l.id, l.name, v.due, v.phase, v.note)}
+                submit={(v) => lead(l.id, l.name, v.due, v.phase, v.note,l.history?.length||0)}
               />
             </details>
           ))}
@@ -266,6 +319,10 @@ export function Partner({
           <summary>
             {x.name} · {t('Inventory and staff')}
           </summary>
+          <Royalty outlet={x.id} memberView/>
+          <Targets site={x.id}/>
+          {material(x.id).map(d=><details key={d.id}><summary>{d.title} · {d.expiry}</summary><p>{d.body}</p></details>)}
+          <OutletLedger id={x.id} lang={lang} />
           <p>{x.staff.join(', ')}</p>
           <EditorForm
             lang={lang}
@@ -280,6 +337,10 @@ export function Partner({
           ))}
         </details>
       ))}
+      {approved(u,2)&&<details><summary>{["Reseller","නැවත විකුණුම්කරු","மறுவிற்பனையாளர்"][lang]}</summary>
+        {resellers().filter(r=>r.owner===u.ref).map((r,i)=><p key={i}>{r.state} · {r.note}</p>)}
+        <EditorForm lang={lang} fields={[[ "note",t("Notes") ]]} submit={v=>reseller(u.ref,"Pending",v.note)}/>
+      </details>}
       {(stores.length > 0 || approved(u, 2)) && (
         <>
           <EditorForm
@@ -312,4 +373,23 @@ export function Partner({
       )}
     </section>
   )
+}
+
+function OutletLedger({id,lang}:{id:string;lang:number}){
+  const t=customerLabel(lang)
+  const statement=outletStatement(id)
+  const destinations=outlets().filter(x=>x.id!==id && x.active && x.owner===activeUser()?.ref)
+  return <>
+    <Metrics values={[[t('Net sales'),money(statement.sales)],[t('Expenses'),money(statement.expense)],
+      [t('Before stock costs and fees'),money(statement.net)]]}/>
+    {statement.receipts.map(m=><p key={m.id}>{new Date(m.at).toLocaleDateString()} · {m.id} · {money(m.sale!)}</p>)}
+    {statement.costs.map(x=><p key={x.ref}>{new Date(x.at).toLocaleDateString()} · {x.ref} · {x.note} · {money(x.amount)}</p>)}
+    <EditorForm lang={lang} fields={[[ 'ref','Reference' ],['amount','Amount LKR','count'],['note','Notes']]}
+      label="Record expense" submit={v=>outletExpense(id,v.ref,+v.amount,v.note)}/>
+    {!!destinations.length && <EditorForm lang={lang} title="Confirm stock handover"
+      fields={[[ 'ref','Reference' ],['to','Destination',destinations.map(x=>[x.id,x.name])],
+        ['sku','Product',skuOptions().map(([i,k])=>[i,window.BimContent.products[+i].name[lang]||k])],
+        ['units','Units','count']]}
+      label="Transfer now" submit={v=>moveBetween(id,v.to,+v.sku,+v.units,v.ref)}/>}
+  </>
 }

@@ -1,7 +1,7 @@
-import { lotStock, canDispatch, type Allocation } from './lots.ts'
+import { allocate, lotStock, dispatchCheck, type Allocation } from './lots.ts'
 import { customers } from '../account/profiles.ts'
 import { orders } from '../orders/fulfillment.ts'
-import { read, save } from '../../shared/storage.ts'
+import { read, save, perform, today } from '../../shared/storage.ts'
 import type { Content } from '../catalog/types.ts'
 
 export interface Movement {
@@ -12,6 +12,7 @@ export interface Movement {
   outlet?: string
   shift?: string
   customer?: string
+  attribution?: {agent:string;estimate:number}
   method?: string
   electronic?: number
   discount?: number
@@ -20,6 +21,7 @@ export interface Movement {
   reversed?: string
   sale?: number
   paid?: number
+  cash?: number
   prices?: Record<string, number>
   allocations?: Allocation[]
   offline?: boolean
@@ -29,6 +31,7 @@ export const journal = () => read<Movement[]>('journal', [])
 export function balances(length: number, outlet = 'HQ') {
   // Opening quantity is a fixture. A rejected web order releases its reservation.
   const qty = Array<number>(length).fill(outlet === 'HQ' ? 40 : 0)
+  if(outlet==='HQ')for(let i=0;i<length;i++)if(window.BimContent?.products[i]?.variantOf!==undefined)qty[i]=0
   function apply(items: Record<string, number>, factor: number) {
     for (const [id, n] of Object.entries(items)) if (+id < length) qty[+id] += n * factor
   }
@@ -55,6 +58,14 @@ export function record(length: number, value: Omit<Movement, 'id' | 'at'>) {
   const item = { ...value, id: crypto.randomUUID().slice(0, 8), at: Date.now() }
   save('journal', [item, ...journal()])
   return item
+}
+export function adjustStock(sku: number, delta: number, reason: string) {
+  const c = window.BimContent
+  return perform('Stock adjustment', 'SKU ' + (sku + 1) + ' · ' + reason, () =>
+    record(c.products.length, {
+      note: reason, units: { [sku]: delta },
+      allocations: delta < 0 ? allocate(c, { [sku]: -delta }) : undefined,
+    }))
 }
 export function pack(
   length: number,
@@ -88,22 +99,27 @@ export function pack(
     batch: { source, output, weight, loss, size },
   })
 }
-export function saleable(content: Content, index: number) {
+export function saleable(
+  content: Content,
+  index: number,
+  recalls = read<number[]>('recallHolds', []),
+  date = today(),
+) {
   const product = content.products[index],
     lot = content.club.lots[index]
-  const today = new Date(Date.now() + 19800000).toISOString().slice(0, 10)
   return (
-    !read<number[]>('recallHolds', []).includes(index) &&
+    !recalls.includes(index) &&
     !!product &&
     !product.hidden &&
     lot?.status !== 'hold' &&
-    (!lot?.expiry || lot.expiry >= today)
+    (!lot?.expiry || lot.expiry >= date)
   )
 }
 export function availableUnits(content: Content, outlet = 'HQ') {
   const qty = Array<number>(content.products.length).fill(0)
+  const eligible = dispatchCheck(content)
   for (const line of lotStock(content, outlet))
-    if (canDispatch([line], content)) qty[line.sku] += line.quantity
+    if (eligible(line)) qty[line.sku] += line.quantity
   return qty
 }
 export function sell(content: Content, items: Record<string, number>, paid: number) {
@@ -119,5 +135,5 @@ export function sell(content: Content, items: Record<string, number>, paid: numb
     total += product.price * n
   }
   if (!Number.isFinite(paid) || paid < total || !total) throw Error('Check cash received.')
-  return record(content.products.length, { note: 'POS sale', prices, units, sale: total, paid })
+  return record(content.products.length, { note: 'POS sale', prices, units, allocations: allocate(content, items), sale: total, paid })
 }

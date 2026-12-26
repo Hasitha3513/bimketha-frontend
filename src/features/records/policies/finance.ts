@@ -7,7 +7,7 @@ import {
   field,
   flag,
   formula,
-  limit,
+  limit, remainder,
   margin,
   pick,
   rate,
@@ -119,7 +119,7 @@ export const finance: Record<string, Policy> = {
     (p, v, c) => result('Outstanding reward liability', p * v + c, 'LKR'),
   ),
   // Gift card & credit liability
-  'UX-13-021': limit('Issued value', 'Redeemed value', 'Unspent credit liability'),
+  'UX-13-021': remainder('Issued value', 'Redeemed value', 'Unspent credit liability'),
   // Settlement disputes
   'UX-13-022': limit('Amount', 'Settlement proposal', 'Amount in dispute'),
   // Cost center analytics

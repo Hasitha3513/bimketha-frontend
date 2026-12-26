@@ -212,3 +212,17 @@ test('unsupported and oversized uploads fail before browser storage is opened', 
   await assert.rejects(upload({type:'text/html',size:1}),/Unsupported/)
   await assert.rejects(upload({type:'image/png',size:4*1024*1024}),/large/)
 })
+
+test('community refuses orphaned, unavailable and malformed reviews before saving', () => {
+  login()
+  const post = {kind:'review', item:0, score:5, comment:'Demo note'}
+  window.BimContent.products[1].hidden = true
+  for (const item of [undefined, null, NaN, -1, 0.5, 1, 2])
+    assert.throws(()=>community('post',{...post,item}),/available product/)
+  for (const score of [0, 2.5, NaN, 6])
+    assert.throws(()=>community('post',{...post,score}),/rating/)
+  assert.throws(()=>community('post',{...post,kind:'other'}),/submission type/)
+  assert.equal(community('activity').posts.length,0)
+  community('post',post)
+  assert.equal(community('feed').pending[0].item,0)
+})

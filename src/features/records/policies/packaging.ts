@@ -50,7 +50,7 @@ export const packaging: Record<string, Policy> = {
     [positive('Conversion'), positive('Quantity to convert'), units('Precision')],
     (scale, n, digits) =>
       digits <= 6
-        ? result('Converted quantity', Number((n * scale).toFixed(digits)))
+        ? result('Converted quantity', n * scale, '', true, '', digits)
         : decision(false, '', 'Use up to six decimal places'),
   ),
   // Packaging materials

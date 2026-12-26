@@ -117,6 +117,8 @@ function activate(el: HTMLElement, token: string) {
       return Account.migrate(btn)
     case 'Account.setup':
       return Account.setup(btn)
+    case 'Member.switchAccount':
+      return Member.leave(btn, true)
     case 'Member.leave':
       return Member.leave(btn)
     case 'Flash.addItem':

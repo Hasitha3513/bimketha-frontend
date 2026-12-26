@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Heart, Minus, Plus, ShoppingBag, X, Tag } from 'lucide-react'
+import { smallArt } from '../../shared/brand'
+import { useRef, useState } from 'react'
+import { Heart, Minus, Plus, ShoppingBag, X, Tag, ZoomIn } from 'lucide-react'
 import type { Product } from './types'
 export type ShopView = {
   lang: number
@@ -38,7 +39,7 @@ function ProductRow(p: Entry & { original?: boolean }) {
   const item = p.products[p.i]
   return (
     <button className="mini" onClick={() => p.detail(p.i)}>
-      <img src={item.img} alt="" />
+      <img src={item.img} srcSet={smallArt(item.img)} decoding="async" alt="" />
       <div>
         {local(p.lang)(...item.name)}
         <br />
@@ -49,16 +50,31 @@ function ProductRow(p: Entry & { original?: boolean }) {
     </button>
   )
 }
-export type SearchView = ShopView & { categories: string[][]; query: string }
+export type SearchView = ShopView & { categories: string[][]; query: string
+  stock?: number[]
+  sort?: string
+  inStock?: boolean
+  preferences?: (sort: string, inStock: boolean) => void
+}
 export function Search(p: SearchView) {
   const [query, set] = useState(p.query)
+  const composing = useRef(false)
+  const [sort, order] = useState(p.sort || '')
+  const [inStock, filter] = useState(!!p.inStock)
+  function change(value: string, available: boolean) {
+    order(value)
+    filter(available)
+    p.preferences?.(value, available)
+  }
   const t = local(p.lang),
     term = query.trim().toLowerCase()
   const matches = p.products.flatMap((item, i) =>
-    !item.hidden && [...item.name, ...(p.categories[item.cat] || [])].join(' ').toLowerCase().includes(term)
+    !item.hidden && (!inStock || (p.stock?.[i] || 0) > 0) && [...item.name, item.size, ...(p.categories[item.cat] || [])].join(' ').toLowerCase().includes(term)
       ? [i]
       : [],
   )
+  if (sort === 'low' || sort === 'high')
+    matches.sort((a, b) => (p.price(a) - p.price(b)) * (sort === 'low' ? 1 : -1))
   const prompt = t(
     'Search products or categories',
     'නිෂ්පාදන හෝ කාණ්ඩ සොයන්න',
@@ -71,11 +87,31 @@ export function Search(p: SearchView) {
         autoFocus
         autoComplete="off"
         id="q"
+        onCompositionStart={() => { composing.current = true }}
+        onCompositionEnd={() => { composing.current = false }}
+        onKeyDown={event => {
+          if (event.key !== 'Escape') return
+          // A composing Escape must not also invoke the dialog's native cancel.
+          event.preventDefault()
+          if (!composing.current && !event.nativeEvent.isComposing)
+            event.currentTarget.closest('dialog')?.close()
+        }}
         value={query}
         placeholder={prompt}
         aria-label={prompt}
         onChange={(e) => set(e.target.value)}
       />
+      <div className="ccRow">
+        <select aria-label={t('Sort results','ප්‍රතිඵල පෙළගස්වන්න','முடிவுகளை வரிசைப்படுத்து')}
+          value={sort} onChange={e => change(e.target.value, inStock)}>
+          <option value="">{t('Catalog order','නාමාවලිය අනුව','பட்டியல் வரிசை')}</option>
+          <option value="low">{t('Lowest price','අඩුම මිල','குறைந்த விலை')}</option>
+          <option value="high">{t('Highest price','වැඩිම මිල','அதிக விலை')}</option>
+        </select>
+        {p.stock && <label className="ccRow"><input type="checkbox" checked={inStock}
+          onChange={e => change(sort, e.target.checked)} />
+          {t('In stock','තොග ඇති','கையிருப்பில்')}</label>}
+      </div>
       <div id="hits" aria-live="polite">
         {matches.length
           ? matches.map((i) => <ProductRow key={i} i={i} {...p} />)
@@ -125,20 +161,56 @@ export type DetailView = Entry & {
   addLabel: string
 }
 export function ProductDetail(p: DetailView) {
+  const zoom = useRef<HTMLDialogElement>(null)
+  const [photo, setPhoto] = useState<'closed'|'loading'|'ready'|'failed'>('closed')
+  const [attempt, retry] = useState(0)
   const [n, set] = useState(p.initial),
     [liked, star] = useState(p.liked)
   const item = p.products[p.i],
     t = local(p.lang)
   return (
     <div className="detail" data-item={p.i}>
-      <img src={item.img} alt={t(...item.name)} />
+      <button className="productPhoto" aria-haspopup="dialog"
+        aria-label={t('Enlarge photo','ඡායාරූපය විශාල කරන්න','படத்தைப் பெரிதாக்கு') + ' · ' + t(...item.name)}
+        onClick={() => { setPhoto('loading'); zoom.current?.showModal() }}>
+        <img fetchPriority="high" src={item.img} srcSet={smallArt(item.img)} alt={t(...item.name)} />
+        <ZoomIn aria-hidden="true" />
+      </button>
+      <dialog className="productZoom"
+        style={photo === 'loading' && smallArt(item.img) ? {
+          backgroundImage:'url("'+smallArt(item.img)+'")', backgroundSize:'contain',
+          backgroundPosition:'center', backgroundRepeat:'no-repeat',
+        } : undefined}
+        ref={zoom} onClose={() => setPhoto('closed')} aria-label={t(...item.name)}
+        onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+        <button className="round" onClick={() => zoom.current?.close()} aria-label={t('Close photo','ඡායාරූපය වසන්න','படத்தை மூடு')}><X /></button>
+        {photo === 'loading' && <p role="status">{t('Loading photo…','ඡායාරූපය පූරණය වෙමින්…','படம் ஏற்றப்படுகிறது…')}</p>}
+        {photo === 'failed' && <div className="stack">
+          <p role="alert">{t('Photo unavailable','ඡායාරූපය ලබා ගත නොහැක','படம் கிடைக்கவில்லை')}</p>
+          <button type="button" className="filter" onClick={() => {
+            retry(n => n + 1)
+            setPhoto('loading')
+            zoom.current?.querySelector('button')?.focus()
+          }}>{t('Try again','නැවත උත්සාහ කරන්න','மீண்டும் முயல்க')}</button>
+        </div>}
+        {photo !== 'closed' && photo !== 'failed' && <img key={attempt}
+          src={item.img + (attempt && item.img.startsWith('media/') ? '?zoom='+attempt : '')}
+          style={{visibility:photo === 'ready' ? 'visible' : 'hidden'}}
+          onLoad={async event => {
+            const image = event.currentTarget
+            try {
+              await image.decode()
+              if (!image.naturalWidth || !image.naturalHeight || image.currentSrc !== image.src) throw Error()
+              if (image.isConnected) setPhoto('ready')
+            } catch { if (image.isConnected) setPhoto('failed') }
+          }}
+          onError={() => setPhoto('failed')} alt={t(...item.name)} />}
+      </dialog>
       <div className="stack">
         <h2>{t(...item.name)}</h2>
-        <strong>
+        <strong className="detailPrice">
           <Price {...p} full /> · {item.size}
         </strong>
-        <p>{t(...item.desc)}</p>
-        {p.guide}
         <div className="row">
           <div id="units">
             <Counter
@@ -167,6 +239,10 @@ export function ProductDetail(p: DetailView) {
         <button className="filter" onClick={() => p.buy(n, true)}>
           {t('Buy now', 'දැන් මිලදී ගන්න', 'இப்போது வாங்கவும்')}
         </button>
+        <div className="detailInfo">
+          <p>{t(...item.desc)}</p>
+          {p.guide}
+        </div>
         {p.watch && (
           <button className="filter" onClick={p.watch}>
             {p.watching
