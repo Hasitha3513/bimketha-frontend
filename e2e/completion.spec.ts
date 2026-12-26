@@ -85,7 +85,12 @@ test('previous revision restores seasonal settings only after publication',async
   const guest=await page.context().newPage()
   await guest.goto('/')
   await expect(guest.locator('body')).toHaveAttribute('data-season','classic')
+  await expect(guest.locator('#products .product').first()).toBeVisible()
   await publish(page)
+  // The liveRevision storage handler reloads this tab. Confirm that update
+  // before issuing a second navigation to verify persistence.
+  await expect(guest.locator('body')).toHaveAttribute('data-season','festive')
+  await guest.waitForLoadState('load')
   await guest.reload()
   await expect(guest.locator('body')).toHaveAttribute('data-season','festive')
 })
