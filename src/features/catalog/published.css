@@ -15,3 +15,7 @@
 .published .single h2{font-size:clamp(36px,5vw,64px)}
 @media(max-width:700px){.published .single img{float:none;width:100%;margin:0 0 16px}}
 #root .published header nav{display:flex}
+.published button:disabled{opacity:.52;cursor:not-allowed}
+.published .passport{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+.published .passport summary{cursor:pointer;font-weight:700}
+.published .passport form,.published .passport [role]{margin-top:14px}

@@ -1,6 +1,6 @@
 export type Category = { slug: string; name: string }
 export type Pack = {
-  sku: string; size: number; unit: string; price: string; original: string
+  sku: string; available: number; size: number; unit: string; price: string; original: string
   promotion: string | null; changes_at: string | null
 }
 export type Product = {

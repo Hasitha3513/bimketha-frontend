@@ -61,7 +61,7 @@ function Card({item}: {item: Product}) {
   const [index, choose] = useState(0)
   const [bag, setBag] = useState<Record<string,number>>({})
   const pack = item.packs[index] || item.packs[0]
-  const count = bag[pack.sku] || 0
+  const count = Math.min(bag[pack.sku] || 0, pack.available)
   const title = <><img src={item.media[0]} alt={item.name} /><small>{item.category.name}</small><h2>{item.name}</h2></>
   return <article>
     {detail ? title : <a href={link({product:item.slug})}>{title}</a>}
@@ -70,11 +70,56 @@ function Card({item}: {item: Product}) {
       {item.packs.map(p=><option value={p.sku} key={p.sku}>{p.size} {p.unit}</option>)}
     </select>
     <p>{pack.promotion && <><del>LKR {pack.original}</del> · {pack.promotion} </>}<strong>LKR {pack.price}</strong></p>
+    <p>{pack.available > 0
+      ? t('Available', 'ලබා ගත හැකි ප්‍රමාණය', 'கிடைக்கும் அளவு') + ' · ' + pack.available
+      : t('Out of stock','තොග අවසන්','இருப்பில் இல்லை')}</p>
     {detail && <>
-      <button onClick={()=>setBag({...bag,[pack.sku]:count+1})}>{t('Add to bag','බෑගයට එක් කරන්න','பையில் சேர்')}</button>
+      <button disabled={count >= pack.available} onClick={()=>setBag({...bag,[pack.sku]:count+1})}>{t('Add to bag','බෑගයට එක් කරන්න','பையில் சேர்')}</button>
       {count>0 && <div role="status">{count} × LKR {pack.price} · <button onClick={()=>setBag({...bag,[pack.sku]:0})}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button></div>}
     </>}
   </article>
+}
+
+type Trace = {
+  code: string; source: string; sku: string; size_g: number; expiry: string
+  blocked: boolean; recalled: boolean
+}
+
+function Passport() {
+  const [lot, setLot] = useState<Trace>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const label = t('Batch code','කාණ්ඩ අංකය','தொகுதி எண்')
+  return <details className="passport">
+    <summary>{t('Check a batch','කාණ්ඩයක් පරීක්ෂා කරන්න','தொகுதியைச் சரிபார்க்கவும்')}</summary>
+    <form onSubmit={async event=>{
+      event.preventDefault()
+      const code = String(new FormData(event.currentTarget).get('code')).trim()
+      setLot(undefined)
+      setError('')
+      setBusy(true)
+      try {
+        setLot(await request<Trace>('passport/' + encodeURIComponent(code)))
+      } catch (e) {
+        setError((e as {status?:number}).status === 404
+          ? t('Batch not found','කාණ්ඩය හමු නොවීය','தொகுதி கிடைக்கவில்லை')
+          : t('Lookup unavailable','පරීක්ෂා කළ නොහැක','சரிபார்க்க முடியவில்லை'))
+      } finally { setBusy(false) }
+    }}>
+      <input name="code" required pattern="[A-Za-z0-9_\-]{1,64}" aria-label={label} placeholder={label}
+        readOnly={busy} onChange={()=>{ setError(''); setLot(undefined) }}/>
+      <button disabled={busy}>{t('Check','පරීක්ෂා කරන්න','சரிபார்')}</button>
+    </form>
+    {error && <p role="alert">{error}</p>}
+    {lot && <div role="status">
+      <strong>{lot.recalled ? t('Recalled','ආපසු කැඳවා ඇත','திரும்பப் பெறப்பட்டது')
+        : lot.blocked ? t('Blocked','අත්හිටුවා ඇත','தடுக்கப்பட்டது')
+        : t('Released','නිකුත් කර ඇත','விடுவிக்கப்பட்டது')}</strong>
+      <p>{lot.code} · {lot.sku} · {lot.size_g} g</p>
+      <p>{t('Source lot','මුල් කාණ්ඩය','மூலத் தொகுதி')} · {lot.source}</p>
+      <p>{t('Expiry','කල් ඉකුත් වීම','காலாவதி')} · {lot.expiry}</p>
+    </div>}
+  </details>
 }
 
 function Catalog() {
@@ -113,6 +158,7 @@ function Catalog() {
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
       <Login refresh={refresh}/>
     </header>
+    <Passport/>
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>
       <h1>{t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
       <form role="search">
