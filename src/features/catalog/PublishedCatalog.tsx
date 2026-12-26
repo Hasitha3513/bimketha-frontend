@@ -173,6 +173,7 @@ function Catalog() {
     {partner && <p>{t('Storefront','වෙළඳසැල','கடை')} · <strong>{partner}</strong></p>}
     {user && <a href={'partners.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Rewards and partners','ප්‍රතිලාභ සහ හවුල්කරුවන්','வெகுமதிகளும் கூட்டாளர்களும்')}</a>}
     {user && <span> · <a href={'operations.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Support and operations','සහාය සහ මෙහෙයුම්','ஆதரவும் செயல்பாடுகளும்')}</a></span>}
+    <span> · <a href={'engagement.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')+'&locale='+locale}>{t('Community and refills','ප්‍රජාව සහ නැවත ඇණවුම්','சமூகமும் மறு ஆர்டர்களும்')}</a></span>
     {(!params.get('ref') || partner) && <CustomerBag shop={shop}/>}
     <Passport/>
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>

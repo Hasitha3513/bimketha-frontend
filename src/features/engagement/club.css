@@ -1,0 +1,6 @@
+.club article{border-top:1px solid #d7dacf;margin-top:14px;padding:12px 0}
+.club article h3{margin:4px 0}
+.club article p{white-space:pre-wrap}
+.club textarea{display:block;padding:10px;width:100%;min-height:100px;border-radius:9px;border:1px solid #b9c5ba;font:inherit}
+.club form label{min-width:min(100%,200px)}
+.club .columns{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
