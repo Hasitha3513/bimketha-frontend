@@ -581,7 +581,8 @@ test('INT-50 safe settings export, tamper, conflict, quota interruption, rollbac
   rollback()
   assert.deepEqual(policies(), [])
   await restore(file, '[]')
-  draft(policy)
+  assert.throws(() => draft(policy), /Identical/)
+  draft({ ...policy, value: 6 })
   assert.throws(rollback)
 })
 test('INT-55/56/57/60 shared non-posting revisions, thresholds and isolated tax', () => {
