@@ -1,5 +1,29 @@
 # Final frontend regression
 
+## Delivery rerun · 2026-12-26
+
+Production source matched the approved c99ba51 baseline. Added tests/business-configuration.test.mjs at f6d1ee1. Repeated the install and commands below using new temporary output directories, the same Ubuntu compatibility configuration and zero retries. Ran the extra seasonal case with --workers=2 --retries=0 --repeat-each=3 -g "previous revision restores seasonal".
+
+|Gate|Delivery result|
+|---|---|
+|npm ci --include=dev, lint, typecheck, build and both audits|PASS, no reported vulnerabilities. Same esbuild allowScripts notice.|
+|Unit tests|281/281, 245 existing plus BC-01–36|
+|Full run one|348/348, Chromium 116, Firefox 116, WebKit 116, 8.8 minutes|
+|Full run two|348/348, Chromium 116, Firefox 116, WebKit 116, 8.9 minutes|
+|Separate repeats|Zoom 30/30, wildlife 60/60, seasonal 9/9|
+|Local integration|INT-01–60 passed within the fixtures below, including three preview-only cases|
+|Static and visual|99 public URLs, 44 assets, eight byte-identical screenshot comparisons and 19 visible localhost entry points|
+|Responsive|195/195 layouts and 195/195 clicks, nine landscape touch journeys, six 200% zoom focus checks|
+|F01|Independent Restore 310/310, revise 309/309. UX-15-003 has no intermediate step. Blank and direct duplicate handling 310/310.|
+|F02 and F03|Signed exchange copy, storage, print and export checks, cancellation and historical EN/SI/TA states passed|
+|F04 and C01|Wildlife passed unmodified. Direct navigation reproduced the same application and minimal HTML results as below.|
+
+The supplemental scripts/verify-workspace-evidence.mjs exercise completed 310/310 distinct Chromium workflows with stored proof, final status, history and no automatic posting. scripts/verify-review-decisions.mjs also passed.
+
+Unique total 629. Repetition and supplemental probes are separate. The first standalone Node file-level reporter displayed one file result. Direct execution and the full runner confirmed all 36 named cases individually. The initial ad hoc policy UI probe timed out looking for an Exempt draft after Preview had reset the form to Disabled. The shared EditorForm remounts inputs after success. On a fresh run we verified the reset value, reselected Exempt and entered the values before requesting review. Draft restoration and pending history both survived reload. The five mobile-width Chromium previews passed for progressive bonus, percentage royalty and inclusive, exclusive and exempt tax. See [usage notes](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md).
+
+## Retained correction baseline
+
 Production code at `df036fd87a0b65d5a8f505879ddb639dc699d4f0`. All profiles used fictional browser-local records. Ubuntu 26.04.1, Node 24.22.0, npm 11.19.1 and Playwright 1.56.1. No product dependencies or checked-in runner settings changed.
 
 ## Reproduction

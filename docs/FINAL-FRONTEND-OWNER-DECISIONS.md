@@ -1,5 +1,27 @@
 # Owner decisions
 
+## Delivery disposition
+
+No demonstration configuration changes or activation were authorized. Keep all prior settings. D01–D03 retain NEEDS_BUSINESS_DECISION for four references. [BC-01–36](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) records the supported previews and unimplemented options separately. D04–D14 remain provisional and apply only to their documented local flows.
+
+|Decision|Rechecked boundary|
+|---|---|
+|D04|Manual withdrawal review and available commission checks. No new payout policy.|
+|D05|Independent settlement and adjustment decisions, including delegation constraints.|
+|D06|Prior guidance drafts retained and stale save denied. No customer terms published.|
+|D07|Lot linkage and recall coverage applies to sample evidence only.|
+|D08|Partial difference preview and independent review without automatic replacement. Full receipt reversals retained.|
+|D09|Existing point, referral and 5% commission examples remain distinct from bonus previews.|
+|D10|Assigned outlet, cashier restriction and expired grant cases retained.|
+|D11|Offline cash-only limits and once-only reconciliation retained.|
+|D12|INT-34 checks the optional handover without double reservation.|
+|D13|INT-37 covers code/QR attribution and reversible offline estimates.|
+|D14|INT-40 covers commitments and payments. Credit limits remain advisory.|
+
+Evidence includes tests/operations86.test.mjs, tests/bimketha-frontend-flows.test.mjs, tests/business-configuration.test.mjs and the [integration register](FINAL-FRONTEND-REGRESSION.md). These checks do not imply that every proposed configuration option exists.
+
+## Pending owner inputs
+
 All 14 decisions remain unapproved. Preserve current demo defaults pending explicit owner review. Only D01–D03 block the four requirement IDs below. D02 covers both sides of one revision.
 
 |ID|Local demonstration|Owner decision needed|

@@ -1,5 +1,9 @@
 # BIMKETHA frontend
 
+[Local delivery](docs/FINAL-FRONTEND-GITHUB-DELIVERY.md) · [Functional inventory](docs/FRONTEND-FUNCTIONAL-INVENTORY.md) · [Commercial preview controls](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) · [Known limitations](docs/FRONTEND-KNOWN-LIMITATIONS.md)
+
+Run `node --import tsx tests/business-configuration.test.mjs` to check the non-posting controls separately. The owner has not authorized configuration changes or GitHub publication.
+
 React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local correction branch `fix/frontend-final-acceptance` starts at V8.8 `5bcdf41dc8fd05d3c3696a47ec00db52cf60a200`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused on this local branch.
 
 See [final frontend sign-off](docs/FINAL-FRONTEND-SIGNOFF.md), [corrections](docs/FINAL-FRONTEND-CORRECTIONS.md), [regression evidence](docs/FINAL-FRONTEND-REGRESSION.md), [requirements](docs/FINAL-FRONTEND-REQUIREMENTS.csv), [performance](docs/FINAL-FRONTEND-PERFORMANCE.md) and [pending owner decisions](docs/FINAL-FRONTEND-OWNER-DECISIONS.md).

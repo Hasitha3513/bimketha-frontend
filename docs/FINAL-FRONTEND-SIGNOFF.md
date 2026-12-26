@@ -1,5 +1,15 @@
 # Final local frontend acceptance
 
+## Local delivery review · 2026-12-26
+
+**Frontend complete except owner decisions** for the previously accepted local scope. Production readiness is pending. No new commercial behavior or GitHub publication was authorized. All four preview-dependent references remain open. The 36 new regression cases include explicit limits on unavailable behavior. They do not grant approval or close the four requirements.
+
+The application is unchanged from `c99ba5169d4a4c892091c5aa23ad3be760e129a3`. The clean rebuild matched the prior saved build byte-for-byte. Rechecking the 391 rows against the actual workspace probes, rule and browser evidence yielded the same classifications. Only the evidence and limitations of the four policy rows were expanded. See [configuration scope](FINAL-FRONTEND-BUSINESS-CONFIGURATION.md), [Git comparison](FINAL-FRONTEND-GITHUB-DELIVERY.md) and [remaining limitations](FRONTEND-KNOWN-LIMITATIONS.md).
+
+Delivery checks passed 281 Node tests and 116 per engine in each of two independent browser suites, 629 unique cases. All 16 route/profile medians met their targets. The [regression evidence](FINAL-FRONTEND-REGRESSION.md) includes supplemental checks and the [performance comparison](FINAL-FRONTEND-PERFORMANCE.md) includes the slow sample.
+
+## Prior acceptance and retained counts
+
 **B. Frontend complete except owner decisions** within the agreed browser demonstration scope. No production approval. The [correction record](FINAL-FRONTEND-CORRECTIONS.md), [regression results including INT-01 through INT-60](FINAL-FRONTEND-REGRESSION.md), [performance results](FINAL-FRONTEND-PERFORMANCE.md) and [owner register](FINAL-FRONTEND-OWNER-DECISIONS.md) qualify the decision.
 
 [391-row register](FINAL-FRONTEND-REQUIREMENTS.csv). Read Final status for the current assessment. Pre-correction evidence and Audit findings describe the prior assessment. Screen identifiers were matched to the V8.6 inventory, operational evidence and the independent audit. For every workspace the live directory, action/lookup classification, proof and stages, individual rules, blank and duplicate probes, valid and invalid recovery, and browser routing were considered together. Refer to the [V8.6 matrix](V8.6-FRONTEND-REQUIREMENTS-MATRIX.csv) for earlier implementation references. Decision registers are accepted for their specific evidence or approval purpose. Saving one is insufficient proof of a separate transaction. Dedicated business fixtures cover those outcomes. This is bounded regression acceptance, not an exhaustive manual test of every possible input combination.
@@ -30,4 +40,4 @@
 
 ## Local preview
 
-Use the [README](../README.md) instructions with a separate test profile. Verified paths on localhost port 4310 include /, /si/, /ta/, /category/tea/, /category/cinnamon/, /product/ceylon-black-tea/, /guide/tea/, /guide/tea/?photos=1, /admin.html, /admin?studio=site, /admin?studio=catalog, /admin.html#pos, /admin.html#operations, /admin.html#orders, /admin.html#inventory and /admin.html#records?module=UX-15-003.
+Use the [README](../README.md) instructions with a separate test profile. Verified paths on localhost port 4310 include /, /si/, /ta/, /category/tea/, /category/cinnamon/, /product/ceylon-black-tea/, /guide/tea/, /guide/tea/?photos=1, /admin.html, /admin?studio=site, /admin?studio=catalog, /admin.html#pos, /admin.html#operations, /admin.html#orders, /admin.html#inventory /admin.html#records?module=UX-15-003, /admin.html#finance, /admin.html#records and /admin.html#applications.
