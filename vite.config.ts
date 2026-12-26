@@ -39,6 +39,6 @@ export default defineConfig({
   },
   build: {
     copyPublicDir: false,
-    rollupOptions: { input: { shop: 'index.html', catalog: 'catalog.html', admin: 'admin.html', offline: 'offline.html' } },
+    rollupOptions: { input: { shop: 'index.html', catalog: 'catalog.html', pos: 'pos.html', admin: 'admin.html', offline: 'offline.html' } },
   },
 })
