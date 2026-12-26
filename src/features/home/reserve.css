@@ -33,11 +33,8 @@
   transform:none;
 }
 .storefront footer .storeSeal img{
-  width:clamp(176px,22vw,320px);
+  width:clamp(92px,9vw,136px);
   border-radius:0;
-}
-@media(min-width:1200px){
-  .storefront footer .storeSeal{margin-block:-28px}
 }
 @media(hover:hover) and (pointer:fine){
   .storefront #header .storeSeal:hover img{
@@ -261,7 +258,6 @@ html:not([lang=en]) .storefront #header nav{font-size:15px;gap:1.7vw}
  .storefront #header .logo img,.storefront #header.pinned .logo img{width:44px}
  .storefront #header .logo.storeSeal{width:min(24vw,calc(var(--head) * 1.37))}
  .storefront #header.pinned .logo.storeSeal img{width:min(61px,var(--head))}
- .storefront footer .storeSeal img{width:min(60vw,208px)}
  .storefront #header .tools{gap:10px}
  .storefront #header .tools button{min-width:24px}
  .storefront .tools .lang{font-size:12px;gap:4px}
