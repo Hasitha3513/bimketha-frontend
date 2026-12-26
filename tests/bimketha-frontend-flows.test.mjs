@@ -390,3 +390,87 @@ test('approved membership cannot be transferred by rewriting or reordering appli
   review(owner,1,'Approved')
   assert.equal(outlets().length,1)
 })
+
+import { breakdown } from '../src/features/pos/receipt.ts'
+import { orderStatus } from '../src/features/orders/status.ts'
+import { logistics } from '../src/features/orders/fulfillment.ts'
+
+test('sale and reversal copies reconcile original prices, points, split, cash and store credit without writes', () => {
+  const id = open('HQ','T1','Counter',1000)
+  const customer = owner
+  issueCredit(customer,1200,'Demo credit')
+  save('basket.'+id,{0:2})
+  charge(id,{...cash,customer})
+  const before = () => [stock(),drawer(shifts()[0]),balance(customer),trial()]
+  for (const tender of [
+    cash,
+    {...cash,customer,method:'Split',cash:800,electronic:400,discount:100,points:10},
+    {...cash,customer,method:'Store credit',cash:0,electronic:1100,discount:100},
+    {...cash,customer,method:'Card',cash:0,electronic:1200},
+    {...cash,method:'QR',cash:0,electronic:1200},
+  ]) {
+    const original = before()
+    save('basket.'+id,{0:2})
+    const sale = charge(id,tender)
+    refund(id,sale.id,'Demo return')
+    assert.deepEqual(before(),original)
+    const snapshot = [...data]
+    const reversal = journal().find(m => m.reversed === sale.id)
+    window.BimContent.products[0].price = 9999
+    const legacy = {...reversal,discount:undefined,points:undefined,prices:undefined}
+    for (const r of [reversal,legacy]) {
+      const details = breakdown(r,[sale])
+      assert.equal(details.reconciled,true)
+      assert.equal(details.gross,-1200)
+      assert.equal(details.discount,tender.discount)
+      assert.equal(details.points,tender.points)
+      assert.equal(details.gross+details.discount+details.points,-sale.sale)
+    }
+    assert.equal(breakdown(legacy,[]).reconciled,false)
+    assert.equal(breakdown(legacy,[]).discount,undefined)
+    assert.equal(breakdown(sale,[]).reconciled,true)
+    assert.deepEqual([...data],snapshot)
+    window.BimContent.products[0].price = 600
+  }
+})
+
+test('payment correction, resubmission, rejection and customer cancellation retain different labels', () => {
+  submit()
+  const state = () => orderStatus(order()).summary
+  assert.equal(state(),'Payment under review')
+  logistics(owner,'BK-A','Correction','Demo mismatch')
+  assert.equal(state(),'Payment correction requested')
+  customerAction('BK-A','Resubmit','DEMO-NEW')
+  assert.equal(state(),'Payment under review')
+  advance(owner,'BK-A',0,true)
+  assert.equal(state(),'Payment rejected')
+  assert.equal(stock(),40)
+})
+
+test('unpaid cancellation is distinct from rejection in each customer language', () => {
+  submit()
+  customerAction('BK-A','Cancel','Demo change')
+  const snapshot = [...data]
+  assert.deepEqual([0,1,2].map(i => orderStatus(order(),i).summary),
+    ['Cancelled','අවලංගු කළා','ரத்து செய்யப்பட்டது'])
+  assert.deepEqual([...data],snapshot)
+})
+
+for (const approve of [true,false]) {
+  test('paid cancellation status, approval = '+approve, () => {
+    submit(1)
+    assert.equal(orderStatus(order()).summary,'Payment confirmed')
+    customerAction('BK-A','Cancel','Demo change')
+    assert.equal(orderStatus(order()).summary,'Cancellation under review · Payment confirmed')
+    decideCancellation(owner,'BK-A',approve)
+    assert.equal(orderStatus(order()).summary,approve?'Cancelled · Refunded':'Cancellation declined · Payment confirmed')
+    if (!approve) {
+      advance(owner,'BK-A',1)
+      advance(owner,'BK-A',2)
+      customerAction('BK-A','Return','Sample return')
+      resolveClaim(owner,'BK-A','Approved')
+      resolveClaim(owner,'BK-A','Refunded')
+      assert.equal(orderStatus(order()).payment,'Refunded')
+    }
+  })
+}
