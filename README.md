@@ -1,12 +1,14 @@
 # BIMKETHA frontend
 
-React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local branch `feature/v8.8-product-lcp-mobile-tbt` starts at V8.7 `ffb679b4c83f76651ca87d0fe2089f68e9321514`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused for local V8.8.
+React 19, TypeScript, and Vite power the Ceylon Reserve storefront and its English-language admin workspace. Local correction branch `fix/frontend-final-acceptance` starts at V8.8 `5bcdf41dc8fd05d3c3696a47ec00db52cf60a200`. Use a separate browser profile with fictional data. Customer and admin pages share the same origin. The sync script targets published V8.3 and can switch branches. Leave it unused on this local branch.
+
+See [final frontend sign-off](docs/FINAL-FRONTEND-SIGNOFF.md), [corrections](docs/FINAL-FRONTEND-CORRECTIONS.md), [regression evidence](docs/FINAL-FRONTEND-REGRESSION.md), [requirements](docs/FINAL-FRONTEND-REQUIREMENTS.csv), [performance](docs/FINAL-FRONTEND-PERFORMANCE.md) and [pending owner decisions](docs/FINAL-FRONTEND-OWNER-DECISIONS.md).
 
 See the [V8.8 product LCP and mobile TBT report](docs/V8.8-PERFORMANCE-ACCEPTANCE.md) and the [V8.8 comparison data](docs/V8.8-COLD-RUNS.csv).
 
 See the [V8.7 paint recovery report](docs/V8.7-PERFORMANCE-ACCEPTANCE.md) for regression results, mobile and desktop comparisons and the [96 cold measurements](docs/V8.7-COLD-RUNS.csv).
 
-Open the [Operations desk](http://localhost:4310/admin.html#operations) for approvals, inventory corrections, reconciliation, campaigns and local recovery. Use the last V8.6 columns in the [matrix](docs/V8.6-FRONTEND-REQUIREMENTS-MATRIX.csv). See [local acceptance](docs/V8.6-FINAL-ACCEPTANCE.md), [57 dispositions](docs/V8.6-57-REQUIREMENTS-CLOSURE.md), [integration evidence](docs/V8.6-INTEGRATION-EVIDENCE.md), [owner decisions](docs/V8.6-OWNER-DECISIONS.md), [test procedure](docs/V8.6-TEST-EVIDENCE.md) and [performance](docs/V8.6-PERFORMANCE-ACCEPTANCE.md).
+Open the [Operations desk](http://localhost:4310/admin.html#operations) for approvals, inventory corrections, reconciliation, campaigns and local recovery. For historical evidence use the last V8.6 columns in the [matrix](docs/V8.6-FRONTEND-REQUIREMENTS-MATRIX.csv). See [local acceptance](docs/V8.6-FINAL-ACCEPTANCE.md), [57 dispositions](docs/V8.6-57-REQUIREMENTS-CLOSURE.md), [integration evidence](docs/V8.6-INTEGRATION-EVIDENCE.md), [owner decisions](docs/V8.6-OWNER-DECISIONS.md), [test procedure](docs/V8.6-TEST-EVIDENCE.md) and [performance](docs/V8.6-PERFORMANCE-ACCEPTANCE.md).
 
 Historical results are preserved in [V8.5 local acceptance](docs/V8.5-FINAL-ACCEPTANCE.md), the [requirements matrix](docs/V8.5-FRONTEND-REQUIREMENTS-MATRIX.csv), [open work](docs/V8.5-REMAINING-ISSUES.md), [owner decisions](docs/V8.5-BUSINESS-DECISIONS.md), [test evidence](docs/V8.5-TEST-EVIDENCE.md) and [performance](docs/V8.5-PERFORMANCE-ACCEPTANCE.md).
 
