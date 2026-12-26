@@ -1,0 +1,12 @@
+.operations select{display:block;width:100%;font:inherit;color:inherit;background:white;padding:11px;border:1px solid #b9c5ba;border-radius:9px;margin:5px 0 10px}
+.operations details{border-top:1px solid #d7dacf;padding:12px 0;margin-top:12px}
+.operations summary,.operations button{text-transform:capitalize}
+.operations .bar{margin-top:12px}
+.operations label{min-width:min(180px,100%)}
+.operations a{color:#175541}
+.operations dl>div{display:grid;grid-template-columns:40% 1fr;gap:8px;padding:5px 0}
+.operations dd{margin:0}
+.operations input[readonly]{background:#eff3eb}
+.operations [role=status]{background:#e0eadf;border-radius:9px;padding:10px 14px}
+.operations .columns{align-items:start}
+@media(max-width:780px){.operations .columns{grid-template-columns:minmax(0,1fr)}}
