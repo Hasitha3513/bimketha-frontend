@@ -2,7 +2,7 @@ import { recheck } from './links.ts'
 import { assess, type Outcome, type Input, validate, field } from './policies/checks.ts'
 import { policies } from './policies/index.ts'
 import modules from './modules.json' with { type: 'json' }
-import { ensure, operator, perform, read, save, uid } from '../../shared/storage.ts'
+import { ensure, operator, perform, read, save, transaction, uid } from '../../shared/storage.ts'
 export interface Module {
   title: string
   type: string
@@ -23,6 +23,7 @@ export type Row = {
   version?: number
   at?: number
   reviewer?: string
+  archivedFrom?: string
   reason?: string
   owner?: string
   due?: string
@@ -146,6 +147,33 @@ export function flow(s: Module) {
   if (/agreement|verification|withdrawal|purchase order|approval/i.test(s.title)) return chains.approval
   return chains[s.type] || ['Open', 'In progress', 'Complete']
 }
+// Only the initial stage is an editable open entry. Preserve case, order,
+// owner, source and deadline. Trim legacy input just as on a new save.
+function openKey(row: Row) {
+  return JSON.stringify([row.reference, row.owner, row.due || '', row.values.map(value => value.trim())])
+}
+
+function checkOpen(list: Row[], initial: string, row: Row) {
+  if (row.status !== initial) return
+  const key = openKey(row)
+  const other = list.find(x => x.id !== row.id && x.status === initial && openKey(x) === key)
+  if (other) throw Error('An identical open entry exists. Edit or archive ' + other.id + ' before retrying.')
+}
+
+// Report pre-existing conflicts without rewriting the archive or picking a winner.
+export function conflictingIds(list: Row[], initial: string) {
+  const first = new Map<string, string>()
+  const conflicts = new Set<string>()
+  for (const row of list) {
+    if (row.status !== initial) continue
+    const key = openKey(row)
+    const prior = first.get(key)
+    if (prior) conflicts.add(prior).add(row.id)
+    else first.set(key, row.id)
+  }
+  return conflicts
+}
+
 export function upsert(
   s: Screen,
   input: string[],
@@ -154,52 +182,51 @@ export function upsert(
   due = '',
   reference?: string,
 ) {
-  const values = input.map((x) => x.trim()),
-    list = rows(s),
-    existing = prior && list.find((x) => x.id === prior.id)
-  ensure(
-    values[0] && values.every((x) => x.length <= 240) && values.length === labels(s).length,
-    'Check all fields.',
-  )
-  recheck(s, reference, labels(s), values)
-  const assessment = checkRecord(s, values, reference)
-  if (due) validate(field('Due date', 'date'), due)
-  if (prior)
+  return transaction(() => {
+    const values = input.map((x) => x.trim()),
+      list = rows(s),
+      existing = prior && list.find((x) => x.id === prior.id)
     ensure(
-      existing &&
-        (existing.version || 0) === (prior.version || 0) &&
-        [flow(s)[0], 'Rejected', 'Open'].includes(existing.status),
-      'The record is locked or has changed.',
+      values[0] && values.every((x) => x.length <= 240) && values.length === labels(s).length,
+      'Check all fields.',
     )
-  ensure(
-    ['Reviewer', 'Manager', 'Accounts'].includes(owner) && (!due || /^\d{4}-\d{2}-\d{2}$/.test(due)),
-    'Check owner and due date.',
-  )
-  ensure(!list.some(other => other.id !== prior?.id && other.status === flow(s)[0] &&
-    other.reference === reference && other.owner === owner && (other.due || '') === due &&
-    JSON.stringify(other.values) === JSON.stringify(values)),
-    'An identical open entry exists. Edit it or review its history.')
-  const row: Row = {
-    reference,
-    policyVersion: 1,
-    assessment,
-    owner,
-    due,
-    history: [
-      ...(existing?.history || []),
-      { at: Date.now(), by: operator(), status: flow(s)[0], note: existing ? 'Revised' : 'Created' },
-    ],
-    id: prior?.id || uid('R'),
-    by: operator(),
-    at: Date.now(),
-    status: flow(s)[0],
-    values,
-    version: (existing?.version || 0) + 1,
-  }
-  perform('Save · ' + s.title, row.id, () =>
-    save('register.' + s.key, [row, ...list.filter((x) => x.id !== row.id)]),
-  )
-  return row.id
+    recheck(s, reference, labels(s), values)
+    const assessment = checkRecord(s, values, reference)
+    if (due) validate(field('Due date', 'date'), due)
+    if (prior)
+      ensure(
+        existing &&
+          (existing.version || 0) === (prior.version || 0) &&
+          [flow(s)[0], 'Rejected', 'Open'].includes(existing.status),
+        'The record is locked or has changed.',
+      )
+    ensure(
+      ['Reviewer', 'Manager', 'Accounts'].includes(owner) && (!due || /^\d{4}-\d{2}-\d{2}$/.test(due)),
+      'Check owner and due date.',
+    )
+    const row: Row = {
+      reference,
+      policyVersion: 1,
+      assessment,
+      owner,
+      due,
+      history: [
+        ...(existing?.history || []),
+        { at: Date.now(), by: operator(), status: flow(s)[0], note: existing ? 'Revised' : 'Created' },
+      ],
+      id: prior?.id || uid('R'),
+      by: operator(),
+      at: Date.now(),
+      status: flow(s)[0],
+      values,
+      version: (existing?.version || 0) + 1,
+    }
+    checkOpen(list, flow(s)[0], row)
+    perform('Save · ' + s.title, row.id, () =>
+      save('register.' + s.key, [row, ...list.filter((x) => x.id !== row.id)]),
+    )
+    return row.id
+  })
 }
 export function transition(
   s: Screen,
@@ -207,60 +234,65 @@ export function transition(
   action: 'next' | 'reject' | 'archive' | 'restore' | 'revise',
   reason = '',
 ) {
-  const list = rows(s),
-    r = list.find((x) => x.id === row.id),
-    steps = flow(s)
-  ensure(r && r.version === row.version, 'Refresh the record.')
-  const i = steps.indexOf(r.status),
-    review = r.status === 'In review'
-  if (action === 'revise') {
-    ensure(
-      !r.posting && i > 0 && i < steps.length - 1 && operator() === r.by,
-      'Only the maker can withdraw an unfinished review.',
-    )
-    r.status = steps[0]
-    delete r.reviewer
-    delete r.proof
-    reason = 'Returned for correction'
-  } else if (action === 'archive') {
-    ensure(
-      !review && r.status !== 'Archived' && !['Posted', 'Settled'].includes(r.status),
-      'This record cannot be archived.',
-    )
-    r.reason = r.status
-    r.status = 'Archived'
-  } else if (action === 'restore') {
-    ensure(r.status === 'Archived', 'This record is active.')
-    r.status = r.reason || steps[0]
-    delete r.reason
-  } else {
-    ensure(!review || operator() !== r.by, 'Use a different reviewer.')
-    if (action === 'reject') {
-      ensure(review && reason.trim(), 'A review reason is required.')
-      r.reason = reason
-      r.status = 'Rejected'
-    } else {
+  return transaction(() => {
+    const list = rows(s),
+      r = list.find((x) => x.id === row.id),
+      steps = flow(s)
+    ensure(r && r.version === row.version, 'Refresh the record.')
+    const i = steps.indexOf(r.status),
+      review = r.status === 'In review'
+    if (action === 'revise') {
       ensure(
-        i !== steps.length - 1 && r.status !== 'Archived' && r.status !== 'Rejected',
-        'This workflow is already closed.',
+        !r.posting && i > 0 && i < steps.length - 1 && operator() === r.by,
+        'Only the maker can withdraw an unfinished review.',
       )
-      recheck(s, r.reference, labels(s), r.values)
-      const result = checkRecord(s, r.values, r.reference)
-      ensure(result.allowed, result.summary)
-      r.policyVersion = 1
-      r.assessment = result
-      if (i === steps.length - 2) {
-        ensure(reason.trim() && reason.length <= 180, 'Complete the final check · ' + s.proof)
-        r.proof = reason.trim()
+      r.status = steps[0]
+      delete r.reviewer
+      delete r.proof
+      reason = 'Returned for correction'
+    } else if (action === 'archive') {
+      ensure(
+        !review && r.status !== 'Archived' && !['Posted', 'Settled'].includes(r.status),
+        'This record cannot be archived.',
+      )
+      r.archivedFrom = r.status
+      r.status = 'Archived'
+    } else if (action === 'restore') {
+      ensure(r.status === 'Archived', 'This record is active.')
+      // Older archives stored the originating stage in the reason field.
+      r.status = r.archivedFrom || r.reason || steps[0]
+      if (!r.archivedFrom) delete r.reason
+      delete r.archivedFrom
+    } else {
+      ensure(!review || operator() !== r.by, 'Use a different reviewer.')
+      if (action === 'reject') {
+        ensure(review && reason.trim(), 'A review reason is required.')
+        r.reason = reason
+        r.status = 'Rejected'
+      } else {
+        ensure(
+          i !== steps.length - 1 && r.status !== 'Archived' && r.status !== 'Rejected',
+          'This workflow is already closed.',
+        )
+        recheck(s, r.reference, labels(s), r.values)
+        const result = checkRecord(s, r.values, r.reference)
+        ensure(result.allowed, result.summary)
+        r.policyVersion = 1
+        r.assessment = result
+        if (i === steps.length - 2) {
+          ensure(reason.trim() && reason.length <= 180, 'Complete the final check · ' + s.proof)
+          r.proof = reason.trim()
+        }
+        r.status = steps[i + 1]
       }
-      r.status = steps[i + 1]
+      if (review) r.reviewer = operator()
     }
-    if (review) r.reviewer = operator()
-  }
-  r.at = Date.now()
-  r.history = [...(r.history || []), { by: operator(), at: r.at, status: r.status, note: reason.trim() }]
-  r.version = (r.version || 0) + 1
-  perform(s.title + ' · ' + r.status, r.id + ' ' + reason, () => save('register.' + s.key, list))
+    checkOpen(list, steps[0], r)
+    r.at = Date.now()
+    r.history = [...(r.history || []), { by: operator(), at: r.at, status: r.status, note: reason.trim() }]
+    r.version = (r.version || 0) + 1
+    perform(s.title + ' · ' + r.status, r.id + ' ' + reason, () => save('register.' + s.key, list))
+  })
 }
 export function route(s: Screen) {
   return ['site', 'catalog', 'offers', 'insights', 'features'].includes(s.tool)

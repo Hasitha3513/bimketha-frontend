@@ -2,7 +2,7 @@ import { sources, recheck } from './links'
 import { actionFor, assignTask, jobKey, post } from './actions'
 import { jobs } from '../automation/rules'
 import { policies } from './policies/index'
-import { inputs, required, checkRecord } from './directory'
+import { conflictingIds, inputs, required, checkRecord } from './directory'
 import { useState } from 'react'
 import { operator, read, save, today } from '../../shared/storage'
 import { Grid, Empty, Export } from '../admin/ui'
@@ -161,6 +161,7 @@ function Register({ s }: { s: Screen }) {
     names = labels(s),
     steps = flow(s),
     records = rows(s)
+  const conflicts = conflictingIds(records, steps[0])
   const taskIds = new Set(jobs().map((t) => t.key))
   const linked = draft === undefined ? [] : sources(s)
   const snapshot = linked.find((item) => item.id === source)
@@ -349,6 +350,7 @@ function Register({ s }: { s: Screen }) {
                   <td key={i}>{r.values[i]}</td>
                 ))}
                 <td>
+                  {conflicts.has(r.id) && <strong>Duplicate open entry · review before continuing</strong>}
                   {r.assessment ? (
                     <>
                       <b>{r.assessment.allowed ? 'Checked' : 'On hold'}</b>
