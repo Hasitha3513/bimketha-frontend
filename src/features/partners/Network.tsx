@@ -319,7 +319,7 @@ export function Partner({
           <summary>
             {x.name} · {t('Inventory and staff')}
           </summary>
-          <Royalty outlet={x.id}/>
+          <Royalty outlet={x.id} memberView/>
           <Targets site={x.id}/>
           {material(x.id).map(d=><details key={d.id}><summary>{d.title} · {d.expiry}</summary><p>{d.body}</p></details>)}
           <OutletLedger id={x.id} lang={lang} />
