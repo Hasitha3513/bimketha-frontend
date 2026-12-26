@@ -1,3 +1,4 @@
+import { orderStatus } from './status'
 import { pickText } from '../inventory/lots'
 import { useState } from 'react'
 import { decideCancellation, advance, orders, logistics, resolveClaim } from '../orders/fulfillment.ts'
@@ -8,7 +9,7 @@ import { media } from '../../shared/media'
 import { EditorForm, useNotice } from '../admin/controls'
 export const stages = ['Review payment', 'Confirmed', 'Dispatched', 'Delivered', 'Rejected']
 export const displayStatus = (o: ReturnType<typeof orders>[number]) =>
-  o.cancellation?.status === 'Cancelled'
+  orderStatus(o).cancelled
     ? 'Cancelled'
     : o.cancellation?.status === 'Pending'
       ? 'Cancellation requested'
@@ -102,7 +103,7 @@ export function Orders() {
           ))}
           {o.payment && (
             <p>
-              {o.payment.method} · {o.payment.reference} {o.payment.correction}
+              {orderStatus(o).summary} · {o.payment.method} · {o.payment.reference} {o.payment.correction}
             </p>
           )}
           {o.payment?.slip && (

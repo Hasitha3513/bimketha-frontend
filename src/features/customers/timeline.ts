@@ -1,3 +1,4 @@
+import { orderStatus } from '../orders/status.ts'
 import { customers } from '../account/profiles.ts'
 import { allOrders, balance, orders, applications } from '../orders/fulfillment.ts'
 import { tickets } from '../engagement/service.ts'
@@ -32,7 +33,8 @@ export function timeline(ref: string) {
         detail: [
           o.payment?.method,
           o.amount,
-          o.claim?.state || o.cancellation?.status || 'Stage ' + o.stage,
+          orderStatus(o).summary,
+          o.claim?.state || 'Stage ' + o.stage,
           'Loyalty estimate ' + (o.benefits?.earned || 0),
         ].join(' · '),
         page: 'orders',

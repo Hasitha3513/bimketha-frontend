@@ -1,3 +1,4 @@
+import { orderStatus } from '../orders/status'
 import { BrandSeal } from '../../shared/BrandSeal'
 import { requestClosure, requests, exportSelf } from './privacy'
 import { visits } from './profiles'
@@ -112,16 +113,9 @@ export function MemberTools({ lang, open, price, currency, qr }: MemberProps) {
               {o.id} · {currency(o.amount)}
               <small>{o.payment?.reference}</small>
             </span>
-            {paid(o) ? (
+            <span>{orderStatus(o, lang).summary}</span>
+            {paid(o) && (
               <button onClick={() => select(o.id)}>{t('Invoice', 'ඉන්වොයිසිය', 'விலைப்பட்டியல்')}</button>
-            ) : (
-              <span>
-                {o.claim?.state === 'Refunded'
-                  ? t('Refunded', 'මුදල් ආපසු දුන්නා', 'திருப்பப்பட்டது')
-                  : o.stage === 4
-                    ? t('Rejected', 'ප්‍රතික්ෂේප විය', 'நிராகரிக்கப்பட்டது')
-                    : t('Under review', 'පරීක්ෂා කරමින්', 'பரிசீலனையில்')}
-              </span>
             )}
           </div>
         ))}
