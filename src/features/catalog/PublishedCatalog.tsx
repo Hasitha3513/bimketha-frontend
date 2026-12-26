@@ -127,6 +127,7 @@ function Passport() {
 }
 
 function Catalog() {
+  const [partner,setPartner]=useState('')
   const [page,setPage] = useState<Awaited<ReturnType<typeof loadCatalog>>>()
   const [error,setError] = useState('')
   const [revision,change] = useState(0)
@@ -139,7 +140,11 @@ function Catalog() {
     const onShow = () => { if (!document.hidden) refresh() }
     document.addEventListener('visibilitychange',onShow)
     window.addEventListener('pageshow',onShow)
-    loadCatalog(params,controller.signal).then(data=>{
+    const code=params.get('ref')
+    const store=code?request<{name:string;outlet:string}>('storefronts/'+encodeURIComponent(code),undefined,controller.signal):Promise.resolve(null)
+    Promise.all([loadCatalog(params,controller.signal),store]).then(([data,agent])=>{
+      if(agent && agent.outlet!==(params.get('outlet')||'hq'))throw new Error()
+      if(!controller.signal.aborted)setPartner(agent?.name||'')
       if(controller.signal.aborted) return
       setPage(data)
       setError('')
@@ -149,6 +154,7 @@ function Catalog() {
     }).catch(e=>{
       if(controller.signal.aborted) return
       setPage(undefined)
+      setPartner('')
       setError(e.status===404 ? t('Product unavailable','නිෂ්පාදනය ලබා ගත නොහැක','தயாரிப்பு கிடைக்கவில்லை') : t('Catalog unavailable','නාමාවලිය ලබා ගත නොහැක','பட்டியல் கிடைக்கவில்லை'))
     })
     return ()=>{
@@ -164,12 +170,14 @@ function Catalog() {
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
       <Login refresh={refresh} identify={identify}/>
     </header>
-    <CustomerBag shop={shop}/>
+    {partner && <p>{t('Storefront','වෙළඳසැල','கடை')} · <strong>{partner}</strong></p>}
+    {user && <a href={'partners.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Rewards and partners','ප්‍රතිලාභ සහ හවුල්කරුවන්','வெகுமதிகளும் கூட்டாளர்களும்')}</a>}
+    {(!params.get('ref') || partner) && <CustomerBag shop={shop}/>}
     <Passport/>
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>
       <h1>{t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
       <form role="search">
-        {['locale','outlet','category'].map(k=>params.has(k)&&<input key={k} type="hidden" name={k} value={params.get(k)!}/>)}
+        {['locale','outlet','category','ref','assist'].map(k=>params.has(k)&&<input key={k} type="hidden" name={k} value={params.get(k)!}/>)}
         <input name="q" maxLength={120} defaultValue={params.get('q')||''} aria-label={t('Search','සොයන්න','தேடு')}/>
         <button>{t('Search','සොයන්න','தேடு')}</button>
       </form>

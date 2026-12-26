@@ -1,0 +1,135 @@
+import {useEffect,useState,type FormEvent} from 'react'
+import {createRoot} from 'react-dom/client'
+import {request} from '../catalog/published'
+import {logo} from '../../shared/brand'
+import '../pos/register.css'
+import './portal.css'
+
+type User={id:string;name:string;memberships:{outlet:string;role:string}[]}
+type Contract={id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
+type Proposal={id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
+type Desk={
+  available:string;pending:string;points:string
+  agreements:Contract[];requests:Proposal[]
+  entries:{id:string;owner:string;kind:string;amount:string;source:string;created:string}[]
+  settlements:{statement:string;original:string;adjustment:string;net:string}[]
+  credit:{owner:string;remaining:string;outstanding:string;committed:string;aging:{invoice:string;outstanding:string;days_overdue:number;due:string}[]}[]
+}
+const params=new URLSearchParams(location.search)
+const outlet=params.get('outlet')||'hq'
+const query='?'+new URLSearchParams({outlet})
+const catalog='catalog.html'+query
+const staff=params.get('staff')==='1'
+const endpoint='outlets/'+encodeURIComponent(outlet)+'/partners'
+const load=()=>request<Desk>(staff?endpoint:'partners'+query)
+const numeric=['units','minimum','version','days']
+const text=(s:string)=>s.replaceAll('_',' ')
+function Portal(){
+  const [user,setUser]=useState<User>()
+  const [desk,setDesk]=useState<Desk>()
+  const [busy,setBusy]=useState(true)
+  const [message,say]=useState('Loading…')
+  const [kind,setKind]=useState('agent')
+  useEffect(()=>{
+    Promise.all([request<User>('auth/me'),load()]).then(([profile,view])=>{
+      setUser(profile);setDesk(view);say('')
+    }).catch(()=>say('Sign in with the correct account and reopen this page.')).finally(()=>setBusy(false))
+  },[])
+  if(!desk || !user)return <main><h1>Partners</h1><p role="status">{message}</p><a href={catalog}>Sign in at the catalog</a></main>
+  const role=user.memberships.find(m=>m.outlet===outlet)?.role
+  const manager=staff && role==='manager'
+  async function send(action:string,fields:object){
+    if(busy)return
+    setBusy(true)
+    try{
+      const row=await request<Proposal>(endpoint,{action,key:crypto.randomUUID(),reason:'Sandbox request',...fields})
+      say(text(row.kind)+' · '+row.state+' · '+row.amount)
+      setDesk(await load())
+    }catch(e){
+      const status=(e as {status?:number}).status
+      if(status===401 || status===403)setDesk(undefined)
+      say(status===409?'Request conflicts with the current terms, balance or review state. Refresh to check.':'Could not confirm this request. Refresh history before retrying.')
+    }finally{setBusy(false)}
+  }
+  const submit=(action:string,extra:object={})=>(e:FormEvent<HTMLFormElement>)=>{
+    e.preventDefault()
+    const data=Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,numeric.includes(k)?Number(v):v]))
+    void send(action,{...data,...extra})
+  }
+  const amount=<label>Amount<input required name="amount" type="number" min=".01" step=".01"/></label>
+  const reason=<label>Reason<input required name="reason" maxLength={80}/></label>
+  const pack=<><label>Product slug<input required name="slug"/></label><label>SKU<input required name="sku"/></label></>
+  const units=<label>Units<input type="number" required name="units" min="1"/></label>
+  const dates=<><label>Starts<input name="starts" type="date" required/></label><label>Ends<input name="ends" type="date" required/></label></>
+  return <main className="partners">
+    <header><img src={logo} width="54" alt="Bimketha"/><div><b>{user.name}</b><small>Sandbox · {outlet}</small></div>
+      <span/><a href={catalog}>Catalog</a>
+      {['manager','reviewer'].includes(role||'') && <a href={query+(staff?'':'&staff=1')}>{staff?'My account':'Staff desk'}</a>}
+      <button onClick={()=>location.reload()}>Refresh</button>
+    </header>
+    <h1>{staff?'Partner operations':'Rewards and partners'}</h1>
+    <p>Account ID · {user.id}</p>
+    <small>Test data only. Amounts are in LKR. No external payouts or tax charges.</small>
+    <p role="status">{message}</p>
+    <fieldset disabled={busy}>
+    {!staff && <>
+      <div className="balances">{[['Points',desk.points],['Available commission',desk.available],['Pending commission',desk.pending]].map(([label,value])=>
+        <section key={label}><small>{label}</small><h2>{value}</h2></section>)}</div>
+      {Number(desk.points)>0 && <form onSubmit={submit('redeem')}>{amount}{reason}<button>Redeem points</button></form>}
+      {Number(desk.available)>0 && <form onSubmit={submit('withdraw')}>{amount}{reason}<button>Request withdrawal</button></form>}
+    </>}
+    {manager && <section><details><summary>Propose agreement</summary>
+      <form onSubmit={submit('agreement')}>
+        <label>Partner ID<input name="owner" required/></label>
+        <label>Type<select name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['agent','referrer','franchise','trade'].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Display name<input required name="name" maxLength={80}/></label>
+        <label>Current version<input name="version" required type="number" min="0" defaultValue="0"/></label>
+        {dates}
+        {kind==='trade'?<>{pack}{['minimum','price','credit','days'].map(x=><label key={x}>{x}<input required name={x} type="number" min="1" step={numeric.includes(x)?1:0.01}/></label>)}</>
+          :kind!=='referrer' && <label>Rate %<input required type="number" name="rate" min="0" max="100" step=".01"/></label>}
+        {reason}<button>Submit for review</button>
+      </form></details></section>}
+    {desk.agreements.map(a=><section key={a.id}>
+      <small>{a.kind} · Revision {a.version} · {a.active?'Enabled':'Suspended'}</small>
+      <h2>{a.terms.name}</h2>
+      <p>{a.terms.starts} – {a.terms.ends}</p>
+      {staff && <p>Owner · {a.owner}</p>}
+      {['agent','franchise'].includes(a.kind) && <p>Rate · {a.terms.rate}%</p>}
+      {!staff && ['agent','referrer'].includes(a.kind) && <><a href={catalog+'&ref='+a.id}>Open storefront</a><p>{new URL(catalog+'&ref='+a.id,location.href).href}</p></>}
+      {!staff && a.kind==='agent' && <details><summary>Assist a buyer</summary><form onSubmit={submit('assist')}><label>Buyer ID<input required name="buyer"/></label>{pack}{units}{reason}<button>Request handoff</button></form></details>}
+      {a.kind==='trade' && <><p>{a.terms.sku} · {a.terms.price} per unit · Minimum {a.terms.minimum} · {a.terms.days} days</p>
+        {!staff && <form onSubmit={submit('commit',{version:a.version})}>{units}{reason}<button>Request commitment</button></form>}</>}
+      {manager && a.active && <div className="bar">
+        {['agent','franchise'].includes(a.kind) && <button onClick={()=>send('statement',{owner:a.owner,kind:a.kind})}>Prepare statement</button>}
+        <button onClick={()=>send('agreement',{...a.terms,owner:a.owner,kind:a.kind,version:a.version,active:false})}>Propose suspension</button>
+      </div>}
+    </section>)}
+    {desk.credit.map(c=><section key={c.owner}><h2>Trade credit</h2>
+      <p>{c.owner}</p><p>Remaining {c.remaining} · Committed {c.committed} · Outstanding {c.outstanding}</p>
+      {c.aging.map(i=><p key={i.invoice}>{i.invoice} · {i.outstanding} due {i.due} · {i.days_overdue} days overdue</p>)}
+    </section>)}
+    {staff && <section><details><summary>Policy preview</summary><form onSubmit={submit('preview')}>
+      <label>Mode<select name="mode">{['royalty','threshold','progressive','inclusive','exclusive','exempt'].map(x=><option key={x}>{x}</option>)}</select></label>
+      {['base','rate','bonus','threshold','upper'].map(x=><label key={x}>{x}<input required type="number" name={x} min="0" defaultValue="0" step=".01"/></label>)}
+      {dates}<label>Preview date<input name="as_of" type="date" required/></label><button>Calculate preview</button>
+    </form></details></section>}
+    <section><h2>Requests and decisions</h2>
+      {!desk.requests.length && <p>No requests yet.</p>}
+      {desk.requests.map(r=><details key={r.id}><summary>{text(r.kind)} · {text(r.state)} · {r.amount}</summary>
+        <p>{r.id} · {r.owner}</p>
+        <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key').map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
+        {staff && r.maker!==user.id && r.owner!==user.id && ['pending','approved'].includes(r.state) && <form onSubmit={submit(r.state==='pending'?'approve':'post',{request:r.id})}>{reason}
+          <button>{r.state==='pending'?'Approve':'Post'}</button><button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
+        {manager && r.kind==='commit' && r.state==='posted' && <div className="bar"><button onClick={()=>send('invoice',{commitment:r.id})}>Prepare invoice</button><button onClick={()=>send('cancel',{commitment:r.id})}>Propose cancellation</button></div>}
+        {manager && r.kind==='invoice' && r.state==='posted' && <form onSubmit={submit('payment',{invoice:r.id})}>{amount}{reason}<button>Allocate payment</button></form>}
+        {!staff && r.kind==='assist' && r.state==='posted' && <a href={catalog+'&'+new URLSearchParams({ref:r.snapshot.ref,assist:r.id,product:r.snapshot.slug,sku:r.snapshot.sku})}>Review assisted order · Add {r.snapshot.units} units</a>}
+        {!staff && r.kind==='statement' && r.snapshot.kind==='franchise' && r.state==='posted' && <form onSubmit={submit('dispute',{statement:r.id})}>{amount}{reason}<button>Dispute fee</button></form>}
+      </details>)}
+    </section>
+    {desk.settlements.map(s=><section key={s.statement}><h2>Statement · {s.net}</h2><p>{s.statement} · Original {s.original} · Adjustment {s.adjustment}</p></section>)}
+    <section><h2>Ledger</h2>{!desk.entries.length && <p>No activity yet.</p>}{desk.entries.map(e=><div className="entry" key={e.id}>
+      <b>{text(e.kind)} · {e.amount}</b><small>{new Date(e.created).toLocaleString()} · {e.source}</small></div>)}</section>
+    </fieldset>
+  </main>
+}
+createRoot(document.getElementById('root')!).render(<Portal/>)

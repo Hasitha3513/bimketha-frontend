@@ -19,7 +19,8 @@ const query = '?' + new URLSearchParams({outlet})
 const storage = 'bimketha.guest.cart.' + outlet
 const empty: Cart = {version:0,items:[]}
 const matches = (a:Ref,b:Ref) => a.slug===b.slug && a.sku===b.sku
-const url = (row:Ref) => '?' + new URLSearchParams({outlet,locale,product:row.slug,sku:row.sku})
+const referral=Object.fromEntries(['ref','assist'].flatMap(k=>params.get(k)?[[k,params.get(k)!]]:[]))
+const url = (row:Ref) => '?' + new URLSearchParams({outlet,locale,...referral,product:row.slug,sku:row.sku})
 
 export function useShopping(user:string|undefined,refresh:()=>void) {
   const [bag,setBag] = useState<Cart>(empty)
@@ -134,7 +135,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     }),
     submit:()=>run(async()=>{
       if (!quote) return
-      const order=await request<Order>('orders',{quote_id:quote.id,key:quote.key,collection_site:site?.outlet})
+      const order=await request<Order>('orders',{quote_id:quote.id,key:quote.key,collection_site:site?.outlet,...referral})
       setOrders([order,...orders.filter(o=>o.id!==order.id)])
       if(site) setDeliveries([{order_id:order.id,site,desk:site.outlet,version:0,stage:'queued',tracking:null,events:[]},...deliveries.filter(d=>d.order_id!==order.id)])
       setBag({version:bag.version+1,items:[]})

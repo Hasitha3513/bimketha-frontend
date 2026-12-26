@@ -1,0 +1,11 @@
+.partners .balances{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.partners .balances section:first-child{background:#174b3c;color:#fff}
+.partners .balances section:first-child small{color:#d5ebdb}
+.partners .balances h2{font:36px Play,serif}
+.partners summary,.partners dt{text-transform:capitalize}
+.partners .entry,.partners dl>div{padding:8px 0;border-top:1px solid #e3e5dc}
+.partners dl>div{display:grid;grid-template-columns:30% 1fr}
+.partners dd{margin:0}
+.partners a{color:#175541;text-decoration:underline;text-underline-offset:4px}
+.partners label{min-width:165px}
+@media(max-width:660px){.partners .balances{grid-template-columns:1fr;gap:0}.partners .balances section{padding:12px}.partners .balances h2{font-size:27px}}
