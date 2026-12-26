@@ -32,9 +32,30 @@
   width:69px;
   transform:none;
 }
+.storefront footer .columns .storeSeal{
+  flex:none;
+  align-self:center;
+  width:clamp(176px,22vw,320px);
+  max-width:100%;
+  margin-bottom:0;
+}
 .storefront footer .storeSeal img{
-  width:clamp(92px,9vw,136px);
+  width:100%;
+  height:auto;
+  object-fit:contain;
   border-radius:0;
+}
+/* Keep the footer links and disclaimer clear of the floating controls. */
+@media(min-width:741px){
+  .storefront footer .columns{
+    flex-wrap:nowrap;
+    padding-right:max(0px,116px - var(--pad));
+  }
+  .storefront:has(#offersBtn) footer .row{padding-right:max(0px,210px - var(--pad))}
+}
+@media(max-width:740px){
+  .storefront footer .columns .storeSeal{width:min(60vw,208px)}
+  .storefront:has(#offersBtn) footer .row{padding-bottom:calc(36px + env(safe-area-inset-bottom))}
 }
 @media(hover:hover) and (pointer:fine){
   .storefront #header .storeSeal:hover img{
