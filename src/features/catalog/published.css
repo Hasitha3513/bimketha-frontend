@@ -19,3 +19,10 @@
 .published .passport{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
 .published .passport summary{cursor:pointer;font-weight:700}
 .published .passport form,.published .passport [role]{margin-top:14px}
+.customerBag{margin-bottom:20px;border-block:1px solid var(--line);padding:12px 0}
+.customerBag summary{font-weight:700;cursor:pointer;padding-block:8px}
+.customerBag :is(p,select,form,.bagLine){margin-block:10px}
+.customerBag .bagLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.customerBag a{text-decoration:underline}
+.customerBag .orderLine{border-left:3px solid var(--gold);padding-left:16px}
+.customerBag button,.published article button{margin:4px}

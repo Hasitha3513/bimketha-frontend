@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { brandName, logo } from '../../shared/brand'
 import { loadCatalog, request, type Product } from './published'
+import { useShopping, CustomerBag, type Shopping } from './CustomerBag'
 import './published.css'
 
 const params = new URLSearchParams(location.search)
@@ -19,13 +20,13 @@ function link(changes: Record<string, string | null>) {
   return '?' + next
 }
 
-function Login({ refresh }: { refresh: () => void }) {
+function Login({ refresh, identify }: { refresh: () => void; identify: (id:string)=>void }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    request<{name:string}>('auth/me').then(p => setName(p.name)).catch(e => setError(e.status !== 401))
+    request<{name:string;id:string}>('auth/me').then(p => {setName(p.name);identify(p.id)}).catch(e => {if(e.status===401) identify('');else setError(true)})
   }, [])
   return <form onSubmit={async e => {
     e.preventDefault()
@@ -36,9 +37,11 @@ function Login({ refresh }: { refresh: () => void }) {
       if (name) {
         await request('auth/logout', {})
         setName('')
+        identify('')
       } else if (email) {
-        const p = await request<{name:string}>('auth/verify', {email, code: values.get('code')})
+        const p = await request<{name:string;id:string}>('auth/verify', {email, code: values.get('code')})
         setName(p.name)
+        identify(p.id)
         setEmail('')
       } else {
         await request('auth/challenge', {purpose:'login', email:values.get('email')})
@@ -57,14 +60,14 @@ function Login({ refresh }: { refresh: () => void }) {
   </form>
 }
 
-function Card({item}: {item: Product}) {
-  const [index, choose] = useState(0)
-  const [bag, setBag] = useState<Record<string,number>>({})
+function Card({item,shop}: {item: Product;shop:Shopping}) {
+  const [index, choose] = useState(()=>Math.max(0,item.packs.findIndex(p=>p.sku===params.get("sku"))))
   const pack = item.packs[index] || item.packs[0]
-  const count = Math.min(bag[pack.sku] || 0, pack.available)
+  const row = {slug:item.slug, sku:pack.sku}
+  const count = shop.count(row)
   const title = <><img src={item.media[0]} alt={item.name} /><small>{item.category.name}</small><h2>{item.name}</h2></>
   return <article>
-    {detail ? title : <a href={link({product:item.slug})}>{title}</a>}
+    {detail ? title : <a href={link({product:item.slug,sku:pack.sku})}>{title}</a>}
     {detail && <p>{item.description}</p>}
     <select aria-label={item.name} value={pack.sku} onChange={e=>choose(e.target.selectedIndex)}>
       {item.packs.map(p=><option value={p.sku} key={p.sku}>{p.size} {p.unit}</option>)}
@@ -73,9 +76,10 @@ function Card({item}: {item: Product}) {
     <p>{pack.available > 0
       ? t('Available', 'ලබා ගත හැකි ප්‍රමාණය', 'கிடைக்கும் அளவு') + ' · ' + pack.available
       : t('Out of stock','තොග අවසන්','இருப்பில் இல்லை')}</p>
+    {shop.user && <button aria-pressed={shop.starred(row)} disabled={shop.busy} onClick={()=>shop.toggle(row)}>{shop.starred(row)?t('Saved','සුරකින ලදී','சேமிக்கப்பட்டது'):t('Save item','සුරකින්න','சேமி')}</button>}
     {detail && <>
-      <button disabled={count >= pack.available} onClick={()=>setBag({...bag,[pack.sku]:count+1})}>{t('Add to bag','බෑගයට එක් කරන්න','பையில் சேர்')}</button>
-      {count>0 && <div role="status">{count} × LKR {pack.price} · <button onClick={()=>setBag({...bag,[pack.sku]:0})}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button></div>}
+      <button disabled={!shop.ready||shop.busy||count>=pack.available||count>=999} onClick={()=>shop.update(row,count+1)}>{t('Add to bag','බෑගයට එක් කරන්න','பையில் சேர்')}</button>
+      {count>0 && <div role="status">{count} × LKR {pack.price} · <button disabled={shop.busy} onClick={()=>shop.update(row,0)}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button></div>}
     </>}
   </article>
 }
@@ -127,6 +131,8 @@ function Catalog() {
   const [error,setError] = useState('')
   const [revision,change] = useState(0)
   const refresh = () => change(n=>n+1)
+  const [user,identify] = useState<string>()
+  const shop = useShopping(user,refresh)
   useEffect(()=>{
     const controller = new AbortController()
     let timer:number
@@ -156,8 +162,9 @@ function Catalog() {
   return <main className="published">
     <header><a href={all}><img width="80" src={logo} alt={brandName}/></a>
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
-      <Login refresh={refresh}/>
+      <Login refresh={refresh} identify={identify}/>
     </header>
+    <CustomerBag shop={shop}/>
     <Passport/>
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>
       <h1>{t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
@@ -171,7 +178,7 @@ function Catalog() {
     </>}
     {error ? <p role="alert">{error} <button onClick={refresh}>{t('Retry','නැවත','மீண்டும்')}</button></p> : !page ? <p role="status">…</p> :
       !page.items.length ? <p role="status">{t('No products found','නිෂ්පාදන නැත','தயாரிப்புகள் இல்லை')}</p> :
-      <section className={detail?'single':''}>{page.items.map(item=><Card key={item.revision} item={item}/>)}</section>}
+      <section className={detail?'single':''}>{page.items.map(item=><Card key={item.revision} item={item} shop={shop}/>)}</section>}
     {page?.next_cursor && <a href={link({cursor:page.next_cursor})}>{t('Next','ඊළඟ','அடுத்து')} →</a>}
   </main>
 }

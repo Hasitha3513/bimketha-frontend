@@ -11,10 +11,10 @@ export type Page = { items: Product[]; next_cursor: string | null }
 
 const api = new URL('/api/v1/', import.meta.env.VITE_CATALOG_API || location.origin)
 
-export async function request<T>(path: string, data?: object, signal?: AbortSignal): Promise<T> {
+export async function request<T>(path: string, data?: object, signal?: AbortSignal, method: 'GET'|'POST'|'PATCH'|'DELETE' = data ? 'POST' : 'GET'): Promise<T> {
   const response = await fetch(new URL(path, api), {
-    method: data ? 'POST' : 'GET', credentials: 'include', cache: 'no-store', signal,
-    headers: data ? { 'Content-Type': 'application/json', 'X-Bimketha-CSRF': '1' } : {},
+    method, credentials: 'include', cache: 'no-store', signal,
+    headers: method !== 'GET' ? { 'Content-Type': 'application/json', 'X-Bimketha-CSRF': '1' } : {},
     body: JSON.stringify(data),
   })
   if (!response.ok) throw Object.assign(new Error(response.statusText), { status: response.status })
