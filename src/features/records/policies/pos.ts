@@ -11,6 +11,7 @@ import {
   flag,
   formula,
   limit,
+  remainder,
   match,
   max,
   multiply,
@@ -96,7 +97,7 @@ export const pos: Record<string, Policy> = {
   // Customer display
   'UX-07-026': price('Basket subtotal', 'Display discount', 'Customer display total'),
   // Sales history
-  'UX-07-027': limit('Total', 'Refunded to date', 'Net receipt value'),
+  'UX-07-027': remainder('Total', 'Refunded to date', 'Net receipt value'),
   // Click & collect
   'UX-07-028': match('Pickup', 'Collection reference', 'Order ready for handover'),
   // Hardware settings

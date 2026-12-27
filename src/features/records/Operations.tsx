@@ -97,7 +97,7 @@ function Operations(){
       const active=directory.find(s=>s.code===code)
       const [records,links]=await Promise.all([
         active?request<Row[]>(base+'records?code='+code):[],
-        active?.lookup?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
+        (active?.lookup||(active?.reference&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
       ])
       if(!current)return
       setActor(profile.name+" · "+access+" · "+profile.id);setPersonal(file);setMe(profile.id);setRole(access);setSpecs(directory);setTickets(mine);setItems(work)
@@ -130,10 +130,10 @@ function Operations(){
     if(!spec)return
     const data=new FormData(e.currentTarget)
     const read=(k:string)=>String(data.get(k)||'')
-    const fields=Object.fromEntries(spec.fields.map(({label})=>[label,read('value-'+label)]))
+    const fields=Object.fromEntries(spec.fields.map(({label})=>[label,linked?.fields[label]??read('value-'+label)]))
     const options=Object.fromEntries(spec.options.filter(k=>read('option-'+k)).map(k=>[k,read('option-'+k)]))
     void run(edit?'records/'+edit.id+'/edit':base+'records',{...command(reason),code,fields,options,
-      due:read('due'),assignee:read('owner')||null,evidence:read('proof'),business_id:read('business_id')||null,source:linked,version:edit?.version})
+      due:read('due'),assignee:read('owner')||null,evidence:read('proof'),business_id:spec.reference?linked?.id:null,source:linked,version:edit?.version})
   }
   function work(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
@@ -172,15 +172,19 @@ function Operations(){
     <fieldset disabled={busy||loading}>
     {spec&&<div className={manager?'columns':''}>
       {manager&&<section><h2>{edit?'Revise draft':'New record'}</h2><p>{spec.task}</p>
+        {spec.reference&&<label>Linked {spec.reference}<select name="business_id" value={source} onChange={e=>setSource(e.target.value)}>
+          <option value="">Select an outlet record · draft only until linked</option>
+          {sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
+        </select></label>}
         {spec.lookup&&<label>Source<select value={source} onChange={e=>setSource(e.target.value)}>
           <option value="">Manual entry · draft only</option>{sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
-        {spec.lookup&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
+        {(spec.lookup||spec.reference)&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
         {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
         {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
         <form data-workspace={code} key={[code,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
-          {spec.reference&&<label>Business ID · {spec.reference}<input name="business_id" defaultValue={edit?.source?.id} placeholder="UUID required before submission"/></label>}
+          {spec.reference&&linked&&<small>Linked fields come from the selected record. Refresh before submitting if it has changed.</small>}
           {spec.fields.map(({label,options,kind,required})=><label key={label}>{label}
-            {options?<select name={'value-'+label} required={required} defaultValue={edit?.fields[label]||''}><option value="">Select</option>{options.map(o=><option key={o}>{o}</option>)}</select>:
+            {options?<select name={'value-'+label} required={required} disabled={linked?.fields[label]!=null} defaultValue={linked?.fields[label]??edit?.fields[label]??''}><option value="">Select</option>{options.map(o=><option key={o}>{o}</option>)}</select>:
             <input name={'value-'+label} required={required} maxLength={180} readOnly={linked?.fields[label]!=null}
               defaultValue={linked?.fields[label]??edit?.fields[label]??''} type={['date','time'].includes(kind)?kind:'text'} placeholder={kind}/>}</label>)}
           {code==='UX-13-004'&&<small>To include an expense in budget actuals, enter both month (YYYY-MM) and cost centre.</small>}
@@ -204,11 +208,11 @@ function Operations(){
           r.state==='reversed'?[]:
           own&&r.state==='applied'&&spec.reversal&&!spec.reversal.startsWith('Final')?['request_reverse','archive']:
           own? r.state==='archived'?['restore']:r.state==='submitted'?['withdraw']:['archive']:[]
-        const read=spec.lookup&&!spec.action
-        const stale=read&&r.source&&!snapshotMatches(r.source,sources)
+        const read=(spec.lookup||spec.reference)&&!spec.action
+        const stale=read&&(!spec.reference||manager)&&r.source&&!snapshotMatches(r.source,sources)
         return <details data-record={r.id} key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
-          {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':'Source matches latest refresh'}</p>}
+          {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':spec.reference&&!manager?'Reference will be rechecked on approval':'Source matches latest refresh'}</p>}
           <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||'—'})}}/>
           <div className="bar">
             {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{setEdit(r);setSource(r.source?.id||'')}}>Edit</button>}

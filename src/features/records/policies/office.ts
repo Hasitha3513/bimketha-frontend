@@ -11,6 +11,7 @@ import {
   flag,
   formula,
   limit,
+  remainder,
   margin,
   match,
   max,
@@ -144,7 +145,7 @@ export const office: Record<string, Policy> = {
   // Academy administration
   'UX-12-046': share('Invited learners', 'Active learners', 'Academy participation'),
   // HR & payroll
-  'UX-12-047': limit('Amount', 'Payroll deductions', 'Net pay'),
+  'UX-12-047': remainder('Amount', 'Payroll deductions', 'Net pay'),
   // Document vault
   'UX-12-048': expires('Expiry', 'Vault retention remaining'),
   // Workflow automation
