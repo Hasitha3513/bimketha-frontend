@@ -1,3 +1,4 @@
+import {OutcomeActions} from './OutcomeActions'
 import {ModulePicker} from './ModulePicker'
 import {DeliveryDesk} from '../delivery/DeliveryDesk'
 import {SupplyDesk} from "../supply/SupplyDesk"
@@ -28,6 +29,7 @@ const moduleCode=()=>new URLSearchParams(location.hash.split('?')[1]).get('modul
 const command = (reason:string) => ({reason,key:crypto.randomUUID()})
 const choices:Record<string,string[]> = {
   employee:['hire','exit'], shift:['present','absent'], leave:['approve','deny'],
+  depreciation:['approve','deny','post'],charge_offset:['approve','deny','post'],
   journal:['approve','deny','post'],asset:['approve','deny','post'],allocation:['approve','deny','post'],
   payroll:['approve','deny','post'],invoice:['approve','deny','post'],bill:['approve','deny','post']
 }
@@ -172,7 +174,10 @@ function Operations(){
             {options?<select name={'value-'+label} required={required} defaultValue={edit?.fields[label]||''}><option value="">Select</option>{options.map(o=><option key={o}>{o}</option>)}</select>:
             <input name={'value-'+label} required={required} maxLength={180} readOnly={linked?.fields[label]!=null}
               defaultValue={linked?.fields[label]??edit?.fields[label]??''} type={['date','time'].includes(kind)?kind:'text'} placeholder={kind}/>}</label>)}
-          {spec.options.map(k=><label key={k}>{k}<input name={'option-'+k} defaultValue={edit?.options[k]} placeholder={k==='consent'?'Confirmed':k}/></label>)}
+          {code==='UX-13-004'&&<small>To include an expense in budget actuals, enter both month (YYYY-MM) and cost centre.</small>}
+          {code==='UX-13-012'&&<small>Actual is a worksheet estimate. The active budget below uses posted expenses for this month and centre.</small>}
+          {code==='UX-06-009'&&<small>Role must match the active staff grant. Manage grants and revocations in Staff &amp; approvals.</small>}
+          {spec.options.map(k=><label key={k}>{k}<input name={'option-'+k} type={k==='month'?'month':'text'} defaultValue={edit?.options[k]} placeholder={k==='consent'?'Confirmed':k}/></label>)}
           <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
           <label>Due date<input required type="date" name="due" defaultValue={edit?.due}/></label>
           <label>Evidence · {spec.proof}<input name="proof" defaultValue={edit?.evidence}/></label>
@@ -216,16 +221,17 @@ function Operations(){
         <button className="solid">Create {task}</button>
       </form>
       {tickets.map(t=><p key={t.id}>{t.details.subject} · {t.details.response||t.state}</p>)}
-      {items.map(i=><details key={i.id}><summary>{i.kind} · {i.reference} · {i.state}</summary>
+      {items.map(i=><details data-operation={i.id} key={i.id}><summary>{i.kind} · {i.reference} · {i.state}</summary>
         <p>Item ID · {i.id}</p>
         {manager&&i.kind==='employee'&&i.state==='active'&&!i.details.account&&<form onSubmit={e=>{
           e.preventDefault()
           void run(base+'operations',{...command(reason),action:'bind',employee:i.id,version:i.version,account:new FormData(e.currentTarget).get('account')})
         }}>
-          <label>Staff account<select name="account" required>{team.filter(t=>t.account!==me).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role} · {t.account}</option>)}</select></label>
+          <label>Staff account<select name="account" required>{team.filter(t=>t.account!==me&&t.role===i.details.Role.toLowerCase()).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role} · {t.account}</option>)}</select></label>
           <button disabled={!reason.trim()}>Link employee</button>
         </form>}
         <List values={{...i.details,'Amount (LKR)':i.amount,Remaining:i.remaining}}/>
+        <OutcomeActions item={i} manager={manager} me={me} reason={reason} send={data=>void run(base+'operations',{...command(reason),...data})}/>
         {(choices[i.kind]||[]).filter(a=>['approve','deny'].includes(a)?i.state==='pending'&&i.maker!==me:
           manager&&i.state===({hire:'pending',exit:'active',post:'approved'} as Fields)[a]||
           manager&&['present','absent'].includes(a)&&i.state==='planned').map(a=>

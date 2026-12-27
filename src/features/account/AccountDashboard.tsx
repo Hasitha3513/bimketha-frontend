@@ -1,3 +1,4 @@
+import {QuoteInbox} from './QuoteInbox'
 import {useEffect,useState,type FormEvent} from 'react'
 import {request} from '../../shared/api'
 import type {Shopping} from '../catalog/CustomerBag'
@@ -76,6 +77,7 @@ export function AccountDashboard({shop}:{shop:Shopping}){
       <a href={'/partners.html?'+query}>Redeem points &amp; referral ledger</a>
       <a href={'/engagement.html?'+query}>Community &amp; marketing consent</a>
     </nav>}
+    {!staff&&<QuoteInbox base={base}/>}
     {desk&&prefs&&<fieldset disabled={busy}>
       {!staff&&<>
         <div className="memberTotals"><div><strong>{desk.tier}</strong> · {desk.points} available points
