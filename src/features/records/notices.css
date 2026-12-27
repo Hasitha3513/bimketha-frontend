@@ -4,3 +4,7 @@
 .notices article h2 { margin-top: 0; }
 .notices time { display: block; margin-bottom: .75rem; }
 .notices form p { width: 100%; }
+.notices .mail { margin-block: 1rem; padding: 1rem; border: 1px solid #c7dad1; border-radius: .75rem; }
+.notices .mail summary { cursor: pointer; padding-block: .6rem; font-weight: 600; }
+.notices .mail input[type=checkbox] { width: auto; }
+.notices .mail pre { white-space: pre-wrap; overflow-wrap: anywhere; }

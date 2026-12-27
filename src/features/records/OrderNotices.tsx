@@ -1,3 +1,4 @@
+import {OrderMail} from './OrderMail'
 import {useEffect, useState} from 'react'
 import {request} from '../catalog/published'
 import './notices.css'
@@ -50,6 +51,7 @@ export function OrderNotices({outlet,staff}:{outlet:string;staff:boolean}) {
   return <main className="notices">
     <a href={scope}>Back to controls</a>
     <h1>{staff?'Failed order notifications':'Order inbox'}</h1>
+    {!staff&&<OrderMail base={base+"/email"}/>}
     <p>Sandbox · {outlet} · Page {page+1}</p>
     <p role="status">{message||(!rows?'Loading…':rows.length?'':'No notifications on this page.')}</p>
     <nav>
