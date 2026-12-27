@@ -53,3 +53,15 @@
 .published .single .photoPan[data-zoom=true] img{width:200%;max-width:none;height:156dvh}
 .published .photoViewer button{margin:0 8px 8px 0}
 .published .storeInfo input{margin:0 8px 8px 0}
+
+.published[data-season=festive] header{background:linear-gradient(115deg,#fff3ce,#e3f3e3);padding:18px;border-radius:18px;border-bottom:4px solid #ba792d}
+.published[data-season=festive] nav a{color:#813c17}
+.published [data-shop=night] label{background:#183448;color:white;padding:12px;border-radius:30px;display:inline-block}
+.published .wildlife{opacity:.68}
+.published .teaFinder,.published .giftIntro{margin:20px 0;padding:18px;border-radius:20px;background:#f6f5e9}
+.teaFinder summary{cursor:pointer;color:#184638;font-weight:bold;margin:16px 0}
+.published .teaFinder button[aria-pressed=true]{background:#8a411e}
+.published .bgCompare{display:block;--leaf:#214638;--wash:#e7f1e7;--edge:#c9d4c9;--paper:white;--muted:#46564c}
+.published .bgCompare .bgSamplePhoto{padding:0}
+.published .bgCompare .bgSamplePicker select{width:100%;padding:10px 22px 10px 8px}
+.published .storeInfo output{display:block;font-weight:bold;margin:10px 0}

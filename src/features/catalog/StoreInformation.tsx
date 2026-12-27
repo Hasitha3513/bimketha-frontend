@@ -1,3 +1,4 @@
+import {SampleEarnings} from './StoreExtras'
 import {useState} from 'react'
 import {imagePath} from './Asset'
 import type {Content} from './landing'
@@ -49,6 +50,7 @@ export function StoreInformation({pages,outlet,user}:{pages:Page[];outlet:string
     {academy&&<details><summary>{academy.title}</summary><Reading page={academy} outlet={outlet}/>
       {user?<a href={'/engagement.html?'+query}>{t('Open courses','පාඨමාලා බලන්න','பாடங்களைக் காண்க')}</a>:<p>{login}</p>}
     </details>}
+    <SampleEarnings example={pages.find(p=>p.slug==='agent-example')}/>
     {answers.length>0&&<details><summary>{t('FAQ','නිතර අසන ප්‍රශ්න','அடிக்கடி கேட்கப்படும் கேள்விகள்')}</summary>
       {answers.map(p=><details key={p.slug}><summary>{p.title}</summary><Reading page={p} outlet={outlet}/></details>)}
     </details>}

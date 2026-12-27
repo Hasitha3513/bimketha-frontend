@@ -17,6 +17,7 @@ type Delivery = {order_id:string; version:number; stage:string; desk:string|null
 type Payment = {adjustments:{id:string;amount:string;line:number;units:number}[];id:string; order_id:string; method:string; state:string; refund:null|{state:string}}
 type Order = {id: string; state: 'cod'|'pending'|'expired'|'cancelled'|'paid'|'refunded'; quote: Quote; expires: string}
 const params = new URLSearchParams(location.search)
+const designer=import.meta.env.MODE==='api'&&params.get('discover')==='designer'&&!params.has('product')&&!params.has('account')
 const outlet = params.get('outlet') || 'hq'
 const locale = params.get('locale') || 'en'
 const t = (en:string,si:string,ta:string) => locale==='si'?si:locale==='ta'?ta:en
@@ -84,7 +85,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     resetRoute()
     setSaved([])
     setAddresses([])
-    setGift(undefined)
+    setGift(designer?initialGift:undefined)
     setQuote(undefined)
     select('')
     setError('')
@@ -190,7 +191,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
       if(site) setDeliveries([{order_id:order.id,site,desk:site.outlet,version:0,stage:'queued',tracking:null,events:[]},...deliveries.filter(d=>d.order_id!==order.id)])
       setBag({version:bag.version+1,items:[]})
       setCoupon('')
-      setGift(undefined)
+      setGift(designer?initialGift:undefined)
       setQuote(undefined)
       refresh()
     }),
@@ -232,7 +233,7 @@ function GiftSetup({shop:s}:{shop:Shopping}){
   const g=s.gift
   const count=s.bag.items.reduce((n,i)=>n+i.units,0)
   return <fieldset disabled={s.busy} className="giftSetup">
-    <legend><label><input type="checkbox" checked={!!g} disabled={s.busy} onChange={e=>s.design(e.target.checked?initialGift:undefined)}/> Send as a gift</label></legend>
+    <legend>{designer?<>Gift box builder</>:<label><input type="checkbox" checked={!!g} disabled={s.busy} onChange={e=>s.design(e.target.checked?initialGift:undefined)}/> Send as a gift</label>}</legend>
     {g&&<>
       <label>Gift style<select value={g.kind} onChange={e=>s.design({...g,kind:e.target.value as Gift['kind']})}>
         <option value="giftpack">Gift pack</option><option value="hamper">Hamper</option>
@@ -253,7 +254,7 @@ export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['det
   const selected=s.addresses.find(a=>a.id===s.address)
   return <div className="customerBag">
     {s.error && <p role="alert">{s.error} <button onClick={s.retry}>{t('Refresh','නැවත බලන්න','புதுப்பி')}</button></p>}
-    <details id="my-bag" open={params.has('gift')||undefined}>
+    <details id="my-bag" open={designer||params.has('gift')||undefined}>
       <summary>{t('Bag','බෑගය','பை')} · {s.bag.items.reduce((n,x)=>n+x.units,0)}</summary>
       {s.bag.items.map(x=><div className="bagLine" key={x.slug+':'+x.sku}>
         <a href={url(x)}>{x.slug} · {x.sku}</a>

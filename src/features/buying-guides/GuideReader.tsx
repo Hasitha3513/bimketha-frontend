@@ -161,7 +161,7 @@ export function GuideReader(p: GuideProps) {
           {isTea && !matches.length && <p>{say(['No tea in this collection has a matching label yet.', 'මේ තේ වර්ගයට ගැළපෙන නමක් දැනට ලැයිස්තුවේ නැහැ.', 'இந்த வகைக்குரிய தேயிலை தற்போது பட்டியலில் இல்லை.'])}</p>}
         </>}
         {page === 'grades' && canCompare && <>
-          <PhotoCompare {...comparison} />
+          <PhotoCompare remember={remember} {...comparison} />
           {isTea && <GradeList lang={p.lang} examples={examples} />}
         </>}
         {page === 'checks' && <>

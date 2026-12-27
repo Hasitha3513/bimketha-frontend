@@ -58,8 +58,12 @@ Use `npm run build:api` for the isolated `dist-api/` bundle. Serve it on a separ
 | URL | API view | Authority |
 | --- | --- | --- |
 | `/?outlet=hq` | Published catalog and customer bag | Catalog, identity and orders |
+| `/guide/tea/?outlet=hq` | Tea choices, reference photos and pack selection | Published tea and current stock |
+| `/?discover=designer&outlet=hq` | Gift box builder using the whole bag | Cart, quote and order snapshots |
 | `/admin.html?outlet=hq&code=UX-09-002` | Workspace and support | Records with server-side outlet grants |
 | `/admin.html?studio&outlet=hq` | Page, guide and recipe editor | Engagement with independent review |
+
+In the API studio, publish a page per locale with slug `seasonal-theme` and body `classic` or `festive`. The `agent-example` page takes a whole sample percentage from 1 to 100. Both require independent review. The public calculator defaults to a 5% illustration and cannot set partner rates or create payments. The appearance selector follows device time unless overridden. Comparison choices last for the current tab.
 
 These URLs mount the existing API views. Full visual editor parity, other legacy screens and device display integration remain separate work. The guest bag is temporary until server merge. Offline POS receipts are queued separately. No demo business state is imported. `npm run build` and `npm run dev` retain the demo entry points documented below. No hosting rules changed.
 

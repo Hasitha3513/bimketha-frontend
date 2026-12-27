@@ -207,7 +207,7 @@ function Club(){
       {user&&<div className="columns">
         <section><h2>Create</h2><label>Activity<select aria-label="Activity" value={action} onChange={e=>select(e.target.value)}>{Object.keys(forms).filter(k=>manager||!admin.includes(k)).map(k=><option key={k}>{k}</option>)}</select></label>
           {pages.includes(action)&&<>
-            {action==='page'&&<p>Use home, shop, offers, category-…, product-…, story-01, story-02, faq-…, academy, contact, privacy, terms, refund or shipping. For store hours copy the outlet-… slug from the collection site’s delivery settings. Enter the town as the title and the address and hours in the body. Use the current release as base, or 0 for a new slot.</p>}
+            {action==='page'&&<p>Use home, shop, offers, category-…, product-…, story-01, story-02, faq-…, academy, contact, privacy, terms, refund or shipping. For seasonal-theme enter classic or festive as the body. For agent-example enter a sample whole percentage from 1 to 100. This never sets commission terms. For store hours copy the outlet-… slug from the collection site’s delivery settings. Enter the town as the title and the address and hours in the body. Use the current release as base, or 0 for a new slot.</p>}
             <Upload working={setBusy} outlet={outlet} reason={reason} onSave={chooseAsset}/>
           </>}
           <form key={action} onSubmit={save}>

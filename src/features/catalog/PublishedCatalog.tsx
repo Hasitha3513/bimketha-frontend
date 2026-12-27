@@ -1,3 +1,4 @@
+import {Appearance, TeaFinder} from './StoreExtras'
 import {AccountDashboard,rememberProduct} from '../account/AccountDashboard'
 import {describe,route,type Content} from './landing'
 import {imagePath} from './Asset'
@@ -17,6 +18,14 @@ const outlet=params.get('outlet')||'hq'
 const api=import.meta.env.MODE==='api'
 const account=api&&params.has('account')
 const detail = params.has('product')
+const designer=api&&!detail&&params.get('discover')==='designer'
+const guide=api&&!detail&&!designer&&params.get('guide')==='tea'
+const catalogQuery=new URLSearchParams(params)
+if(guide){
+  catalogQuery.set('category','tea')
+  catalogQuery.delete('offers')
+  catalogQuery.delete('q')
+}
 const t = (en:string, si:string, ta:string) => locale === 'si' ? si : locale === 'ta' ? ta : en
 document.documentElement.lang = locale
 
@@ -54,8 +63,8 @@ function Card({item,shop}: {item: Product;shop:Shopping}) {
       ? t('Available', 'ලබා ගත හැකි ප්‍රමාණය', 'கிடைக்கும் அளவு') + ' · ' + pack.available
       : t('Out of stock','තොග අවසන්','இருப்பில் இல்லை')}</p>
     {shop.user && <button aria-pressed={shop.starred(row)} disabled={shop.busy} onClick={()=>shop.toggle(row)}>{shop.starred(row)?t('Saved','සුරකින ලදී','சேமிக்கப்பட்டது'):t('Save item','සුරකින්න','சேமி')}</button>}
-    {detail && <>
-      <button disabled={!shop.ready||shop.busy||count>=pack.available||count>=999} onClick={()=>shop.update(row,count+1)}>{t('Add to bag','බෑගයට එක් කරන්න','பையில் சேர்')}</button>
+    {(detail||designer||guide) && <>
+      <button disabled={!shop.ready||shop.busy||count>=pack.available||count>=999} onClick={()=>shop.update(row,count+1)}>{designer?t('Add to gift','තෑග්ගට එක් කරන්න','பரிசில் சேர்'):t('Add to bag','බෑගයට එක් කරන්න','பையில் சேர்')}</button>
       {count>0 && <div role="status">{count} × LKR {pack.price} · <button disabled={shop.busy} onClick={()=>shop.update(row,0)}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button></div>}
     </>}
   </article>
@@ -126,7 +135,7 @@ function Catalog() {
       .then(result=>{if(!controller.signal.aborted)showFeature(result)})
       .catch(()=>{if(!controller.signal.aborted)showFeature({})})
     const library=request<Content[]>('outlets/'+encodeURIComponent(outlet)+'/engagement/published?'+new URLSearchParams({locale}),undefined,controller.signal).catch(()=>[])
-    Promise.all([loadCatalog(params,controller.signal),store,library]).then(([data,agent,pages])=>{
+    Promise.all([loadCatalog(catalogQuery,controller.signal),store,library]).then(([data,agent,pages])=>{
       if(agent && agent.outlet!==(params.get('outlet')||'hq'))throw new Error()
       if(!controller.signal.aborted)setPartner(agent?.name||'')
       if(controller.signal.aborted) return
@@ -164,16 +173,23 @@ function Catalog() {
     void rememberProduct(slug,controller.signal).catch(()=>undefined)
     return ()=>controller.abort()
   },[slug,user])
-  const all = link({account:null,memberStaff:null,q:null,category:null,product:null,cursor:null,offers:null,shop:null,sku:null})
-  return <main className="published">
+  const all = link({guide:null,discover:null,account:null,memberStaff:null,q:null,category:null,product:null,cursor:null,offers:null,shop:null,sku:null})
+  const cards=(items:Product[])=><section id={designer?"gift-items":undefined} className={detail?'single':''}>{items.map(item=><Card key={item.revision} item={item} shop={shop}/>)}</section>
+  const theme=information.find(p=>p.slug==='seasonal-theme')
+  return <main className="published" data-season={api?(theme?.body==='festive'?'festive':'classic'):undefined}>
     <header><a href={all}><img width="80" src={logo} alt={brandName}/></a>
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
+      {api&&!account&&<Appearance/>}
       <Login refresh={refresh} identify={identify}/>
     </header>
     <nav aria-label="Store sections">
       <a href={all}>{t('Home','මුල් පිටුව','முகப்பு')}</a>
       <a href={all+'&shop=1'}>{t('Shop','වෙළඳසැල','கடை')}</a>
       <a href={all+'&offers=1'}>{t('Offers','දීමනා','சலுகைகள்')}</a>
+      {api&&<>
+        <a href={'/'+locale+'/guide/tea/'+all}>{t('Tea finder','තේ තෝරන්න','தேயிலை தேடல்')}</a>
+        <a href={all+'&discover=designer'}>{t('Gift box builder','තෑගි පෙට්ටිය','பரிசுப் பெட்டி')}</a>
+      </>}
     </nav>
     {api&&user&&!account&&<p><a href={'/?account&'+new URLSearchParams({outlet,locale})}>{t('My account','මගේ ගිණුම','எனது கணக்கு')}</a></p>}
     {account?user?<><AccountDashboard key={user} shop={shop}/><CustomerBag shop={shop} pages={information}/></>:<p>{t('Sign in to see your account.','ගිණුම බැලීමට පිවිසෙන්න.','உங்கள் கணக்கைப் பார்க்க உள்நுழையவும்.')}</p>:<>
@@ -187,11 +203,16 @@ function Catalog() {
     {user && <a href={'partners.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Rewards and partners','ප්‍රතිලාභ සහ හවුල්කරුවන්','வெகுமதிகளும் கூட்டாளர்களும்')}</a>}
     {user && <span> · <a href={'operations.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Support and operations','සහාය සහ මෙහෙයුම්','ஆதரவும் செயல்பாடுகளும்')}</a></span>}
     <span> · <a href={'engagement.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')+'&locale='+locale}>{t('Community and refills','ප්‍රජාව සහ නැවත ඇණවුම්','சமூகமும் மறு ஆர்டர்களும்')}</a></span>
+    {designer&&<div className="giftIntro">
+      <h1>{t('Design your gift box','තෑගි පෙට්ටිය සකසන්න','பரிசுப் பெட்டியை வடிவமைக்கவும்')}</h1>
+      <p>{t('Choose packs below. All bag items go into this gift. Sign in to choose wrapping and review the total.','පහතින් තෝරන්න. බෑගයේ සියල්ල තෑග්ගට ඇතුළත් වේ. සැරසිලි සහ මුළු මිල සඳහා පිවිසෙන්න.','கீழே தேர்வு செய்யவும். பையில் உள்ள அனைத்தும் பரிசில் சேரும். அலங்காரம் மற்றும் மொத்த விலைக்கு உள்நுழையவும்.')}</p>
+      <a href="#gift-items">{t('Choose contents','භාණ්ඩ තෝරන්න','பொருட்களைத் தேர்ந்தெடுக்கவும்')}</a>
+    </div>}
     {(!params.get('ref') || partner) && <CustomerBag shop={shop} pages={information}/>}
     {api&&<StoreInformation pages={information} outlet={outlet} user={user}/>}
     <Passport/>
     {!detail && <Shelf outlet={params.get('outlet')||'hq'} locale={locale}/> }
-    {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>
+    {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : designer||guide?null:<>
       <h1>{params.has('offers')?t('Offers','දීමනා','சலுகைகள்'):page?.categories.find(c=>c.slug===params.get('category'))?.name||t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
       <form role="search">
         {['locale','outlet','category','ref','assist','offers','shop'].map(k=>params.has(k)&&<input key={k} type="hidden" name={k} value={params.get(k)!}/>)}
@@ -202,8 +223,9 @@ function Catalog() {
         {page?.categories.map(c=><a key={c.slug} aria-current={params.get('category')===c.slug} href={link({category:c.slug,cursor:null})}>{c.name}</a>)}</nav>
     </>}
     {error ? <p role="alert">{error} <button onClick={refresh}>{t('Retry','නැවත','மீண்டும்')}</button></p> : !page ? <p role="status">…</p> :
-      !page.items.length ? <p role="status">{t('No products found','නිෂ්පාදන නැත','தயாரிப்புகள் இல்லை')}</p> :
-      <section className={detail?'single':''}>{page.items.map(item=><Card key={item.revision} item={item} shop={shop}/>)}</section>}
+      guide?<TeaFinder items={page.items} render={cards}/>:!page.items.length ? <p role="status">{t('No products found','නිෂ්පාදන නැත','தயாரிப்புகள் இல்லை')}</p> :
+      cards(page.items)}
+    {designer&&shop.bag.items.length>0&&<a href="#my-bag">{t('Review your gift','තෑග්ග බලන්න','பரிசைப் பார்க்கவும்')}</a>}
     {page?.next_cursor && <a href={link({cursor:page.next_cursor})}>{t('Next','ඊළඟ','அடுத்து')} →</a>}
     </>}
   </main>
