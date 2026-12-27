@@ -1,3 +1,4 @@
+import Dispatch from './Dispatch'
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { request } from '../catalog/published'
@@ -151,6 +152,7 @@ function Operations(){
           {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.at}><summary>{h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence}}/></details>)}
         </details>})}</section>
     </div>}
+    {manager&&<Dispatch key={refresh} base={base}/>}
     {me&&<section><h2>Support{manager?' & operations':''}</h2>
       <form onSubmit={work} key={task+refresh}>
         {manager&&<label>Task<select value={task} onChange={e=>setTask(e.target.value)}>{Object.keys(tasks).map(k=><option key={k}>{k}</option>)}</select></label>}

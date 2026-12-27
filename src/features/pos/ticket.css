@@ -1,0 +1,9 @@
+.api-ticket{display:none}
+@media print{
+  @page{margin:3mm}
+  body:has(.api-ticket[data-print]){margin:0;background:white;color:black}
+  body:has(.api-ticket[data-print]) :not(:has(.api-ticket[data-print]),.api-ticket[data-print],.api-ticket[data-print] *){display:none!important}
+  body:has(.api-ticket[data-print]) :has(.api-ticket[data-print]){display:block!important;margin:0;padding:0;border:0;background:white}
+  .api-ticket[data-print]{display:block;width:100%;max-width:72mm;overflow-wrap:anywhere;font:10pt/1.35 monospace}
+  .api-ticket p{margin:1mm 0;break-inside:avoid}
+}

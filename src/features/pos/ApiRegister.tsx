@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {request,type Page} from '../catalog/published'
 import {logo} from '../../shared/brand'
 import './register.css'
+import './ticket.css'
 
 const params = new URLSearchParams(location.search)
 const outlet = params.get('outlet') || 'hq'
@@ -13,7 +14,34 @@ type Register = {device:string;active:boolean;name:string;version:number}
 type Shift = {id:string;cashier:string;device:string;expected:string;version:number;closed:string|null}
 type Item = {slug:string;sku:string;price:string;units:number}
 type Bill = {shift:string;device:string;items:Item[];cash:string;electronic:string;client_id:string;outlet_version:number;device_version:number}
-type Receipt = {id:string;total:string;cash:string;electronic:string;change:string;lines:Item[];device:string}
+type Receipt = {id:string;total:string;cash:string;electronic:string;change:string;
+  lines:(Item & {name:string;subtotal:string})[];device:string;at:string;offline:boolean;outlet:string}
+
+function ReceiptCopy({sale}:{sale:Receipt}){
+  function printCopy(button:HTMLButtonElement){
+    const copy=button.nextElementSibling
+    if(!copy)return
+    copy.setAttribute('data-print','selected')
+    try { window.print() } finally { copy.removeAttribute('data-print') }
+  }
+  return <>
+    <button type="button" onClick={event=>printCopy(event.currentTarget)}>Print receipt</button>
+    <article className="api-ticket">
+      <strong>BIMKETHA · SANDBOX</strong>
+      <p>Receipt copy · {sale.offline?'Synced offline sale':'Online sale'}</p>
+      <p>{sale.outlet} / {sale.device}</p>
+      <p>{sale.id}</p>
+      <p>{sale.at}</p>
+      <hr/>
+      {sale.lines.map(line=><p key={line.slug+'/'+line.sku}>{line.name} · {line.sku}<br/>
+        {line.units} × {line.price} = {line.subtotal}</p>)}
+      <hr/>
+      <strong>Total LKR {sale.total}</strong>
+      <p>Net cash {sale.cash}</p><p>Electronic {sale.electronic}</p><p>Change {sale.change}</p>
+      <p>Test only · No tax invoice</p>
+    </article>
+  </>
+}
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
 type Till = {role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
   reviews:{id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
@@ -181,6 +209,7 @@ function RegisterApp(){
         {till.receipts.map(r=><details key={r.id}><summary>{r.device} · LKR {r.total} · {r.id}</summary>
           {r.lines.map(l=><p key={l.slug+l.sku}>{l.sku} · {l.units} × {l.price}</p>)}
           <p>Net cash {r.cash} · Electronic {r.electronic} · Change {r.change}</p>
+          <ReceiptCopy sale={r}/>
           {manager && r.lines.reduce((sum,l)=>sum+l.units,0)>1 && <form onSubmit={e=>{
             e.preventDefault()
             const fields=new FormData(e.currentTarget)
