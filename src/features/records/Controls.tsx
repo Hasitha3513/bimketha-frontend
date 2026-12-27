@@ -1,3 +1,4 @@
+import {OrderNotices} from './OrderNotices'
 import {Commercial,PartnerStatements} from './Commercial'
 import {useState,useEffect,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -78,6 +79,7 @@ function Controls(){
     <header><a href={'catalog.html'+scope+'&locale='+(prefs?.locale||'en')}>Catalog</a>
       <a href={scope+(staff?'':'&staff=1')}>{staff?'My account':'Staff controls'}</a><span>Sandbox · {outlet}</span></header>
     <h1>{staff?'Outlet controls':'Account controls'}</h1>
+    <p><a href={scope+'&notices=1'+(staff?'&staff=1':'')}>{staff?'Failed order notifications':'Order inbox'}</a></p>
     {staff?<a href={scope+"&policies=1"}>Commercial policies</a>:<PartnerStatements outlet={outlet}/>}
     <p role="status">{message}</p>
     {retry && <button disabled={busy} onClick={()=>submit(retry)}>Retry request</button>}
@@ -139,4 +141,4 @@ function Controls(){
   </main>
 }
 
-createRoot(document.getElementById('root')!).render(query.has('policies')?<Commercial outlet={outlet}/>:<Controls/>)
+createRoot(document.getElementById('root')!).render(query.has('notices')?<OrderNotices outlet={outlet} staff={staff}/>:query.has('policies')?<Commercial outlet={outlet}/>:<Controls/>)

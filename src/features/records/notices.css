@@ -1,0 +1,6 @@
+.notices { max-width: 48rem; margin: auto; padding: 1rem; overflow-wrap: anywhere; }
+.notices nav, .notices form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.notices article { margin: 1rem 0; background: white; padding: 1rem; border: 1px solid #c7dad1; border-radius: .75rem; }
+.notices article h2 { margin-top: 0; }
+.notices time { display: block; margin-bottom: .75rem; }
+.notices form p { width: 100%; }
