@@ -1,3 +1,4 @@
+import {OrderCenter} from '../orders/OrderCenter'
 import Dispatch from './Dispatch'
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -104,6 +105,7 @@ function Operations(){
     e.preventDefault()
     void run(base+(task==='ticket'?'tickets':'operations'),{...Object.fromEntries(new FormData(e.currentTarget)),...command(task),action:task})
   }
+  if(params.has("orders"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><OrderCenter outlet={outlet}/></main>
   return <main className="operations">
     <header><img src={logo} alt="Bimketha" width="52"/><div><b>Operations</b><small>Sandbox · {outlet} · {role||'Member'}</small></div>
       <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)}>Store & sign-in</a></span></header>
@@ -112,6 +114,7 @@ function Operations(){
     {import.meta.env.MODE==="api"&&["manager","editor","reviewer"].includes(role)&&<a href={"/admin.html?access&outlet="+encodeURIComponent(outlet)}>Staff &amp; approvals</a>}
     {specs.length>0&&<>
       <h1>Workspace records</h1>
+      <p><a href={"/operations.html?orders&outlet="+encodeURIComponent(outlet)}>Order command center</a></p>
       {import.meta.env.MODE==='api'&&<a href={'/?account&memberStaff&outlet='+encodeURIComponent(outlet)}>Membership review</a>}
       {import.meta.env.MODE==='api'&&<a href={'/admin.html?studio&outlet='+encodeURIComponent(outlet)}>Content editor</a>}
       <label>Workspace<select value={code} onChange={e=>{setCode(e.target.value);setSource('');setRows([]);setSources([]);setEdit(undefined);setHistory([]);setReason('')}}>

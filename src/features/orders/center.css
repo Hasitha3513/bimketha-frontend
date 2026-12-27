@@ -1,0 +1,6 @@
+.orderActivity,.orderCenter {overflow-wrap:anywhere;min-width:0}
+.orderActivity ol {list-style:decimal;padding-inline-start:1.4rem;margin-block:12px}
+.orderCenter article,.customerBag .giftSetup {padding:18px;margin:16px 0;background:#f6f5ea;border:1px solid var(--line);border-radius:16px}
+.orderCenter form,.customerBag .giftSetup {display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.orderCenter label,.customerBag .giftSetup label {min-width:0;max-width:100%;display:grid;gap:5px}
+.customerBag .giftSetup input,.customerBag .giftSetup select {min-width:0;box-sizing:border-box}

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import {OrderActivity} from '../orders/OrderCenter'
+import {designs,initialGift,selections,currentQuote,type Gift,type Options} from '../orders/checkoutOptions'
+import { useEffect, useState, useRef } from 'react'
 import { request } from './published'
 
 type Ref = {slug: string; sku: string}
 type Item = Ref & {units: number}
 type Cart = {version: number; items: Item[]}
 type Address = {id: string; version: number; recipient: string; phone: string; address: string}
-type Quote = {coupon?:string;saving?:string;id: string; outlet: string; expires: string; total: string; address: Address | null
+type Quote = {version:number;options?:Options;coupon?:string;saving?:string;id: string; outlet: string; expires: string; total: string; address: Address | null
   lines: (Item & {name: string; price: string; subtotal: string})[]}
 type Site = {outlet:string;name:string}
 type Delivery = {order_id:string; version:number; stage:string; desk:string|null; site:Site|null; tracking:string|null; events:{stage:string;at:string}[]}
@@ -31,8 +33,22 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
   const [payments,setPayments] = useState<Payment[]>([])
   const [orders,setOrders] = useState<Order[]>([])
   const [address,select] = useState('')
+  const [gift,setGift]=useState<Gift>()
+  const inFlight=useRef(false)
   const [coupon,setCoupon]=useState('')
   const [quote,setQuote] = useState<(Quote & {key:string})>()
+  useEffect(()=>{
+    if(!quote)return
+    const expire=()=>{
+      if(!currentQuote(quote,bag.version)){
+        setQuote(undefined)
+        setError('Quote expired or the bag changed. Review your order again.')
+      }
+    }
+    const timer=setTimeout(expire,Math.max(0,Date.parse(quote.expires)-Date.now()+50))
+    document.addEventListener('visibilitychange',expire)
+    return ()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',expire)}
+  },[quote,bag.version])
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(true)
   const [revision,reload] = useState(0)
@@ -48,6 +64,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     setSites([])
     setSaved([])
     setAddresses([])
+    setGift(undefined)
     setQuote(undefined)
     select('')
     setError('')
@@ -64,6 +81,15 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
       if (guest) sessionStorage.removeItem(storage)
       const [stars,book,history,transactions,routes,locations] = await Promise.all([request<Ref[]>('saved'+query),request<Address[]>('addresses'),request<Order[]>('orders'),request<Payment[]>('payments'),request<Delivery[]>('deliveries'),request<Site[]>('collection-sites'+query)])
       if (active) {
+        const giftId=params.get('gift')
+        if(giftId&&cart.items.length){
+          type Source={id:string;kind:string;state:string;details:{recipient:string;message:string;cart_version:number}}
+          const mine=await request<Source[]>('outlets/'+encodeURIComponent(outlet)+'/engagement/mine')
+          if(!active)return
+          const source=mine.find(r=>r.kind==='gift'&&r.state==='collected'&&r.id===giftId&&r.details.cart_version===cart.version)
+          if(source)setGift({...initialGift,recipient:source.details.recipient,message:source.details.message})
+          else setError('This gift has changed. Check the bag before adding gift details.')
+        }
         setBag(cart)
         setSaved(stars)
         setAddresses(book)
@@ -79,7 +105,8 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     return ()=>{active=false}
   },[user,revision])
   async function run(operation:()=>Promise<void>){
-    if (busy || !ready) return
+    if (busy || !ready || inFlight.current) return
+    inFlight.current=true
     setBusy(true)
     setError('')
     try { await operation() }
@@ -88,7 +115,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
       if(status===409 || status===404 || status===403) setQuote(undefined)
       setError(coupon && (status===409 || status===403) ? t('Check coupon eligibility and prices, or remove the code.','කූපනය සහ මිල පරීක්ෂා කරන්න හෝ කේතය ඉවත් කරන්න.','கூப்பன் மற்றும் விலையைச் சரிபார்க்கவும் அல்லது குறியீட்டை அகற்றவும்.') : status===409 ? t('Stock, prices or your bag changed. Refresh and review.','මිල හෝ තොග වෙනස් වී ඇත. නැවත බලන්න.','விலை அல்லது இருப்பு மாறிவிட்டது. மீண்டும் பார்க்கவும்.')
         : t('Request failed. Check your order history before retrying.','නැවත උත්සාහයට පෙර ඇණවුම් බලන්න.','மீண்டும் முயலும் முன் ஆர்டர்களைப் பார்க்கவும்.'))
-    } finally {setBusy(false)}
+    } finally {inFlight.current=false;setBusy(false)}
   }
   function update(row:Ref,units:number){
     return run(async()=>{
@@ -108,7 +135,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     return run(async()=>setSaved(await request<Ref[]>('saved',{outlet,slug:row.slug,sku:row.sku,saved:!saved.some(x=>matches(x,row))})))
   }
   const site=sites.find(item=>'site:'+item.outlet===address)
-  return {coupon,changeCoupon:(value:string)=>{setCoupon(value);setQuote(undefined)},bag,user,saved,addresses,orders,payments,deliveries,sites,site,address,quote,busy,ready,error,run,update,toggle,
+  return {gift,design:(value?:Gift)=>{setQuote(undefined);setGift(value)},coupon,changeCoupon:(value:string)=>{setCoupon(value);setQuote(undefined)},bag,user,saved,addresses,orders,payments,deliveries,sites,site,address,quote,busy,ready,error,run,update,toggle,
     count:(row:Ref)=>bag.items.find(x=>matches(x,row))?.units||0,
     starred:(row:Ref)=>saved.some(x=>matches(x,row)),
     retry:()=>{reload(n=>n+1); refresh()},
@@ -131,16 +158,17 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
       setQuote(undefined)
     }),
     review:()=>run(async()=>{
-      const result=await request<Quote>('quotes',{coupon:coupon.trim()||null,outlet,locale,address_id:site?null:address||null,version:bag.version,key:crypto.randomUUID()})
+      const result=await request<Quote>('quotes',{selected:selections(params,site?.outlet,gift),coupon:coupon.trim()||null,outlet,locale,address_id:site?null:address||null,version:bag.version,key:crypto.randomUUID()})
       setQuote({...result,key:crypto.randomUUID()})
     }),
     submit:()=>run(async()=>{
-      if (!quote) return
-      const order=await request<Order>('orders',{quote_id:quote.id,key:quote.key,collection_site:site?.outlet,...referral})
+      if (!quote || !currentQuote(quote,bag.version)){setQuote(undefined);setError('Review the current bag before placing the order.');return}
+      const order=await request<Order>('orders',{quote_id:quote.id,key:quote.key})
       setOrders([order,...orders.filter(o=>o.id!==order.id)])
       if(site) setDeliveries([{order_id:order.id,site,desk:site.outlet,version:0,stage:'queued',tracking:null,events:[]},...deliveries.filter(d=>d.order_id!==order.id)])
       setBag({version:bag.version+1,items:[]})
       setCoupon('')
+      setGift(undefined)
       setQuote(undefined)
       refresh()
     }),
@@ -162,19 +190,47 @@ function AddressFields({entry}:{entry?:Address}) {
 }
 
 function Summary({quote,site}:{quote:Quote;site?:Site|null}){
+  const opts=quote.options
+  const gift=opts?.selected.gift
   return <div>
     {quote.lines.map(x=><p key={x.slug+':'+x.sku}>{x.name} · {x.sku} · {x.units} × {x.price} = LKR {x.subtotal}</p>)}
-    <p>{quote.address ? quote.address.recipient+' · '+quote.address.address : t('Collection','ලබා ගැනීම','நேரில் பெறுதல்')} · {site?.name || quote.outlet}</p>
+    <p>{quote.address ? quote.address.recipient+' · '+quote.address.address : t('Collection','ලබා ගැනීම','நேரில் பெறுதல்')} · {opts?.site_name || site?.name || quote.outlet}</p>
+    {gift&&<div className="giftSummary">
+      <p>{gift.quantity} × {gift.kind} · {gift.box} · {gift.ribbon} · {gift.card} · LKR {opts?.packaging}</p>
+      <p>{gift.recipient} · {gift.surprise?'Anonymous · ':''}{gift.message}</p>
+    </div>}
+    {opts?.partner_name&&<p>Referral · {opts.partner_name}</p>}
     {quote.coupon && <p>{quote.coupon} · − LKR {quote.saving}</p>}
     <strong>{t('Subtotal','එකතුව','கூட்டுத்தொகை')} · LKR {quote.total}</strong>
   </div>
+}
+
+function GiftSetup({shop:s}:{shop:Shopping}){
+  const g=s.gift
+  const count=s.bag.items.reduce((n,i)=>n+i.units,0)
+  return <fieldset disabled={s.busy} className="giftSetup">
+    <legend><label><input type="checkbox" checked={!!g} disabled={s.busy} onChange={e=>s.design(e.target.checked?initialGift:undefined)}/> Send as a gift</label></legend>
+    {g&&<>
+      <label>Gift style<select value={g.kind} onChange={e=>s.design({...g,kind:e.target.value as Gift['kind']})}>
+        <option value="giftpack">Gift pack</option><option value="hamper">Hamper</option>
+      </select></label>
+      <label>Packages<input type="number" min="1" max={Math.min(999,count)} value={g.quantity||''} onChange={e=>s.design({...g,quantity:Number(e.target.value)})}/></label>
+      {(['box','ribbon','card'] as const).map(k=><label key={k}>Gift {k}<select value={g[k]} onChange={e=>s.design({...g,[k]:e.target.value})}>
+        {designs[k].map(v=><option key={v}>{v}</option>)}
+      </select></label>)}
+      <label>Gift recipient<input value={g.recipient} maxLength={80} onChange={e=>s.design({...g,recipient:e.target.value})}/></label>
+      <label>Gift message<input value={g.message} maxLength={4000} onChange={e=>s.design({...g,message:e.target.value})}/></label>
+      <label><input type="checkbox" checked={g.surprise} onChange={e=>s.design({...g,surprise:e.target.checked})}/>Hide sender on card</label>
+      <small>Split the items already in your bag across up to {Math.min(999,count)} packages. Review for the sandbox price.</small>
+    </>}
+  </fieldset>
 }
 
 export function CustomerBag({shop:s}:{shop:Shopping}){
   const selected=s.addresses.find(a=>a.id===s.address)
   return <div className="customerBag">
     {s.error && <p role="alert">{s.error} <button onClick={s.retry}>{t('Refresh','නැවත බලන්න','புதுப்பி')}</button></p>}
-    <details id="my-bag">
+    <details id="my-bag" open={params.has('gift')||undefined}>
       <summary>{t('Bag','බෑගය','பை')} · {s.bag.items.reduce((n,x)=>n+x.units,0)}</summary>
       {s.bag.items.map(x=><div className="bagLine" key={x.slug+':'+x.sku}>
         <a href={url(x)}>{x.slug} · {x.sku}</a>
@@ -185,7 +241,7 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
       </div>)}
       {!s.user ? <p>{t('Sign in to check out.','ඇණවුම සඳහා පිවිසෙන්න.','ஆர்டர் செய்ய உள்நுழைக.')}</p> :
         <>
-        <select aria-label={t('Delivery address','ලිපිනය','முகவரி')} value={s.address} onChange={e=>s.choose(e.target.value)}>
+        <select disabled={s.busy} aria-label={t('Delivery address','ලිපිනය','முகவரி')} value={s.address} onChange={e=>s.choose(e.target.value)}>
           <option value="">{t('Collection','ලබා ගැනීම','நேரில் பெறுதல்')}</option>
           {s.addresses.map(a=><option key={a.id} value={a.id}>{a.recipient} · {a.address}</option>)}
           {s.sites.map(site=><option key={site.outlet} value={'site:'+site.outlet}>{t('Collect at','ලබා ගන්න','பெறுமிடம்')} · {site.name}</option>)}
@@ -205,9 +261,11 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
             <button disabled={s.busy}>{t('Save address','ලිපිනය සුරකින්න','முகவரியைச் சேமி')}</button>
           </form>
         </details>
+        {s.bag.items.length>0&&<GiftSetup shop={s}/>}
         {s.bag.items.length>0 && <label>{t('Coupon','කූපනය','கூப்பன்')}<input value={s.coupon} maxLength={64} disabled={s.busy} onChange={e=>s.changeCoupon(e.target.value)}/></label>}
-        {s.bag.items.length>0 && <button disabled={s.busy} onClick={s.review}>{t('Review order','ඇණවුම බලන්න','ஆர்டரைப் பார்க்கவும்')}</button>}
+        {s.bag.items.length>0 && <button disabled={s.busy||!!s.gift&&(!s.gift.recipient.trim()||!Number.isInteger(s.gift.quantity)||s.gift.quantity<1||s.gift.quantity>Math.min(999,s.bag.items.reduce((n,i)=>n+i.units,0)))} onClick={s.review}>{t('Review order','ඇණවුම බලන්න','ஆர்டரைப் பார்க்கவும்')}</button>}
         {s.quote && <>
+          <p>Bag v{s.quote.version} · Stock at review {s.quote.lines.map((line,i)=>line.sku+' × '+s.quote?.options?.availability[i]).join(', ')}</p>
           <Summary quote={s.quote} site={s.site}/>
           <p>{t('Quote expires','මිල වලංගු වන්නේ','விலை காலாவதி')} · {new Date(s.quote.expires).toLocaleString()}</p>
           <p>{t('Test only. No payment, tax or delivery fee.','පරීක්ෂණයක් පමණි. ගෙවීම්, බදු හෝ බෙදාහැරීමේ ගාස්තු නැත.','சோதனை மட்டும். கட்டணம், வரி, விநியோகக் கட்டணம் இல்லை.')}</p>
@@ -226,6 +284,7 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
           return <div key={o.id} className="orderLine">
             <p>{o.id} · <strong>{state==='pending'?t('pending','අපේක්ෂිත','நிலுவை'):state==='expired'?t('expired','කල් ඉකුත් වී ඇත','காலாவதி'):state==='paid'?t('paid','ගෙවා ඇත','செலுத்தப்பட்டது'):state==='refunded'?t('refunded','මුදල් ආපසු ගෙවා ඇත','திருப்பிச் செலுத்தப்பட்டது'):t('cancelled','අවලංගුයි','ரத்து செய்யப்பட்டது')}</strong></p>
             <Summary quote={o.quote} site={s.deliveries.find(d=>d.order_id===o.id)?.site}/>
+            <OrderActivity key={o.id+state} id={o.id}/>
             <TestPayment shop={s} order={o.id} state={state} payment={payment}/>
             {state==='pending' && <>
               <p>{t('Reserved until','වෙන් කර ඇත','ஒதுக்கீடு முடியும் நேரம்')} {new Date(o.expires).toLocaleString()}</p>

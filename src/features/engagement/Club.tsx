@@ -123,6 +123,7 @@ function Club(){
     return <article key={r.id}>
       <small>{r.kind} · {r.state} · v{r.version}</small>
       <h3>{String(d.title||d.metric||r.kind)}</h3>
+      {area==="mine"&&r.kind==="gift"&&r.state==="collected"&&<a href={"/catalog.html?"+new URLSearchParams({outlet,locale,gift:r.id})}>Review collected gift</a>}
       {area==='public'?<>
         {d.media&&typeof d.media==='string'?<img width="160" alt="" src={imagePath(d.media,outlet)}/>:null}
         <p>{String(d.body||'')}</p>

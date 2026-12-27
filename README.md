@@ -1,8 +1,14 @@
 # BIMKETHA frontend
 
+## Checkout and order center · 05.04–05.06
+
+Build with `npm run build:api` against API 0.23.0 and Alembic 0026. Open the storefront bag to review availability, bag version, packaging and quote validity. Send as a gift applies one design and recipient to the current bag. The package count divides the existing units. To reuse a collected gift, follow Review collected gift in the community view while that bag version is still current. Use synthetic addresses and gift messages.
+
+Order timeline in My account shows payment and fulfillment history. Managers and reviewers can use `/operations.html?orders&outlet=hq` to filter by queue or order ID. Staff review notes are internal. Resolving a flag leaves stock, payment and delivery unchanged.
+
 ## Customer account and rewards · 04.03–04.06
 
-Use `npm run build:api` with API 0.22.0 and Alembic 0025. Sign in and open My account at `/?account&outlet=hq`. The bag contains address management. Order rows include available tracking and test invoices. The dashboard links to support, email settings and the partner ledger. Product history, stock alerts and personalized offers start disabled. Refresh the account after a change on another device.
+Customer accounts were introduced with API 0.22.0 and Alembic 0025. Sign in and open My account at `/?account&outlet=hq`. The bag contains address management. Order rows include available tracking and test invoices. The dashboard links to support, email settings and the partner ledger. Product history, stock alerts and personalized offers start disabled. Refresh the account after a change on another device.
 
 Staff can open Membership review from the operations workspace. A manager proposes credit for another member. A separate reviewer approves and posts. Wallet, voucher and gift card redemptions are sandbox ledger entries. They do not transfer money or reduce checkout totals. Partner applications require separate agreements. Use only synthetic data.
 
