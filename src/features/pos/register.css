@@ -29,3 +29,6 @@ summary{padding:10px 0;border-top:1px solid #e3e5dc}
 select{display:block;width:100%;max-width:100%;padding:10px;color:inherit;font:inherit;background:white;border:1px solid #b9c5ba;border-radius:9px}
 input[type=checkbox]{width:auto;display:inline;margin-right:8px}
 details p{overflow-wrap:anywhere}
+.bar form{flex:1;min-width:0}
+.bar form label{min-width:0}
+@media(max-width:720px){.bar form{flex-basis:100%}.bar button,button{max-width:100%;overflow-wrap:anywhere}.columns form label{min-width:0}}

@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client'
 import {request,type Page} from '../catalog/published'
 import {logo} from '../../shared/brand'
 import {referralCode} from './referral'
+import {Display,DisplayLink,Scanner,Training,type Item} from './ApiStation'
 import './register.css'
 import './ticket.css'
 
@@ -12,21 +13,22 @@ const device = params.get('device') || 'T1'
 const endpoint = 'outlets/'+encodeURIComponent(outlet)+'/pos'
 const catalog = 'catalog.html?outlet='+encodeURIComponent(outlet)
 type Register = {referrals:boolean;device:string;active:boolean;name:string;version:number}
-type Shift = {id:string;cashier:string;device:string;expected:string;version:number;closed:string|null}
-type Item = {slug:string;sku:string;price:string;units:number}
+type Shift = {counted:string|null;day:string;id:string;cashier:string;device:string;expected:string;version:number;closed:string|null}
+type Customer={id:string;name:string;available:string}
 type Bill = {agent?:string|null;buyer?:string|null;shift:string;device:string;items:Item[];cash:string;electronic:string;client_id:string;outlet_version:number;device_version:number}
-type Receipt = {estimate?:string;id:string;total:string;cash:string;electronic:string;change:string;
+type Receipt = {method:string|null;points:string;saving:string;estimate?:string;id:string;total:string;cash:string;electronic:string;change:string;
   lines:(Item & {name:string;subtotal:string})[];device:string;at:string;offline:boolean;outlet:string}
 
 function ReceiptCopy({sale}:{sale:Receipt}){
+  const [printed,setPrinted]=useState(false)
   function printCopy(button:HTMLButtonElement){
     const copy=button.nextElementSibling
     if(!copy)return
     copy.setAttribute('data-print','selected')
-    try { window.print() } finally { copy.removeAttribute('data-print') }
+    try { window.print();setPrinted(true) } finally { copy.removeAttribute('data-print') }
   }
   return <>
-    <button type="button" onClick={event=>printCopy(event.currentTarget)}>Print receipt</button>
+    <button type="button" onClick={event=>printCopy(event.currentTarget)}>{printed?'Reprint receipt':'Print receipt'}</button>
     <article className="api-ticket">
       <strong>BIMKETHA · SANDBOX</strong>
       <p>Receipt copy · {sale.offline?'Synced offline sale':'Online sale'}</p>
@@ -37,6 +39,7 @@ function ReceiptCopy({sale}:{sale:Receipt}){
       {sale.lines.map(line=><p key={line.slug+'/'+line.sku}>{line.name} · {line.sku}<br/>
         {line.units} × {line.price} = {line.subtotal}</p>)}
       <hr/>
+      <p>Discount {sale.saving} · Points {sale.points}</p><p>{sale.method?.toUpperCase()}</p>
       <strong>Total LKR {sale.total}</strong>
       <p>Net cash {sale.cash}</p><p>Electronic {sale.electronic}</p><p>Change {sale.change}</p>
       <p>Test only · No tax invoice</p>
@@ -44,9 +47,10 @@ function ReceiptCopy({sale}:{sale:Receipt}){
   </>
 }
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
-type Till = {role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
-  reviews:{id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
-  closes:{day:string;sales:string;refunds:string;variance:string}[]}
+type Till = {lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
+  postings:{kind:string;tender:string;shift:string;amount:string}[];role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
+  reviews:{shift:string;id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
+  closes:{day:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
 type Staff = {id:string;name:string}
 type Ticket = {bill:Bill;offline:boolean}
 type Data = {user:Staff;till:Till;page:Page}
@@ -80,6 +84,12 @@ function RegisterApp(){
   const [electronic,setElectronic]=useState('')
   const [search,setSearch]=useState('')
   const [online,setOnline]=useState(navigator.onLine)
+  const [training,practice]=useState(false)
+  const [method,payBy]=useState('card')
+  const [member,identify]=useState<Customer>()
+  const [redemption,redeem]=useState('')
+  const [points,spend]=useState('')
+  const [discount,apply]=useState('')
   const [queue,setQueue]=useState<Ticket[]>([])
   useEffect(()=>{
     let live=true
@@ -98,7 +108,17 @@ function RegisterApp(){
   const terminal=till.registers.find(r=>r.device===device)
   const active=shop?.active && terminal?.active
   const shift=till.shifts.find(s=>s.device===device && !s.closed && s.cashier===user.id)
-  const total=items.reduce((v,i)=>v+Math.round(Number(i.price)*100)*i.units,0)/100
+  const packs=page.items.flatMap(p=>p.packs.map(pack=>{
+    const lots=till.lots.filter(l=>l.product===p.id&&l.sku===pack.sku&&l.size_g===pack.size*(pack.unit==='kg'?1000:1))
+    return {...pack,name:p.name,slug:p.slug,revision:p.revision,lots,codes:lots.map(l=>l.code)}
+  }))
+  const held=till.reviews.filter(r=>r.shift===shift?.id&&r.kind==='hold'&&r.state==='held'&&r.actor===user.id)
+  const approvals=till.reviews.filter(r=>r.shift===shift?.id&&r.kind==='discount'&&r.state==='approved'&&r.actor===user.id)
+  const approval=approvals.find(r=>r.id===discount)
+  const saving=Number(approval?.payload.amount||0)
+  const gross=items.reduce((v,i)=>v+Math.round(Number(i.price)*100)*i.units,0)/100
+  const total=gross-saving-Number(points)
+  const stale=items.some(i=>!packs.some(p=>p.slug===i.slug&&p.sku===i.sku&&p.revision===i.revision&&p.price===i.price&&p.available>=i.units))
   const change=Number(cash)+Number(electronic)-total
   async function run(fn:()=>Promise<string>){
     if(busy)return
@@ -117,8 +137,9 @@ function RegisterApp(){
       say(status===409?'Conflict. Refresh the register and check the shift, prices and stock.':'Could not confirm. Check saved tickets and receipt history before retrying.')
     }finally{setQueue(pending(user.id));setBusy(false)}
   }
-  const command=(action:string,fields:object)=>run(async()=>{
+  const command=(action:string,fields:object,done?:()=>void)=>run(async()=>{
     const result=await request<{state:string}>(endpoint,{action,key:crypto.randomUUID(),reason:'Sandbox register',...fields})
+    done?.()
     return 'Register · '+result.state
   })
   async function send(ticket:Ticket){
@@ -134,31 +155,49 @@ function RegisterApp(){
     if(r.sale || r.review)localStorage.removeItem(key(user.id,bill))
     return r.sale?'Receipt '+r.sale.id+' · LKR '+r.sale.total+' · Change '+r.sale.change:r.status+' · '+r.reason
   }
+  function clear(){
+    setItems([]);setRef('');setBuyer('');setCash('');setElectronic('');identify(undefined);redeem('');spend('');apply('');payBy('card')
+  }
   function charge(){
     return run(async()=>{
       if(!shift || !terminal || !shop || !items.length)throw Error()
       const offline=!navigator.onLine
+      if(offline && (member||approval||points||redemption))return 'Offline sales are cash only without rewards or discounts.'
+      if(Number(electronic)>0&&method==='decline')return 'Payment declined · No sale posted'
       if(offline && (Number(electronic)>0 || total>25000 || pending(user.id).length>=10))return 'Offline limit · 10 cash tickets, LKR 25,000 each.'
       const agent=referralCode(ref)
       if((ref.trim() || buyer.trim()) && !agent)return 'Enter one valid agent code or QR URL'
       if(buyer.trim() && !referralCode(buyer))return 'Invalid buyer ID'
-      const bill={agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
+      const bill={member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
       const ticket={bill,offline}
       localStorage.setItem(key(user.id,bill),JSON.stringify(ticket))
-      setItems([]);setRef('');setBuyer('');setCash('');setElectronic('')
+      clear()
       return offline?'Cash ticket saved · awaiting sync':send(ticket)
     })
   }
   function adjust(row:Item,delta:number){
     const same=(item:Item)=>item.sku===row.sku && item.slug===row.slug
     const units=(items.find(same)?.units||0)+delta
+    if(delta>0&&!packs.some(p=>p.sku===row.sku&&p.slug===row.slug&&p.available>=units&&units<=999)){say('No more available packs');return}
+    apply('')
     setItems([...items.filter(i=>!same(i)),...(units>0?[{...row,units}]:[])])
   }
-  const packs=page.items.flatMap(p=>p.packs.map(pack=>({...pack,name:p.name,slug:p.slug})))
+  if(training)return <Training packs={packs} exit={()=>practice(false)}/>
   return <main>
     <header><img src={logo} alt="Bimketha" width="52"/><div><b>POS sandbox</b><p>{user.name} · {till.role}</p></div>
       <span>{online?'Connected':'Offline'} · {queue.length} saved</span><a href={catalog}>Catalog</a></header>
     <h1>{shop?.name||outlet} / {terminal?.name||device}</h1>
+    <div className="bar">
+      <form action="/pos.html">
+        <label>Outlet<input name="outlet" defaultValue={outlet} required/></label>
+        <label>Terminal<input name="device" list="terminals" defaultValue={device} required/></label>
+        <datalist id="terminals">{till.registers.filter(r=>r.device).map(r=><option key={r.device} value={r.device}>{r.name}</option>)}</datalist>
+        <button disabled={busy||!online||!!items.length}>Switch register</button>
+      </form>
+      <button disabled={busy||!!items.length} onClick={()=>practice(true)}>Training mode</button>
+      {shift&&<DisplayLink id={shift.id} items={items} total={total}/>}
+    </div>
+    {!active&&<p>Outlet or terminal unavailable. Ask a manager to enable this register.</p>}
     <p>Test transactions only. Offline tickets remain on this device until sync.</p>
     <p role="status">{message}</p>
     <fieldset disabled={busy}>
@@ -179,12 +218,52 @@ function RegisterApp(){
       </form>}
       {shift && <>
         <div className="columns"><section><h2>Products</h2>
+          <Scanner packs={packs} disabled={!active} add={i=>adjust(i,1)}/>
           <input placeholder="Name or SKU" value={search} onChange={e=>setSearch(e.target.value)}/>
           <div className="packs">{packs.filter(p=>(p.name+' '+p.sku).toLowerCase().includes(search.toLowerCase())).map(p=>
-            <button key={p.slug+p.sku} disabled={!active || p.available<1} onClick={()=>adjust({slug:p.slug,sku:p.sku,price:p.price,units:0},1)}>
-              <b>{p.name} · {p.sku}</b><small>{p.size} {p.unit} · {p.available} available</small>LKR {p.price}</button>)}</div>
+            <button key={p.slug+p.sku} disabled={!active || p.available<1} onClick={()=>adjust({slug:p.slug,sku:p.sku,price:p.price,revision:p.revision,units:0},1)}>
+              <b>{p.name} · {p.sku}</b><small>{p.size} {p.unit} · {p.available} available</small>{p.lots.map(l=><small key={l.code}>{l.code} · {l.available} · expires {l.expiry}</small>)}LKR {p.price}</button>)}</div>
         </section><section><h2>Current sale</h2>
           {items.map(i=><div className="bar" key={i.slug+i.sku}><b>{i.sku} × {i.units}</b><button onClick={()=>adjust(i,-1)}>−</button><button onClick={()=>adjust(i,1)}>+</button></div>)}
+          {stale&&<p role="alert">Stock or revision changed. Clear and rescan affected packs.</p>}
+          <div className="bar">
+            <button disabled={!items.length} onClick={clear}>Clear bill</button>
+            <button disabled={!active||!online||stale||!items.length||!!member||!!approval||!!ref||!!buyer||!!cash||!!electronic} onClick={()=>command('hold',{shift:shift.id,items},clear)}>Hold bill</button>
+          </div>
+          {held.map(r=><div className="bar" key={r.id}>
+            <button disabled={!online||!active||!!items.length} onClick={()=>command('resume',{review:r.id},()=>{clear();setItems(r.payload.items as Item[])})}>Resume · {(r.payload.items as Item[]).map(i=>i.sku+' × '+i.units).join(', ')}</button>
+            <button disabled={!online} onClick={()=>command('discard',{review:r.id})}>Discard hold</button>
+          </div>)}
+          <details><summary>Member and points</summary>
+            {!member?<form onSubmit={e=>{
+              e.preventDefault()
+              const id=String(new FormData(e.currentTarget).get('id')).trim()
+              void run(async()=>{
+                const result=await request<Customer>(endpoint+'/member',{shift:shift.id,member:id})
+                identify({...result,id});return 'Member found'
+              })
+            }}>
+              <label>Member ID<input name="id" required/></label><button disabled={!active||!online}>Look up member</button>
+            </form>:<>
+              <p>{member.name} · {member.available} unreserved points</p>
+              <label>Approved redemption ID<input value={redemption} onChange={e=>redeem(e.target.value)}/></label>
+              <label>Reserved points<input type="number" min="0" value={points} onChange={e=>spend(e.target.value)}/></label>
+              <button onClick={()=>{identify(undefined);redeem('');spend('')}}>Remove member</button>
+            </>}
+          </details>
+          <details><summary>Discount approval</summary>
+            <form onSubmit={e=>{
+              e.preventDefault()
+              const fields=new FormData(e.currentTarget)
+              void command('discount',{shift:shift.id,items,amount:fields.get('amount'),reason:fields.get('reason')})
+            }}>
+              <label>Discount LKR<input name="amount" type="number" min=".01" step=".01" required/></label>
+              <label>Discount reason<input name="reason" required maxLength={80}/></label>
+              <button disabled={!items.length||stale||!online||!active}>Request discount</button>
+            </form>
+            {approvals.map(r=><button key={r.id} disabled={!online||!active} onClick={()=>{clear();setItems(r.payload.items as Item[]);apply(r.id)}}>Load approved bill · LKR {String(r.payload.amount)} off</button>)}
+          </details>
+          {(saving>0||Number(points)>0)&&<p>Gross {gross.toFixed(2)} · Discount {saving} · Points {points||0}</p>}
           <h2>LKR {total.toFixed(2)}</h2>
           <form onSubmit={e=>{e.preventDefault();void charge()}}>
             {shop?.referrals && <>
@@ -192,9 +271,10 @@ function RegisterApp(){
               <label>Buyer ID, if known<input value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
             </>}
             <label>Cash tendered<input type="number" min="0" step=".01" value={cash} onChange={e=>setCash(e.target.value)}/></label>
+            <label>Payment channel<select disabled={!online} value={method} onChange={e=>payBy(e.target.value)}><option value="card">Test card</option><option value="qr">Test QR</option><option value="decline">Simulate decline</option></select></label>
             <label>Electronic<input type="number" min="0" step=".01" value={electronic} onChange={e=>setElectronic(e.target.value)} disabled={!online}/></label>
             <p>{change<0?'Due':'Change'} · {Math.abs(change).toFixed(2)}</p>
-            <button className="solid" disabled={!active || !total || change< -0.001 || Number(electronic)>total || queue.some(q=>!q.offline)}>{online?'Charge test sale':'Save offline cash'}</button>
+            <button className="solid" disabled={!active || stale || total<=0 || !!redemption.trim()!==!!Number(points) || Number(points)<0 || change< -0.001 || Number(electronic)>total || queue.some(q=>!q.offline)}>{online?'Charge test sale':'Save offline cash'}</button>
           </form>
         </section></div>
         <details><summary>Cash in or out</summary>
@@ -213,14 +293,26 @@ function RegisterApp(){
         <form onSubmit={e=>{e.preventDefault();void command('close',{shift:shift.id,version:shift.version,amount:new FormData(e.currentTarget).get('amount')})}}>
           <strong>Drawer · LKR {shift.expected}</strong>
           <label>Counted cash<input type="number" min="0" step=".01" required name="amount"/></label>
-          <button disabled={!online || !!items.length || !!queue.length}>Close shift</button>
+          <button disabled={!online || !!items.length || !!held.length || !!queue.length}>Close shift</button>
         </form>
       </>}
+      <section><h2>Shift reports</h2>
+        {till.shifts.map(s=>{
+          const rows=till.postings.filter(p=>p.shift===s.id)
+          const net=(tender:string)=>rows.filter(p=>p.tender===tender).reduce((n,p)=>n+(p.kind==='sale'?1:-1)*Number(p.amount),0).toFixed(2)
+          return <details key={s.id}><summary>{s.day} · {s.device} · {s.closed?'Closed':'Open'} · {s.id}</summary>
+            <p>Net cash {net('cash')} · Net electronic {net('electronic')}</p>
+            <p>Expected {s.expected} · Counted {s.counted??'Open'}</p>
+            {till.movements.filter(m=>m.shift===s.id).map(m=><p key={m.at}>{m.action} · {m.amount} · {m.reason}</p>)}
+          </details>
+        })}
+      </section>
       <section><h2>Receipts</h2>
         {till.receipts.map(r=><details key={r.id}><summary>{r.device} · LKR {r.total} · {r.id}</summary>
           {r.lines.map(l=><p key={l.slug+l.sku}>{l.sku} · {l.units} × {l.price}</p>)}
           <p>Net cash {r.cash} · Electronic {r.electronic} · Change {r.change}</p>
           {r.estimate && <p>Agent estimate · LKR {r.estimate} · No commission posted</p>}
+          <p>{r.method?.toUpperCase()} · Discount {r.saving} · Points {r.points}</p>
           <ReceiptCopy sale={r}/>
           {manager && r.lines.reduce((sum,l)=>sum+l.units,0)>1 && <form onSubmit={e=>{
             e.preventDefault()
@@ -249,15 +341,15 @@ function RegisterApp(){
           </form>}
         </details>)}
       </section>
-      <section><h2>Reviews</h2>{till.reviews.map(r=><details key={r.id}><summary>{r.kind} · {r.state} · {r.reason}</summary>
+      <section><h2>Reviews</h2>{till.reviews.filter(r=>r.kind!=='hold').map(r=><details key={r.id}><summary>{r.kind} · {r.state} · {r.reason}</summary>
         <p>{JSON.stringify(r.payload)} {r.estimate ? JSON.stringify(r.estimate) : ''}</p>
         {online && till.role!=='cashier' && r.actor!==user.id && (r.state==='pending' || r.state==='approved') && <>
-          {r.kind!=='replay' && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id})}>{r.state==='approved'?'Post':'Approve'}</button>}
+          {r.kind!=='replay' && !(r.kind==='discount'&&r.state==='approved') && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id})}>{r.state==='approved'?'Post':'Approve'}</button>}
           <button onClick={()=>command('reject',{review:r.id})}>Reject</button></>}
       </details>)}</section>
-      {manager && <section><h2>Business day</h2><button disabled={!online || !!shift || !!queue.length} onClick={()=>command('close_day',{day:till.day})}>Close day · {till.day}</button>
-        {till.closes.map(c=><p key={c.day}>{c.day} · Sales {c.sales} · Refunds {c.refunds} · Variance {c.variance}</p>)}</section>}
+      {till.role!=='cashier' && <section><h2>Business day</h2>{manager&&<button disabled={!online || !!shift || !!queue.length} onClick={()=>command('close_day',{day:till.day})}>Close day · {till.day}</button>}
+        {till.closes.map(c=><p key={c.day}>{c.day} · Sales {c.sales} · Refunds {c.refunds} · Variance {c.variance}<br/>Cash {c.net_cash} · Electronic {c.electronic} · Expected {c.expected} · Counted {c.counted}</p>)}</section>}
     </fieldset>
   </main>
 }
-createRoot(document.getElementById('root')!).render(<RegisterApp/>)
+createRoot(document.getElementById('root')!).render(params.has('display')?<Display id={params.get('display')!}/>:<RegisterApp/>)

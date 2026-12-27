@@ -219,3 +219,11 @@ The assistant uses local rules. Refills are prepared on a visit, with no backgro
 After the production build, install the browser engines once using `npx playwright install --with-deps chromium firefox webkit` on a supported test machine. Then run `npm run e2e` to start a temporary preview server on port 4281 and test the three configured layouts. Tests create their own fictional data. For reduced disk usage, `npm run e2e -- --trace=off` skips debug traces.
 
 For responsive checks during development, open [the viewport tool](http://localhost:5173/scripts/viewports.html). Use Phone, Tablet and Desktop to inspect the shop, admin pages and recipe editor. This tool stays outside the production build.
+
+### Section 09 · Server register
+
+Use the API build with backend 0.27.0. Sign in, open Operations → Point of sale or visit `/admin.html?outlet=hq&device=T1#pos`. The direct `/pos.html` entry and the demo terminal's Open server register link use the same API client. Demo data never migrates into the server shift. Select an enabled terminal, open a shift and scan an exact SKU or released batch code followed by Enter. A batch URL can identify a pack. Stock issues follow server expiry order.
+
+Hold an untendered basket to resume it in the same shift. Request a discount, have a separate reviewer approve it, then refresh and load the approved basket. For points, look up the member by account UUID. Use a member-requested, independently approved redemption UUID and its reserved amount from the partner portal. The cashier posts it with the sale. Card and QR are simulated. Reconnect and sync saved cash tickets before closing. Shift reports and daily closes use server postings.
+
+Training uses memory only. Open Customer display in another tab on the same browser origin. Browser printing and reprinting use the selected receipt. Physical printer verification is pending.

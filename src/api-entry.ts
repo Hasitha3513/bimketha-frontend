@@ -21,7 +21,7 @@ async function start() {
     }
     return import('./features/catalog/PublishedCatalog')
   }
-  if (query.has('display')) throw new Error('Display requires an enabled terminal.')
+  if (query.has('display') || query.has('pos') || location.hash==='#pos') return import('./features/pos/ApiRegister')
   if (query.has('catalog')) return import('./features/catalog/Editor')
   if (query.has('access')) return import('./features/identity/Staff')
   if (query.has('studio')) return import('./features/engagement/Club')

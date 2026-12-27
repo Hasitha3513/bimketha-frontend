@@ -49,6 +49,7 @@ export function Terminal() {
   return (
     <>
       <div className="tools">
+        <a href={'/pos.html?'+new URLSearchParams({outlet:location==='HQ'?'hq':location,device})}>Open server register</a>
         <select aria-label="Outlet" value={location} onChange={(e) => locate(e.target.value)}>
           {(!actor || actor.outlet==='HQ') && <option value="HQ">Head office</option>}
           {options.map((x) => (
