@@ -6,9 +6,10 @@ import '../pos/register.css'
 import './portal.css'
 
 type User={id:string;name:string;memberships:{outlet:string;role:string}[]}
-type Contract={id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
-type Proposal={id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
+type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
+type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
 type Desk={
+  sales:{order:string;partner:string;total:string;benefit:string;created:string;state:string}[]
   available:string;pending:string;points:string
   agreements:Contract[];requests:Proposal[]
   entries:{id:string;owner:string;kind:string;amount:string;source:string;created:string}[]
@@ -29,6 +30,7 @@ function Portal(){
   const [desk,setDesk]=useState<Desk>()
   const [busy,setBusy]=useState(true)
   const [message,say]=useState('Loading…')
+  const [application,selectApplication]=useState('')
   const [kind,setKind]=useState('agent')
   useEffect(()=>{
     Promise.all([request<User>('auth/me'),load()]).then(([profile,view])=>{
@@ -37,6 +39,9 @@ function Portal(){
   },[])
   if(!desk || !user)return <main><h1>Partners</h1><p role="status">{message}</p><a href={catalog}>Sign in at the catalog</a></main>
   const role=user.memberships.find(m=>m.outlet===outlet)?.role
+  const verified=desk.requests.filter(r=>r.kind==='apply'&&r.state==='posted'&&Number(r.snapshot.version)===(desk.agreements.find(a=>a.owner===r.owner&&a.kind===r.snapshot.kind)?.version||0))
+  const selected=verified.find(r=>r.id===application)
+  const agent=desk.agreements.find(a=>a.kind==='agent')
   const manager=staff && role==='manager'
   async function send(action:string,fields:object){
     if(busy)return
@@ -78,12 +83,27 @@ function Portal(){
       {Number(desk.points)>0 && <form onSubmit={submit('redeem')}>{amount}{reason}<button>Redeem points</button></form>}
       {Number(desk.available)>0 && <form onSubmit={submit('withdraw')}>{amount}{reason}<button>Request withdrawal</button></form>}
     </>}
+    {!staff&&<section><details><summary>Apply or renew</summary>
+      <small>Use a synthetic evidence reference only. Approval is separate from activation.</small>
+      <form onSubmit={submit('apply')}>
+        <label>Business role<select name="kind">{['agent','referrer','franchise','trade'].map(k=><option key={k}>{k}</option>)}</select></label>
+        <label>Business name<input name="name" required maxLength={80}/></label>
+        <label>Identity evidence UUID<input name="evidence" required/></label>
+        <label>Requested territory<input name="territory" required pattern="[a-zA-Z0-9_\-]+" maxLength={64}/></label>
+        <label>Contract revision<input name="version" type="number" min="0" defaultValue="0" required/></label>
+        {reason}<button>Submit application</button>
+      </form>
+    </details></section>}
     {manager && <section><details><summary>Propose agreement</summary>
-      <form onSubmit={submit('agreement')}>
-        <label>Partner ID<input name="owner" required/></label>
-        <label>Type<select name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{['agent','referrer','franchise','trade'].map(x=><option key={x}>{x}</option>)}</select></label>
-        <label>Display name<input required name="name" maxLength={80}/></label>
-        <label>Current version<input name="version" required type="number" min="0" defaultValue="0"/></label>
+      <label>Verified application<select value={application} onChange={e=>{
+        selectApplication(e.target.value)
+        setKind(verified.find(r=>r.id===e.target.value)?.snapshot.kind||'agent')
+      }}><option value="">Staff proposal</option>{verified.map(r=><option key={r.id} value={r.id}>{r.snapshot.name} · {r.snapshot.kind} · {r.snapshot.territory} · {r.owner}</option>)}</select></label>
+      <form key={application} onSubmit={submit('agreement',selected?{application:selected.id,kind:selected.snapshot.kind}:{})}>
+        <label>Partner ID<input name="owner" required readOnly={!!selected} defaultValue={selected?.owner}/></label>
+        <label>Type<select name="kind" disabled={!!selected} value={kind} onChange={e=>setKind(e.target.value)}>{['agent','referrer','franchise','trade'].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>Display name<input required name="name" defaultValue={selected?.snapshot.name} maxLength={80}/></label>
+        <label>Current version<input name="version" required type="number" min="0" readOnly={!!selected} defaultValue={selected?.snapshot.version||0}/></label>
         {dates}
         {kind==='trade'?<>{pack}{['minimum','price','credit','days'].map(x=><label key={x}>{x}<input required name={x} type="number" min="1" step={numeric.includes(x)?1:0.01}/></label>)}</>
           :kind!=='referrer' && <label>Rate %<input required type="number" name="rate" min="0" max="100" step=".01"/></label>}
@@ -95,13 +115,31 @@ function Portal(){
       <p>{a.terms.starts} – {a.terms.ends}</p>
       {staff && <p>Owner · {a.owner}</p>}
       {['agent','franchise'].includes(a.kind) && <p>Rate · {a.terms.rate}%</p>}
-      {!staff && ['agent','referrer'].includes(a.kind) && <><a href={catalog+'&ref='+a.id}>Open storefront</a><p>{new URL(catalog+'&ref='+a.id,location.href).href}</p></>}
-      {!staff && a.kind==='agent' && <details><summary>Assist a buyer</summary><form onSubmit={submit('assist')}><label>Buyer ID<input required name="buyer"/></label>{pack}{units}{reason}<button>Request handoff</button></form></details>}
+      <p>Partner ID · {a.id} · Territory · {a.territory}</p>
+      {a.liability!=null&&<p>Net liability · LKR {a.liability}</p>}
+      {!staff && ['agent','referrer'].includes(a.kind)&&<details><summary>Storefront moderation</summary>
+        <form onSubmit={submit('store',{partner:a.id,previous:a.publication,visible:true})}>
+          <label>Public name<input required name="name" maxLength={80} defaultValue={a.terms.name}/></label>
+          {reason}<button>Submit public profile</button>
+        </form>
+        {a.visible&&<button onClick={()=>send('store',{partner:a.id,previous:a.publication,name:a.terms.name,visible:false})}>Request removal</button>}
+      </details>}
+      {!staff && a.visible && <><a href={catalog+'&ref='+a.id}>Open storefront</a><p>{new URL(catalog+'&ref='+a.id,location.href).href}</p></>}
+      {!staff&&a.kind==='agent'&&<details><summary>New lead</summary>
+        <form onSubmit={submit('lead',{territory:a.territory})}>
+          <label>Buyer account UUID<input name="buyer" required/></label>
+          <label>Next contact<input name="due" type="date" required/></label>
+          {reason}<button>Save lead</button>
+        </form>
+      </details>}
+      {!staff && a.kind==='agent' && !a.terms.application && <details><summary>Assist a buyer</summary><form onSubmit={submit('assist')}><label>Buyer ID<input required name="buyer"/></label>{pack}{units}{reason}<button>Request handoff</button></form></details>}
       {a.kind==='trade' && <><p>{a.terms.sku} · {a.terms.price} per unit · Minimum {a.terms.minimum} · {a.terms.days} days</p>
-        {!staff && <form onSubmit={submit('commit',{version:a.version})}>{units}{reason}<button>Request commitment</button></form>}</>}
+        {!staff&&<form onSubmit={submit('quote',{version:a.version,territory:a.territory})}>{units}<label>Quote expiry<input type="date" name="expires" required/></label>{reason}<button>Request wholesale quote</button></form>}
+        {!staff && !a.terms.application && <form onSubmit={submit('commit',{version:a.version})}>{units}{reason}<button>Request commitment</button></form>}</>}
       {manager && a.active && <div className="bar">
         {['agent','franchise'].includes(a.kind) && <button onClick={()=>send('statement',{owner:a.owner,kind:a.kind})}>Prepare statement</button>}
-        <button onClick={()=>send('agreement',{...a.terms,owner:a.owner,kind:a.kind,version:a.version,active:false})}>Propose suspension</button>
+        {a.kind==='franchise'&&Number(a.liability)>0&&<button onClick={()=>send('settle',{owner:a.owner})}>Request franchise settlement</button>}
+        <button onClick={()=>send('agreement',{...Object.fromEntries(Object.entries(a.terms).filter(([k])=>k!=='territory')),owner:a.owner,kind:a.kind,version:a.version,active:false})}>Propose suspension</button>
       </div>}
     </section>)}
     {desk.credit.map(c=><section key={c.owner}><h2>Trade credit</h2>
@@ -113,6 +151,11 @@ function Portal(){
       {['base','rate','bonus','threshold','upper'].map(x=><label key={x}>{x}<input required type="number" name={x} min="0" defaultValue="0" step=".01"/></label>)}
       {dates}<label>Preview date<input name="as_of" type="date" required/></label><button>Calculate preview</button>
     </form></details></section>}
+    {desk.sales.length>0&&<section><h2>Attributed sales</h2>
+      {desk.sales.map(s=><div className="entry" key={s.order}>
+        <b>{s.state} · LKR {s.total}</b><small>{new Date(s.created).toLocaleDateString()} · Partner {s.partner} · Order {s.order} · Original benefit {s.benefit}</small>
+      </div>)}
+    </section>}
     <section><h2>Requests and decisions</h2>
       {!desk.requests.length && <p>No requests yet.</p>}
       {desk.requests.map(r=><details key={r.id}><summary>{text(r.kind)} · {text(r.state)} · {r.amount}</summary>
@@ -120,6 +163,19 @@ function Portal(){
         <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key').map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
         {staff && r.maker!==user.id && r.owner!==user.id && ['pending','approved'].includes(r.state) && <form onSubmit={submit(r.state==='pending'?'approve':'post',{request:r.id})}>{reason}
           <button>{r.state==='pending'?'Approve':'Post'}</button><button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
+        {r.parent&&<p>Linked request · {r.parent}</p>}
+        {!staff&&agent&&r.kind==='lead'&&r.snapshot.territory===agent.territory&&<>
+          <form onSubmit={submit('follow',{lead:r.id})}>
+            <label>Stage<select name="stage">{['contacted','qualified','won','lost'].map(k=><option key={k}>{k}</option>)}</select></label>
+            <label>Follow-up date<input name="due" type="date" required/></label>
+            {reason}<button>Record follow-up</button>
+          </form>
+          <form onSubmit={submit('sample',{lead:r.id})}>{pack}{units}{reason}<button>Request sample</button></form>
+          {agent.visible&&<form onSubmit={submit('assist',{lead:r.id,buyer:r.snapshot.buyer})}>{pack}{units}{reason}<button>Assist this buyer</button></form>}
+        </>}
+        {!staff&&agent&&r.kind==='sample'&&r.state==='posted'&&<button onClick={()=>send('sample_return',{sample:r.id})}>Return sample for review</button>}
+        {!staff&&r.kind==='quote'&&r.state==='posted'&&!desk.requests.some(c=>c.parent===r.id&&c.state!=='rejected')&&<button onClick={()=>send('commit',{quote:r.id,version:Number(r.snapshot.revision),units:Number(r.snapshot.units)})}>Place distributor order</button>}
+        {r.due&&<p>Due · {r.due}</p>}
         {manager && r.kind==='commit' && r.state==='posted' && <div className="bar"><button onClick={()=>send('invoice',{commitment:r.id})}>Prepare invoice</button><button onClick={()=>send('cancel',{commitment:r.id})}>Propose cancellation</button></div>}
         {manager && r.kind==='invoice' && r.state==='posted' && <form onSubmit={submit('payment',{invoice:r.id})}>{amount}{reason}<button>Allocate payment</button></form>}
         {!staff && r.kind==='assist' && r.state==='posted' && <a href={catalog+'&'+new URLSearchParams({ref:r.snapshot.ref,assist:r.id,product:r.snapshot.slug,sku:r.snapshot.sku})}>Review assisted order · Add {r.snapshot.units} units</a>}
@@ -128,7 +184,9 @@ function Portal(){
     </section>
     {desk.settlements.map(s=><section key={s.statement}><h2>Statement · {s.net}</h2><p>{s.statement} · Original {s.original} · Adjustment {s.adjustment}</p></section>)}
     <section><h2>Ledger</h2>{!desk.entries.length && <p>No activity yet.</p>}{desk.entries.map(e=><div className="entry" key={e.id}>
-      <b>{text(e.kind)} · {e.amount}</b><small>{new Date(e.created).toLocaleString()} · {e.source}</small></div>)}</section>
+      <b>{text(e.kind)} · {e.amount}</b><small>{new Date(e.created).toLocaleString()} · {e.source}</small>
+      {manager&&e.kind==='commission'&&!desk.entries.some(x=>x.source===e.source&&['bonus','commission_reversal'].includes(x.kind))&&<form onSubmit={submit('bonus',{commission:e.id})}>{amount}{reason}<button>Propose sandbox bonus</button></form>}
+      </div>)}</section>
     </fieldset>
   </main>
 }

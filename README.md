@@ -227,3 +227,9 @@ Use the API build with backend 0.27.0. Sign in, open Operations → Point of sal
 Hold an untendered basket to resume it in the same shift. Request a discount, have a separate reviewer approve it, then refresh and load the approved basket. For points, look up the member by account UUID. Use a member-requested, independently approved redemption UUID and its reserved amount from the partner portal. The cashier posts it with the sale. Card and QR are simulated. Reconnect and sync saved cash tickets before closing. Shift reports and daily closes use server postings.
 
 Training uses memory only. Open Customer display in another tab on the same browser origin. Browser printing and reprinting use the selected receipt. Physical printer verification is pending.
+
+### Section 10 · Partner portal
+
+Use the API build with backend 0.28.0. Sign in at the catalog and choose Rewards and partners. Apply or renew with a synthetic evidence UUID, territory and contract revision. Staff use Operations → Partner operations. Review and post the application, then select it under Propose agreement. A second review and explicit posting activate the contract. Publish the agent profile through Storefront moderation before sharing the referral link.
+
+Use New lead to link a buyer account, record follow-ups and request samples or a handoff. Approved samples issue stock on posting. Approved returns restore the issued lots. The portal shows attributed sales, ledger entries and settlement history. Trade users request a dated quote, then place a distributor order against the posted quote. Managers prepare invoices and allocate payments. Each approval and posting is separate. No real identity files, bank details or payments belong in this sandbox.
