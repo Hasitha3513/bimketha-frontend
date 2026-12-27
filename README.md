@@ -1,5 +1,13 @@
 # BIMKETHA frontend
 
+## Supply desk · 07.03–07.06
+
+Build with `npm run build:api` against FastAPI 0.25.0 and Alembic 0028. Use Operations → Supply desk or `/operations.html?supply&outlet=hq`. Sign in with an active test grant. Enter a reason for each command and refresh when another session acts.
+
+Register suppliers and bins, compare quotes for the same request, and have a different manager or reviewer issue the selected PO. Receive the full lot into inspection. Another reviewer accepts or rejects it. Return unused bulk in grams. Reserve pouches and the published pack weight including rejects and waste. Managers schedule warehouse staff in Sri Lanka time using minutes from midnight. Record actual labour before submitting for independent QC.
+
+Check lot balances before and after counts, damage, transfers and reservations. A held, expired or recalled batch cannot produce a new label. Each label request records the layout and quantity before the browser print dialog. The QR links to the limited public passport. Use only fictional supplier and batch details. The paired tests in the backend include `tests/browser_supply.mjs`.
+
 ## Sandbox payments and finance · 06.03–06.07
 
 Use `npm run build:api` with API 0.24.0 and Alembic 0027. A pending order accepts sandbox success or decline, a cash review request, or an uppercase transfer reference with a sample slip note and receipt total. Use a fresh reference after rejection. Refresh payment after staff posting. Select a line and unit count for a partial credit before picking, leaving at least one pack. Full refunds settle the remaining balance. Use the return workflow after handover.
