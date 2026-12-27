@@ -40,6 +40,11 @@ const tasks:Record<string,string[]> = {
 function List({values}:{values:Fields}){
   return <dl>{Object.entries(values).map(([name,value])=><div key={name}><dt>{name}</dt><dd>{value||'—'}</dd></div>)}</dl>
 }
+function snapshotMatches(saved:Source,current:Source[]){
+  return current.some(s=>s.id===saved.id&&s.version===saved.version&&s.label===saved.label&&
+    Object.keys(s.fields).length===Object.keys(saved.fields).length&&
+    Object.entries(s.fields).every(([key,value])=>saved.fields[key]===value))
+}
 function Operations(){
   const [specs,setSpecs]=useState<Spec[]>([])
   const [code,setCode]=useState(moduleCode)
@@ -64,6 +69,7 @@ function Operations(){
   const [refresh,reload]=useState(0)
   const spec=specs.find(s=>s.code===code)
   const linked=sources.find(s=>s.id===source)
+  const evidenceRef=['UX-09-012','UX-11-007'].includes(code)?linked?.id:undefined
   const manager=role==='manager'
   function switchCode(next:string){
     setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
@@ -167,7 +173,10 @@ function Operations(){
     {spec&&<div className={manager?'columns':''}>
       {manager&&<section><h2>{edit?'Revise draft':'New record'}</h2><p>{spec.task}</p>
         {spec.lookup&&<label>Source<select value={source} onChange={e=>setSource(e.target.value)}>
-          <option value="">Manual entry</option>{sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
+          <option value="">Manual entry · draft only</option>{sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
+        {spec.lookup&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
+        {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
+        {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
         <form data-workspace={code} key={[code,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
           {spec.reference&&<label>Business ID · {spec.reference}<input name="business_id" defaultValue={edit?.source?.id} placeholder="UUID required before submission"/></label>}
           {spec.fields.map(({label,options,kind,required})=><label key={label}>{label}
@@ -180,7 +189,7 @@ function Operations(){
           {spec.options.map(k=><label key={k}>{k}<input name={'option-'+k} type={k==='month'?'month':'text'} defaultValue={edit?.options[k]} placeholder={k==='consent'?'Confirmed':k}/></label>)}
           <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
           <label>Due date<input required type="date" name="due" defaultValue={edit?.due}/></label>
-          <label>Evidence · {spec.proof}<input name="proof" defaultValue={edit?.evidence}/></label>
+          <label>Evidence · {spec.proof}<input name="proof" readOnly={!!evidenceRef} defaultValue={evidenceRef??edit?.evidence}/></label>
           <button className="solid" disabled={!reason.trim()}>Save draft</button>
           {edit&&<button type="button" onClick={()=>{setEdit(undefined);setSource('')}}>Cancel edit</button>}
         </form>
@@ -195,18 +204,21 @@ function Operations(){
           r.state==='reversed'?[]:
           own&&r.state==='applied'&&spec.reversal&&!spec.reversal.startsWith('Final')?['request_reverse','archive']:
           own? r.state==='archived'?['restore']:r.state==='submitted'?['withdraw']:['archive']:[]
-        return <details key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
+        const read=spec.lookup&&!spec.action
+        const stale=read&&r.source&&!snapshotMatches(r.source,sources)
+        return <details data-record={r.id} key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
-          <List values={{...r.fields,...r.options,Evidence:r.evidence,Source:r.source?.label||'Manual',Result:r.result||'—'}}/>
+          {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':'Source matches latest refresh'}</p>}
+          <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||'—'})}}/>
           <div className="bar">
             {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{setEdit(r);setSource(r.source?.id||'')}}>Edit</button>}
             {actions.map(a=>{
               const review=['approve','reject'].includes(a)
-              return <button key={a} disabled={!reason.trim()||(a==='submit'&&!r.assessment.allowed)}
+              return <button key={a} disabled={!reason.trim()||(a==='submit'&&!r.assessment.allowed)||(['approve','submit'].includes(a)&&!!read&&(!r.source||!!stale||!r.evidence))}
                 onClick={()=>run('records/'+r.id+'/'+(review?'review':a.endsWith('reverse')?'corrections/'+a:a),{...command(reason),version:r.version,decision:review?a:undefined})}>{a.replaceAll('_',' ')}</button>})}
             <button onClick={()=>request<Event[]>('records/'+r.id+'/history').then(setHistory).catch(()=>setMessage('History unavailable'))}>History</button>
           </div>
-          {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.snapshot.version}><summary>v{h.snapshot.version} · {h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence,State:h.snapshot.state,Source:h.snapshot.source?.label||'Manual',Result:h.snapshot.result||'—'}}/></details>)}
+          {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.snapshot.version}><summary>v{h.snapshot.version} · {h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence,State:h.snapshot.state,'Linked source':h.snapshot.source?.label||'Manual',Result:h.snapshot.result||'—'}}/></details>)}
         </details>})}</section>
     </div>}
     {personal.length>0&&<section><h2>My employee file</h2>{personal.map(i=><details key={i.id}><summary>{i.kind} · {i.state}</summary><List values={{...i.details,Reference:i.reference,Amount:i.amount}}/></details>)}</section>}

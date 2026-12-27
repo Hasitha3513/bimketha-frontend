@@ -40,3 +40,6 @@
 .modulePicker small{margin:2px 0 0}
 .operations .conflict{background:#ffebce;padding:12px}
 .operations .bar button{max-width:100%;overflow-wrap:anywhere}
+
+.operations .sourceStatus{padding:.65rem .85rem;border-left:3px solid #47725c;background:#edf5ef;color:#234b36;overflow-wrap:anywhere}
+.operations .sourceStatus[data-stale=true]{border-color:#a65819;background:#fff3e1;color:#783910}
