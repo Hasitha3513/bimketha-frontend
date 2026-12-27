@@ -14,11 +14,11 @@ import './operations.css'
 
 type Fields = Record<string,string>
 type Staff = {account:string;name:string;role:string}
-type Spec = {group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
+type Spec = {execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
   fields:{label:string; kind:string; options?:string[]; required:boolean}[]; options:string[]}
 type Source = {id:string;label:string;fields:Fields;version:string}
 type Row = {id:string;reviewer:string|null;state:string;maker:string;version:number;source:Source|null;assignee:string;
-  fields:Fields;options:Fields;evidence:string;due:string;assessment:{summary:string;allowed:boolean;signoff?:{scope:string;proof:string;submitted_version:number;follow_up:string}};result:string|null}
+  fields:Fields;options:Fields;evidence:string;due:string;assessment:{summary:string;allowed:boolean;execution?:string;signoff?:{prepared:boolean;scope:string;proof:string;submitted_version:number;follow_up:string}};result:string|null}
 type Item = {id:string;kind:string;reference:string;state:string;maker:string;version:number;details:Fields;amount:string;remaining:string}
 type Event = {actor:string;action:string;reason:string;at:string;snapshot:Row}
 const params = new URLSearchParams(location.search)
@@ -51,7 +51,8 @@ function Decision({row}:{row:Row}){
   return <section data-decision={row.id}>
     <h3>{receipt.scope} · reviewed v{receipt.submitted_version}</h3>
     <List values={{[receipt.proof]:row.evidence,'Verified outcome':row.assessment.summary,Reviewer:row.reviewer||'—'}}/>
-    <p>{receipt.follow_up}</p>
+    {row.assessment.execution?<p data-executed={row.id}>{row.assessment.execution} · {row.result}</p>:<p>{receipt.follow_up}</p>}
+    {!row.assessment.execution&&receipt.scope==='Proposal'&&!receipt.prepared&&<p>Review only. Create a new proposal with the action details to execute it.</p>}
   </section>
 }
 function Operations(){
@@ -78,6 +79,7 @@ function Operations(){
   const [message,setMessage]=useState('Loading…')
   const [refresh,reload]=useState(0)
   const spec=specs.find(s=>s.code===code)
+  const actionChoices:Record<string,string>={'Ticket ID':'ticket','Invoice ID':'invoice','Clearance ID':'clearance','Poster ID':'poster','Drill ID':'restore_drill'}
   const linked=sources.find(s=>s.id===source)
   const evidenceRef=['UX-09-012','UX-11-007'].includes(code)?linked?.id:undefined
   const manager=role==='manager'
@@ -188,10 +190,11 @@ function Operations(){
         </select></label>}
         {spec.lookup&&<label>Source<select value={source} onChange={e=>setSource(e.target.value)}>
           <option value="">Manual entry · draft only</option>{sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
-        {!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. This worksheet does not execute transactions.</p>}
+        {!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. Approval alone does not execute transactions.</p>}
         {(spec.lookup||spec.reference)&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
         {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
         {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
+        {spec.execution_hint&&<p className="sourceStatus">{spec.execution_hint}</p>}
         <form data-workspace={code} key={[code,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
           {spec.reference&&linked&&<small>Linked fields come from the selected record. Refresh before submitting if it has changed.</small>}
           {spec.fields.map(({label,options,kind,required})=><label key={label}>{label}
@@ -201,7 +204,11 @@ function Operations(){
           {code==='UX-13-004'&&<small>To include an expense in budget actuals, enter both month (YYYY-MM) and cost centre.</small>}
           {code==='UX-13-012'&&<small>Actual is a worksheet estimate. The active budget below uses posted expenses for this month and centre.</small>}
           {code==='UX-06-009'&&<small>Role must match the active staff grant. Manage grants and revocations in Staff &amp; approvals.</small>}
-          {spec.options.map(k=><label key={k}>{k}<input name={'option-'+k} type={k==='month'?'month':'text'} defaultValue={edit?.options[k]} placeholder={k==='consent'?'Confirmed':k}/></label>)}
+          {!spec.action&&spec.options.length>0&&<p>Action details · Complete all fields below before submitting for execution. Leave them blank for a review only. Use IDs and versions from the owning desk.</p>}
+          {spec.options.map(k=><label key={k}>{k}<input name={'option-'+k} list={actionChoices[k]?'pick-'+actionChoices[k]:undefined} type={k==='month'?'month':'text'} defaultValue={edit?.options[k]} placeholder={k==='consent'?'Confirmed':k}/></label>)}
+          {spec.options.filter(k=>actionChoices[k]).map(k=><datalist key={k} id={'pick-'+actionChoices[k]}>
+            {items.filter(i=>i.kind===actionChoices[k]).map(i=><option key={i.id} value={i.id}>{i.details.subject||i.details['Asset title']||i.reference} · {i.state} · v{i.version}</option>)}
+          </datalist>)}
           <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
           <label>Due date<input required type="date" name="due" defaultValue={edit?.due}/></label>
           <label>Evidence · {spec.proof}<input name="proof" readOnly={!!evidenceRef} defaultValue={evidenceRef??edit?.evidence}/></label>
@@ -213,6 +220,7 @@ function Operations(){
       {rows.map(r=>{
         const own=r.maker===me
         const actions=own&&r.state==='draft'?['submit','archive']:r.state==='submitted'&&!own&&[r.maker,me].includes(r.assignee)?['approve','reject']:
+          r.state==='approved'&&own&&manager&&r.assessment.signoff?.prepared?['execute','archive']:
           r.state==='approved'&&spec.action&&(code==='UX-09-008'?me===r.reviewer:own)?['apply',...(own?['archive']:[])]:
           r.state==='reversal_requested'?(own?['cancel_reverse']:['approve_reverse','deny_reverse']):
           r.state==='reversal_approved'?(own?['reverse','cancel_reverse']:[]):
@@ -228,11 +236,13 @@ function Operations(){
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
           {manual&&actions.includes('approve')&&<label>
             <input type="checkbox" checked={verified} onChange={e=>setChecked(e.target.checked?revision:'')}/>
-            I checked {spec.proof} against the supplied evidence and verified the result. Approval records this review only.
+            I checked {spec.proof} against the supplied evidence and verified the result.
+            {spec.execution_hint&&Object.keys(r.options).length===spec.options.length?' I also checked the action details and authorize the maker to execute this version.':' Approval records this review only.'}
           </label>}
+          {spec.execution_hint&&r.state==='submitted'&&<p>{spec.execution_hint}</p>}
           <Decision row={r}/>
           {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':spec.reference&&!manager?'Reference will be rechecked on approval':'Source matches latest refresh'}</p>}
-          <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.assessment.signoff?'Review recorded':r.result||'—'})}}/>
+          <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||(r.assessment.signoff?'Review recorded':'—')})}}/>
           <div className="bar">
             {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{setEdit(r);setSource(r.source?.id||'')}}>Edit</button>}
             {actions.map(a=>{
@@ -241,7 +251,7 @@ function Operations(){
                 onClick={()=>run('records/'+r.id+'/'+(review?'review':a.endsWith('reverse')?'corrections/'+a:a),{...command(reason),version:r.version,decision:review?a:undefined,...(manual&&a==='approve'?{verification:{evidence:r.evidence,summary:r.assessment.summary}}:{})})}>{a.replaceAll('_',' ')}</button>})}
             <button onClick={()=>request<Event[]>('records/'+r.id+'/history').then(setHistory).catch(()=>setMessage('History unavailable'))}>History</button>
           </div>
-          {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.snapshot.version}><summary>v{h.snapshot.version} · {h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><Decision row={h.snapshot}/><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence,State:h.snapshot.state,'Linked source':h.snapshot.source?.label||'Manual',Result:h.snapshot.assessment.signoff?'Review recorded':h.snapshot.result||'—'}}/></details>)}
+          {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.snapshot.version}><summary>v{h.snapshot.version} · {h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><Decision row={h.snapshot}/><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence,State:h.snapshot.state,'Linked source':h.snapshot.source?.label||'Manual',Result:h.snapshot.result||(h.snapshot.assessment.signoff?'Review recorded':'—')}}/></details>)}
         </details>})}</section>
     </div>}
     {personal.length>0&&<section><h2>My employee file</h2>{personal.map(i=><details key={i.id}><summary>{i.kind} · {i.state}</summary><List values={{...i.details,Reference:i.reference,Amount:i.amount}}/></details>)}</section>}
@@ -257,7 +267,7 @@ function Operations(){
       </form>
       {tickets.map(t=><p key={t.id}>{t.details.subject} · {t.details.response||t.state}</p>)}
       {items.map(i=><details data-operation={i.id} key={i.id}><summary>{i.kind} · {i.reference} · {i.state}</summary>
-        <p>Item ID · {i.id}</p>
+        <p>Item ID · {i.id} · v{i.version}</p>
         {manager&&i.kind==='employee'&&i.state==='active'&&!i.details.account&&<form onSubmit={e=>{
           e.preventDefault()
           void run(base+'operations',{...command(reason),action:'bind',employee:i.id,version:i.version,account:new FormData(e.currentTarget).get('account')})
@@ -265,7 +275,8 @@ function Operations(){
           <label>Staff account<select name="account" required>{team.filter(t=>t.account!==me&&t.role===i.details.Role.toLowerCase()).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role} · {t.account}</option>)}</select></label>
           <button disabled={!reason.trim()}>Link employee</button>
         </form>}
-        <List values={{...i.details,'Amount (LKR)':i.amount,Remaining:i.remaining}}/>
+        {i.kind==='poster'&&i.state==='released'&&i.details.svg&&<a download="bimketha-poster.svg" href={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(i.details.svg)}>Download released poster</a>}
+        <List values={{...Object.fromEntries(Object.entries(i.details).filter(([k])=>k!=='svg')),'Amount (LKR)':i.amount,Remaining:i.remaining}}/>
         <OutcomeActions item={i} manager={manager} me={me} reason={reason} send={data=>void run(base+'operations',{...command(reason),...data})}/>
         {(choices[i.kind]||[]).filter(a=>['approve','deny'].includes(a)?i.state==='pending'&&i.maker!==me:
           manager&&i.state===({hire:'pending',exit:'active',post:'approved'} as Fields)[a]||
