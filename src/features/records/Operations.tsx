@@ -152,6 +152,7 @@ function Operations(){
       <p><a href={"/operations.html?finance&outlet="+encodeURIComponent(outlet)}>Finance desk</a></p>
       {import.meta.env.MODE==='api'&&<a href={'/?account&memberStaff&outlet='+encodeURIComponent(outlet)}>Membership review</a>}
       {import.meta.env.MODE==='api'&&<a href={'/admin.html?studio&outlet='+encodeURIComponent(outlet)}>Content editor</a>}
+      <p><a href={'/engagement.html?outlet='+encodeURIComponent(outlet)}>Campaigns, alerts &amp; period reports</a></p>
       <ModulePicker specs={specs} code={code} actor={actor} outlet={outlet} visit={visit} disabled={busy}/>
       {conflict&&<div className="conflict" role="alert">The current revision, source or state conflicts with this request. Your entries are still here. Copy any corrections before reloading.
         <button onClick={()=>{setEdit(undefined);setSource('');setConflict(false);setMessage('Loading…');reload(n=>n+1)}}>Reload latest revision</button></div>}

@@ -4,3 +4,7 @@
 .club textarea{display:block;padding:10px;width:100%;min-height:100px;border-radius:9px;border:1px solid #b9c5ba;font:inherit}
 .club form label{min-width:min(100%,200px)}
 .club .columns{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.club article,.club section,.club fieldset,.club form label{min-width:0;overflow-wrap:anywhere}
+.club select,.club input{max-width:100%}
+.club #activity{scroll-margin-top:2rem}
+.club [data-entry=job]{border-left:4px solid #30715c;padding-left:1rem}

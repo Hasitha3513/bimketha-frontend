@@ -239,3 +239,9 @@ Use New lead to link a buyer account, record follow-ups and request samples or a
 Use `/admin.html?outlet=hq#records?module=UX-06-009` in the API build with a valid outlet session. Search by module title or code. A pinned selection is temporary. The form uses the signed-in identity. Supply the business service UUID or live source where required before submission. “Action reason” describes the revision, while “Reason” belongs to the form. A version conflict keeps the unsent values until you choose to reload.
 
 Approval and execution are separate actions. For a supported correction, request independent review before executing the reversal. Staff account linking requires existing outlet access. Document entries use evidence IDs only. Keep real personnel data out of sandbox tests.
+
+### Community, inbox and reporting
+
+In the API build, follow the community link from My account or open `/engagement.html?outlet=hq&locale=en`. Choose a published product for a gift, refill or community submission. Collecting a gift bundle or renewal changes the bag. Gift card redemption uses the separate sandbox balance in My account. Published guides, recipes and course questions follow the selected language. Personal certificates and marketing history appear under My activity.
+
+Managers can open Campaigns, alerts & period reports from Operations. Use an independently published template or rule and supply a decision reason. Schedule in device time, then use Run due or the backend engagement worker. Refresh activity for execution history. Campaigns reach the local inbox only. Order email preferences are independent. The report uses inclusive Colombo dates. The optional 5% illustration stays outside CSV exports.

@@ -67,6 +67,7 @@ export function AccountDashboard({shop}:{shop:Shopping}){
     <button onClick={()=>location.reload()}>Refresh account</button>
     <p role="status">{message}</p>
     {!staff&&<nav aria-label="Account shortcuts">
+      <a href={"/engagement.html?"+query}>Refills, gifts, community, courses &amp; messages</a>
       <button onClick={()=>jump('my-bag')}>Addresses ({shop.addresses.length}) &amp; cart</button>
       <button onClick={()=>jump('my-stars')}>Wishlist ({shop.saved.length})</button>
       <button onClick={()=>jump('my-orders')}>Orders ({shop.orders.length}), tracking &amp; invoices</button>
