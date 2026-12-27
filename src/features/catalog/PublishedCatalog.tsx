@@ -1,3 +1,4 @@
+import {AccountDashboard,rememberProduct} from '../account/AccountDashboard'
 import {describe,route,type Content} from './landing'
 import {imagePath} from './Asset'
 import { Login } from '../identity/Login'
@@ -12,6 +13,8 @@ import './published.css'
 const params = new URLSearchParams(location.search)
 const locale = params.get('locale') || 'en'
 const outlet=params.get('outlet')||'hq'
+const api=import.meta.env.MODE==='api'
+const account=api&&params.has('account')
 const detail = params.has('product')
 const t = (en:string, si:string, ta:string) => locale === 'si' ? si : locale === 'ta' ? ta : en
 document.documentElement.lang = locale
@@ -143,7 +146,14 @@ function Catalog() {
       window.removeEventListener('pageshow',onShow)
     }
   },[revision])
-  const all = link({q:null,category:null,product:null,cursor:null,offers:null,shop:null,sku:null})
+  const slug=detail?page?.items[0]?.slug:undefined
+  useEffect(()=>{
+    if(!api||account||!slug||!user)return
+    const controller=new AbortController()
+    void rememberProduct(slug,controller.signal).catch(()=>undefined)
+    return ()=>controller.abort()
+  },[slug,user])
+  const all = link({account:null,memberStaff:null,q:null,category:null,product:null,cursor:null,offers:null,shop:null,sku:null})
   return <main className="published">
     <header><a href={all}><img width="80" src={logo} alt={brandName}/></a>
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
@@ -154,6 +164,8 @@ function Catalog() {
       <a href={all+'&shop=1'}>{t('Shop','වෙළඳසැල','கடை')}</a>
       <a href={all+'&offers=1'}>{t('Offers','දීමනා','சலுகைகள்')}</a>
     </nav>
+    {api&&user&&!account&&<p><a href={'/?account&'+new URLSearchParams({outlet,locale})}>{t('My account','මගේ ගිණුම','எனது கணக்கு')}</a></p>}
+    {account?user?<><AccountDashboard key={user} shop={shop}/><CustomerBag shop={shop}/></>:<p>{t('Sign in to see your account.','ගිණුම බැලීමට පිවිසෙන්න.','உங்கள் கணக்கைப் பார்க்க உள்நுழையவும்.')}</p>:<>
     {slot&&<aside className="storeSlot">
       {slot.details.media&&<img src={imagePath(slot.details.media,outlet)} alt=""/>}
       <div><h2>{slot.details.title}</h2><p>{slot.details.body}</p></div>
@@ -181,6 +193,7 @@ function Catalog() {
       !page.items.length ? <p role="status">{t('No products found','නිෂ්පාදන නැත','தயாரிப்புகள் இல்லை')}</p> :
       <section className={detail?'single':''}>{page.items.map(item=><Card key={item.revision} item={item} shop={shop}/>)}</section>}
     {page?.next_cursor && <a href={link({cursor:page.next_cursor})}>{t('Next','ඊළඟ','அடுத்து')} →</a>}
+    </>}
   </main>
 }
 

@@ -112,6 +112,7 @@ function Operations(){
     {import.meta.env.MODE==="api"&&["manager","editor","reviewer"].includes(role)&&<a href={"/admin.html?access&outlet="+encodeURIComponent(outlet)}>Staff &amp; approvals</a>}
     {specs.length>0&&<>
       <h1>Workspace records</h1>
+      {import.meta.env.MODE==='api'&&<a href={'/?account&memberStaff&outlet='+encodeURIComponent(outlet)}>Membership review</a>}
       {import.meta.env.MODE==='api'&&<a href={'/admin.html?studio&outlet='+encodeURIComponent(outlet)}>Content editor</a>}
       <label>Workspace<select value={code} onChange={e=>{setCode(e.target.value);setSource('');setRows([]);setSources([]);setEdit(undefined);setHistory([]);setReason('')}}>
         {specs.map(s=><option key={s.code} value={s.code}>{s.code} · {s.title}</option>)}</select></label>
@@ -159,7 +160,7 @@ function Operations(){
         </details>})}</section>
     </div>}
     {manager&&<Dispatch key={refresh} base={base}/>}
-    {me&&<section><h2>Support{manager?' & operations':''}</h2>
+    {me&&<section id="support"><h2>Support{manager?' & operations':''}</h2>
       <form onSubmit={work} key={task+refresh}>
         {manager&&<label>Task<select value={task} onChange={e=>setTask(e.target.value)}>{Object.keys(tasks).map(k=><option key={k}>{k}</option>)}</select></label>}
         {tasks[task].map(k=><label key={k}>{k}{k==='employee'?<select required name={k}>{items.filter(i=>i.kind==='employee'&&i.state==='active').map(i=><option key={i.id} value={i.id}>{i.reference}</option>)}</select>:

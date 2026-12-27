@@ -42,3 +42,8 @@ test('offers preserve server filters and do not send local prices',async t=>{
   assert.equal(calls[1].pathname,'/api/v1/offers')
   assert.deepEqual(Object.fromEntries(calls[1].searchParams),{outlet:'a',locale:'ta',category:'tea',q:'leaf',cursor:'black'})
 })
+
+test('account URLs remain outside public search results',()=>{
+  describe(new URLSearchParams('account&memberStaff&outlet=hq'),{categories:[],items:[]})
+  assert.equal(document.querySelector('meta[name=robots]').content,'noindex,nofollow')
+})

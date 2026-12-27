@@ -51,3 +51,12 @@ test('safe reads retry a gateway error once and never cache session data',async 
   assert.deepEqual(await request('auth/me'),{id:1})
   assert.equal(calls,2)
 })
+
+test('only a keyed membership command replays after a lost response',async t=>{
+  const mock=t.mock.method(globalThis,'fetch',async()=>{throw new TypeError('lost')})
+  await assert.rejects(request('outlets/hq/membership',{action:'spend',key:'unique',amount:'3.00'}),{status:0})
+  assert.equal(mock.mock.callCount(),2)
+  assert.equal(mock.mock.calls[0].arguments[1].body,mock.mock.calls[1].arguments[1].body)
+  await assert.rejects(request('outlets/hq/interests',{version:1,history:false}),{status:0})
+  assert.equal(mock.mock.callCount(),3)
+})

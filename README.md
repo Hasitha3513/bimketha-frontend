@@ -1,8 +1,14 @@
 # BIMKETHA frontend
 
+## Customer account and rewards · 04.03–04.06
+
+Use `npm run build:api` with API 0.22.0 and Alembic 0025. Sign in and open My account at `/?account&outlet=hq`. The bag contains address management. Order rows include available tracking and test invoices. The dashboard links to support, email settings and the partner ledger. Product history, stock alerts and personalized offers start disabled. Refresh the account after a change on another device.
+
+Staff can open Membership review from the operations workspace. A manager proposes credit for another member. A separate reviewer approves and posts. Wallet, voucher and gift card redemptions are sandbox ledger entries. They do not transfer money or reduce checkout totals. Partner applications require separate agreements. Use only synthetic data.
+
 ## Catalog and publishing · 03.04–03.07
 
-Build with `npm run build:api` against API 0.21.0 and Alembic 0024. Use a separate HTTPS sandbox origin for `dist-api` and serve the API under `/api/v1`. The legacy demo build keeps its own data and navigation.
+Catalog support was introduced with API 0.21.0 and Alembic 0024. Use a separate HTTPS sandbox origin for `dist-api` and serve the API under `/api/v1`. The legacy demo build keeps its own data and navigation.
 
 - Use `/?outlet=hq`, `/?shop=1&outlet=hq` and `/?offers=1&outlet=hq` for published records. Locale is en, si or ta. Legacy product and category paths need the API shell fallback or paired FastAPI redirects.
 - Open `/admin.html?catalog&outlet=hq` with an active manager or editor grant. Enter a reason before writing. Maintain categories and packs, upload an image, schedule discounts, save a draft and explicitly publish. A revision loaded from history must be saved again. Old product slugs are reserved per outlet.

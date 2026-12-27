@@ -174,7 +174,7 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
   const selected=s.addresses.find(a=>a.id===s.address)
   return <div className="customerBag">
     {s.error && <p role="alert">{s.error} <button onClick={s.retry}>{t('Refresh','නැවත බලන්න','புதுப்பி')}</button></p>}
-    <details>
+    <details id="my-bag">
       <summary>{t('Bag','බෑගය','பை')} · {s.bag.items.reduce((n,x)=>n+x.units,0)}</summary>
       {s.bag.items.map(x=><div className="bagLine" key={x.slug+':'+x.sku}>
         <a href={url(x)}>{x.slug} · {x.sku}</a>
@@ -216,10 +216,10 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
         </>}
     </details>
     {s.user && <>
-      <details><summary>{t('Saved items','සුරැකි අයිතම','சேமித்தவை')} · {s.saved.length}</summary>
+      <details id="my-stars"><summary>{t('Saved items','සුරැකි අයිතම','சேமித்தவை')} · {s.saved.length}</summary>
         {s.saved.map(x=><div key={x.slug+':'+x.sku}><a href={url(x)}>{x.slug} · {x.sku}</a> <button disabled={s.busy} onClick={()=>s.toggle(x)}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button></div>)}
       </details>
-      <details open={s.orders.length>0}><summary>{t('Orders','ඇණවුම්','ஆர்டர்கள்')} · {s.orders.length}</summary>
+      <details id="my-orders" open={s.orders.length>0}><summary>{t('Orders','ඇණවුම්','ஆர்டர்கள்')} · {s.orders.length}</summary>
         {s.orders.map(o=>{
           const state=o.state==='pending' && Date.parse(o.expires)<=Date.now()?'expired':o.state
           const payment=s.payments.find(p=>p.order_id===o.id)

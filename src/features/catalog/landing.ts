@@ -28,7 +28,7 @@ export function describe(params:URLSearchParams,page?:Page&{categories:Category[
   }
   meta('description',description.slice(0,320));meta('og:title',document.title);meta('og:description',description.slice(0,320))
   meta('og:image',new URL(imagePath(item?.media[0]||slot?.details.media||'/media/bimketha-seal.webp',outlet),location.origin).href)
-  meta('robots',valid&&!['q','cursor','assist','ref','preview'].some(k=>params.has(k))?'index,follow':'noindex,nofollow')
+  meta('robots',valid&&!['q','cursor','assist','ref','preview','account'].some(k=>params.has(k))?'index,follow':'noindex,nofollow')
   document.head.querySelectorAll('link[data-api],meta[property="og:url"]').forEach(el=>el.remove())
   if(!valid)return
   for(const locale of [lang,'en','si','ta']){
