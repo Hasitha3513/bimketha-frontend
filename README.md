@@ -245,3 +245,9 @@ Approval and execution are separate actions. For a supported correction, request
 In the API build, follow the community link from My account or open `/engagement.html?outlet=hq&locale=en`. Choose a published product for a gift, refill or community submission. Collecting a gift bundle or renewal changes the bag. Gift card redemption uses the separate sandbox balance in My account. Published guides, recipes and course questions follow the selected language. Personal certificates and marketing history appear under My activity.
 
 Managers can open Campaigns, alerts & period reports from Operations. Use an independently published template or rule and supply a decision reason. Schedule in device time, then use Run due or the backend engagement worker. Refresh activity for execution history. Campaigns reach the local inbox only. Order email preferences are independent. The report uses inclusive Colombo dates. The optional 5% illustration stays outside CSV exports.
+
+### Final acceptance
+
+Commercial policies shows the outstanding owner evidence for each decision. The editor is available only when the API explicitly confirms a sandbox with live policies disabled. Simulation revisions cannot authorize rollout.
+
+After building, run `npm run e2e` for desktop Chromium, tablet Firefox and mobile WebKit. The separate `node --import tsx scripts/verify-workspace-evidence.mjs` checks 310 original local review journeys against an existing localhost preview. Set `REVIEW_PORT` to the preview port if it differs from 4310. The backend's paired browser suite verifies the API build and PostgreSQL independently.

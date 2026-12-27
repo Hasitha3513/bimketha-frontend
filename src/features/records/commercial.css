@@ -7,3 +7,5 @@
 .commercial button {margin:4px 4px 4px 0}
 .commercial .amounts {border-left:3px solid #16483a;background:#fffef9;padding:12px}
 .commercial .bar {margin-top:16px}
+.commercial .ownerReview {border-inline-start:4px solid #896828;background:#fff8e7;padding:14px;overflow-wrap:anywhere}
+.commercial .ownerReview h3,.commercial .ownerReview p {margin:0 0 8px}

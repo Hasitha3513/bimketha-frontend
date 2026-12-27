@@ -6,8 +6,10 @@ import { scenario } from '../tests/workspace-fixtures.mjs'
 // Supplemental release check. Use a disposable Chromium context against a local preview.
 // The policy service supplies expected UI text. Independent arithmetic lives in outcomes.test.mjs.
 assert.equal(new Set(directory.map(s=>s.id)).size,310)
+const port=Number(process.env.REVIEW_PORT||4310)
+assert(Number.isInteger(port)&&port>=1&&port<=65535,'Invalid local preview port')
 const b=await chromium.launch()
-const p=await b.newPage({baseURL:'http://localhost:4310',timezoneId:'Asia/Colombo'})
+const p=await b.newPage({baseURL:'http://localhost:'+port,timezoneId:'Asia/Colombo'})
 p.setDefaultTimeout(6500)
 try{
   for(const s of directory){

@@ -16,6 +16,7 @@ type EventRow = {
   snapshot?:{sample:Sample; subject:string; period_start:string}
 }
 type Desk = {
+  sandbox:boolean; live_enabled:boolean
   as_of:string; effective_guidance:string|null
   title:string; actor:string; role:string; fields:string[]; modes:string[]; scopes:string[]; events:EventRow[]
 }
@@ -103,6 +104,7 @@ function Policy({id,outlet}:{id:string;outlet:string}){
     }finally{wait(false)}
   }
   if(!desk)return <p role="status">{notice}</p>
+  if(desk.sandbox!==true||desk.live_enabled!==false)return <p role="alert">Unable to confirm sandbox status. Policy editing is unavailable.</p>
   const version=desk.events[0]?.version||0
   const guidance=desk.events.find(r=>r.id===desk.effective_guidance)
   const current=desk.events.find(r=>r.action!=='freeze')
@@ -135,6 +137,13 @@ function Policy({id,outlet}:{id:string;outlet:string}){
   const button=(action:string,label:string,row:EventRow)=><button type="button" onClick={()=>write(action,{target:row.id})}>{label}</button>
   return <div className="commercial">
     <h2>{id} · {desk.title}</h2>
+    <section className="ownerReview" aria-label="Production decision">
+      <h3>{id} · Live policy disabled</h3>
+      <p>Outlet {outlet} · Scope options · {desk.scopes.join(', ')}</p>
+      <p>Required evidence · {desk.fields.join(' · ')}</p>
+      <p>Owner approval pending. Approver, evidence reference, effective date and policy revision have not been issued here.</p>
+      <small>Only the simulation history changes when you approve or apply below.</small>
+    </section>
     <p>Signed in as {desk.role} · Revision history {version}</p>
     <p role="status">{notice}</p>
     {trial&&<Amounts value={trial}/>}
