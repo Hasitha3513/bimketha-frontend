@@ -90,7 +90,7 @@ export function CatalogImports({outlet}:{outlet:string}){
         {batch.history.map(s=><p key={s.version}>#{s.version} · {s.action} · {s.reason} · {s.at} · {s.actor}</p>)}
         <Rows rows={batch.rows}/>
         {batch.drafts.length>0&&<><h3>Unpublished drafts · {batch.drafts.length}</h3>
-          {batch.drafts.map(d=><p key={d.draft}>{d.slug} · {d.draft}</p>)}</>}
+          {batch.drafts.map(d=><p key={d.draft}>{import.meta.env.MODE==='api'?<a href={"/admin.html?catalog&outlet="+encodeURIComponent(outlet)+"&product="+d.slug}>{d.slug}</a>:d.slug} · {d.draft}</p>)}</>}
       </section>}
       {(trial?.errors.length===0||latest?.action==='submit'||latest?.action==='approve')&&<>
         <label>Import reason<input maxLength={160} value={reason} onChange={e=>explain(e.target.value)}/></label>

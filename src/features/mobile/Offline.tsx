@@ -3,6 +3,7 @@ import { displayName, logo, shopImage } from '../../shared/brand'
 import { useState, useEffect } from 'react'
 
 type Catalog = {
+  saved?:string
   brand: string
   lang: number
   items: { title: string[]; img: string; size: string; price: number }[]
@@ -11,9 +12,13 @@ type Catalog = {
 export function OfflineCatalog({ back }: { back?: () => void }) {
   const [catalog, set] = useState<Catalog>(),
     [query, search] = useState('')
+  const [refreshing,wait]=useState(false)
+  const [error,failed]=useState(false)
+  const params=new URLSearchParams(location.search)
+  const outlet=params.get('outlet')||'hq'
   useEffect(() => {
     const query=new URLSearchParams(location.search)
-    const api=location.pathname==='/catalog.html'||(location.pathname==='/offline.html' && query.has('outlet'))
+    const api=import.meta.env.MODE==='api'||location.pathname==='/catalog.html'||(location.pathname==='/offline.html' && query.has('outlet'))
     const outlet=query.get('outlet')||'hq'
     caches
       .open(api?'bk-api-shelf':'bk-offline-v1')
@@ -22,7 +27,7 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
         if (!response) return
         const data: Catalog = await response.json()
         if (!Array.isArray(data.items)) return
-        const code = api ? query.get('locale') || 'en' : back ? document.documentElement.lang : location.pathname.split('/')[1]
+        const code = api ? query.get('locale') || location.pathname.match(/^\/(si|ta)\//)?.[1] || 'en' : back ? document.documentElement.lang : location.pathname.split('/')[1]
         if (code === 'si' || code === 'ta' || code === 'en') data.lang = ['en','si','ta'].indexOf(code)
         document.documentElement.lang = ['en', 'si', 'ta'][data.lang] || 'en'
         if (data.items.some(item => item.img.startsWith('/bk-image/'))) {
@@ -49,7 +54,7 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
           Open shop · වෙළඳසැල · கடை
         </button>
       ) : (
-        <a href="/">Open shop · වෙළඳසැල · கடை</a>
+        <a href={catalog?.saved?"/?"+new URLSearchParams({outlet,locale:["en","si","ta"][lang]}):"/"}>Open shop · වෙළඳසැල · கடை</a>
       )}
       <p>
         {catalog
@@ -60,6 +65,18 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
             ][lang]
           : 'Open the online store first to save products.'}
       </p>
+      {catalog?.saved&&<div>
+        <small>{new Date(catalog.saved).toLocaleString()} · {['Confirm prices online','මිල අන්තර්ජාලයෙන් තහවුරු කරන්න','இணையத்தில் விலையைச் சரிபார்க்கவும்'][lang]}</small>
+        <button disabled={refreshing} onClick={async()=>{
+          wait(true);failed(false)
+          try{
+            const {saveShelf}=await import('../catalog/Shelf')
+            await saveShelf(outlet,lang)
+            location.reload()
+          }catch{failed(true);wait(false)}
+        }}>{['Refresh saved prices','මිල යාවත්කාලීන කරන්න','விலைகளைப் புதுப்பி'][lang]}</button>
+        {error&&<p role="alert">Refresh failed. Saved prices retained.</p>}
+      </div>}
       {catalog && (
         <input
           type="search"

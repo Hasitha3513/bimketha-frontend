@@ -25,6 +25,7 @@ const identities = Object.fromEntries(files
   .filter(file => file.startsWith('media/') || catalog.includes('/'+file))
   .map(file => ['/'+file,createHash('sha256').update(readFileSync(output+'/'+file)).digest('hex').slice(0,24)]))
 const build = {
+  api:output==='dist-api',
   identities,
   catalog,
   version: 'bk-terminal-' + hash.digest('hex').slice(0, 18),

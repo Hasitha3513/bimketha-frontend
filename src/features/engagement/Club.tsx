@@ -1,3 +1,4 @@
+import {Upload,imagePath} from '../catalog/Asset'
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ApiError,request} from '../../shared/api'
@@ -44,6 +45,12 @@ function Club(){
   const role=user?.memberships.find(m=>m.outlet===outlet)?.role
   const manager=role==='manager'
   const [reason,setReason]=useState('')
+  const [asset,chooseAsset]=useState(defaults.media)
+  function restore(row:Row){
+    const {slug,title,body,media,locale}=row.details
+    const current=staff.find(r=>r.kind===row.kind&&r.details.slug===slug&&r.details.locale===locale&&['published','withdrawn'].includes(r.state))
+    void run(row.kind,true,undefined,{slug,title,body,locale,media,base:current?.details.release||0})
+  }
   useEffect(()=>{
     let current=true
     async function load(){
@@ -117,11 +124,17 @@ function Club(){
       <small>{r.kind} · {r.state} · v{r.version}</small>
       <h3>{String(d.title||d.metric||r.kind)}</h3>
       {area==='public'?<>
-        {d.media&&typeof d.media==='string'?<img width="160" alt="" src={d.media}/>:null}
+        {d.media&&typeof d.media==='string'?<img width="160" alt="" src={imagePath(d.media,outlet)}/>:null}
         <p>{String(d.body||'')}</p>
         {user&&r.kind==='course'&&<form onSubmit={e=>{e.preventDefault();void run('attempt',false,r,{answer:new FormData(e.currentTarget).get('answer')})}}>
           <label>{String(d.question)} {String(d.options||'')}<input required name="answer"/></label><button>Submit answer</button></form>}
       </>:preview(r)}
+      {work&&pages.includes(r.kind)&&<details>
+        <summary>Preview · {String(d.slug)} · {String(d.locale)} · release {String(d.release||'draft')}</summary>
+        {typeof d.media==='string'&&<img width="180" alt="" src={imagePath(d.media,outlet,true)}/>}
+        <h3>{String(d.title)}</h3><p>{String(d.body)}</p>
+        {manager&&['published','withdrawn','replaced'].includes(r.state)&&<button disabled={!reason.trim()} onClick={()=>restore(r)}>Restore as draft</button>}
+      </details>}
       {work&&<small>{r.id} · Owner {r.owner} {r.parent&&' · Linked '+r.parent}</small>}
       <div className="bar">{actions.map(a=><button key={a} disabled={work&&!reason.trim()} onClick={()=>run(a,work,r)}>{a}</button>)}</div>
       {revise&&<form onSubmit={e=>{e.preventDefault();void run('revise',work,r,Object.fromEntries(new FormData(e.currentTarget)))}}>
@@ -145,9 +158,13 @@ function Club(){
       <section><h2>{query?'Search results':'Published library'}</h2>{live.length?live.map(r=>entry(r,'public')):<p>No published matches.</p>}</section>
       {user&&<div className="columns">
         <section><h2>Create</h2><label>Activity<select aria-label="Activity" value={action} onChange={e=>select(e.target.value)}>{Object.keys(forms).filter(k=>manager||!admin.includes(k)).map(k=><option key={k}>{k}</option>)}</select></label>
+          {pages.includes(action)&&<>
+            {action==='page'&&<p>Slot slug · home, shop, offers, category-… or product-… . Use the current release as base, or 0 for a new slot.</p>}
+            <Upload working={setBusy} outlet={outlet} reason={reason} onSave={chooseAsset}/>
+          </>}
           <form key={action} onSubmit={save}>
-            {forms[action].map(k=><label key={k}>{k}{options[k]?<select name={k}>{options[k].map(v=><option key={v}>{v}</option>)}</select>:
-              ['body','message'].includes(k)?<textarea required name={k}/>:<input required={k!=='media'} name={k} defaultValue={defaults[k]} type={k==='due'?'date':'text'}/>}</label>)}
+            {forms[action].map(k=><label key={k}>{k}{k==='media'?<input name={k} value={asset} onChange={e=>chooseAsset(e.target.value)}/>:options[k]?<select name={k}>{options[k].map(v=><option key={v}>{v}</option>)}</select>:
+              ['body','message'].includes(k)?<textarea required name={k}/>:<input required name={k} defaultValue={defaults[k]} type={k==='due'?'date':'text'}/>}</label>)}
             <button className="solid">Save {action}</button>
           </form>
           <small>Collect adds items to your bag. Checkout is separate.</small>

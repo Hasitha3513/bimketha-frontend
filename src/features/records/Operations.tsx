@@ -108,6 +108,7 @@ function Operations(){
     <header><img src={logo} alt="Bimketha" width="52"/><div><b>Operations</b><small>Sandbox · {outlet} · {role||'Member'}</small></div>
       <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)}>Store & sign-in</a></span></header>
     <p role="status">{message}</p>
+    {import.meta.env.MODE==="api"&&["manager","editor"].includes(role)&&<p><a href={"/admin.html?catalog&outlet="+encodeURIComponent(outlet)}>Catalog editor</a></p>}
     {import.meta.env.MODE==="api"&&["manager","editor","reviewer"].includes(role)&&<a href={"/admin.html?access&outlet="+encodeURIComponent(outlet)}>Staff &amp; approvals</a>}
     {specs.length>0&&<>
       <h1>Workspace records</h1>

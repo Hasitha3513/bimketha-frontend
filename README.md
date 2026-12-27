@@ -1,5 +1,14 @@
 # BIMKETHA frontend
 
+## Catalog and publishing · 03.04–03.07
+
+Build with `npm run build:api` against API 0.21.0 and Alembic 0024. Use a separate HTTPS sandbox origin for `dist-api` and serve the API under `/api/v1`. The legacy demo build keeps its own data and navigation.
+
+- Use `/?outlet=hq`, `/?shop=1&outlet=hq` and `/?offers=1&outlet=hq` for published records. Locale is en, si or ta. Legacy product and category paths need the API shell fallback or paired FastAPI redirects.
+- Open `/admin.html?catalog&outlet=hq` with an active manager or editor grant. Enter a reason before writing. Maintain categories and packs, upload an image, schedule discounts, save a draft and explicitly publish. A revision loaded from history must be saved again. Old product slugs are reserved per outlet.
+- At `/admin.html?studio&outlet=hq` create localized page slots home, shop, offers, category-SLUG or product-SLUG. Specify base 0 for a new slot or the latest release for an existing slot. Submit, have a different reviewer approve and publish as a manager. Restore as draft follows the same review cycle.
+- Save the offline catalog online. Use Saved prices to refresh it. These prices are historical. Checkout requires a current online quote.
+
 ## API accounts and grants · steps 02.03–02.06
 
 Use the API build with backend 0.20.0 at migration 0023. Choose Sign in, Register or Recover account at the storefront. Use Profile & security for versioned name changes, session revocation, secondary email or mobile verification and review requests. Switching signs out and requires a fresh email code. Verification references must be synthetic UUIDs in the sandbox. Secondary contacts confer no login or staff grants.

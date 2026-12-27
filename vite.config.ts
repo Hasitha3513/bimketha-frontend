@@ -23,6 +23,7 @@ export default defineConfig({
     {
       name: 'catalog-preview-status',
       configurePreviewServer(server) {
+        if(server.config.build.outDir.endsWith('dist-api'))return
         const dir = resolve(server.config.build.outDir)
         server.middlewares.use((req,res,next) => {
           const path = req.url?.split('?')[0] || '/'

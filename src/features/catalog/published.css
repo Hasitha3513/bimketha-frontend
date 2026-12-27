@@ -26,3 +26,8 @@
 .customerBag a{text-decoration:underline}
 .customerBag .orderLine{border-left:3px solid var(--gold);padding-left:16px}
 .customerBag button,.published article button{margin:4px}
+.published .storeSlot{display:flex;align-items:center;gap:clamp(14px,4vw,54px);padding:clamp(16px,4vw,52px);background:var(--deep);color:var(--paper);border-radius:20px;margin-bottom:24px}
+.storeSlot img{width:min(38%,380px);aspect-ratio:4/3;max-height:270px;object-fit:cover;border-radius:12px}
+.storeSlot h2{font-size:clamp(24px,4vw,52px);margin-bottom:12px}
+.storeSlot p{white-space:pre-line}
+@media(max-width:600px){.published .storeSlot{display:block}.storeSlot img{width:100%;margin-bottom:16px}}

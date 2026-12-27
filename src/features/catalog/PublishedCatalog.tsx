@@ -1,3 +1,5 @@
+import {describe,route,type Content} from './landing'
+import {imagePath} from './Asset'
 import { Login } from '../identity/Login'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -9,6 +11,7 @@ import './published.css'
 
 const params = new URLSearchParams(location.search)
 const locale = params.get('locale') || 'en'
+const outlet=params.get('outlet')||'hq'
 const detail = params.has('product')
 const t = (en:string, si:string, ta:string) => locale === 'si' ? si : locale === 'ta' ? ta : en
 document.documentElement.lang = locale
@@ -27,7 +30,7 @@ function Card({item,shop}: {item: Product;shop:Shopping}) {
   const pack = item.packs[index] || item.packs[0]
   const row = {slug:item.slug, sku:pack.sku}
   const count = shop.count(row)
-  const title = <><img src={item.media[0]} alt={item.name} /><small>{item.category.name}</small><h2>{item.name}</h2></>
+  const title = <><img src={imagePath(item.media[0],outlet)} alt={item.name} /><small>{item.category.name}</small><h2>{item.name}</h2></>
   return <article>
     {detail ? title : <a href={link({product:item.slug,sku:pack.sku})}>{title}</a>}
     {detail && <p>{item.description}</p>}
@@ -89,6 +92,7 @@ function Passport() {
 }
 
 function Catalog() {
+  const [slot,content]=useState<Content>()
   const [feature,showFeature]=useState<{slug?:string;sku?:string}>({})
   const [partner,setPartner]=useState('')
   const [page,setPage] = useState<Awaited<ReturnType<typeof loadCatalog>>>()
@@ -108,10 +112,18 @@ function Catalog() {
     if(code)request<{slug?:string;sku?:string}>('storefronts/'+encodeURIComponent(code)+'/spotlight',undefined,controller.signal)
       .then(result=>{if(!controller.signal.aborted)showFeature(result)})
       .catch(()=>{if(!controller.signal.aborted)showFeature({})})
-    Promise.all([loadCatalog(params,controller.signal),store]).then(([data,agent])=>{
+    const library=request<Content[]>('outlets/'+encodeURIComponent(outlet)+'/engagement/published?'+new URLSearchParams({locale}),undefined,controller.signal).catch(()=>[])
+    Promise.all([loadCatalog(params,controller.signal),store,library]).then(([data,agent,pages])=>{
       if(agent && agent.outlet!==(params.get('outlet')||'hq'))throw new Error()
       if(!controller.signal.aborted)setPartner(agent?.name||'')
       if(controller.signal.aborted) return
+      if(detail&&data.items[0]&&data.items[0].slug!==params.get('product')){
+        params.set('product',data.items[0].slug)
+        history.replaceState(history.state,'',location.pathname+'?'+params+location.hash)
+      }
+      const block=pages.find(p=>p.kind==='page'&&p.details.slug===route(params))
+      content(block)
+      describe(params,data,block)
       setPage(data)
       setError('')
       const dates = data.items.flatMap(p=>[p.ends,...p.packs.map(v=>v.changes_at)])
@@ -119,6 +131,7 @@ function Catalog() {
       timer=window.setTimeout(refresh,Math.max(2000,delay))
     }).catch(e=>{
       if(controller.signal.aborted) return
+      content(undefined);describe(params)
       setPage(undefined)
       setPartner('')
       setError(e.status===404 ? t('Product unavailable','නිෂ්පාදනය ලබා ගත නොහැක','தயாரிப்பு கிடைக்கவில்லை') : t('Catalog unavailable','නාමාවලිය ලබා ගත නොහැක','பட்டியல் கிடைக்கவில்லை'))
@@ -130,12 +143,21 @@ function Catalog() {
       window.removeEventListener('pageshow',onShow)
     }
   },[revision])
-  const all = link({q:null,category:null,product:null,cursor:null})
+  const all = link({q:null,category:null,product:null,cursor:null,offers:null,shop:null,sku:null})
   return <main className="published">
     <header><a href={all}><img width="80" src={logo} alt={brandName}/></a>
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
       <Login refresh={refresh} identify={identify}/>
     </header>
+    <nav aria-label="Store sections">
+      <a href={all}>{t('Home','මුල් පිටුව','முகப்பு')}</a>
+      <a href={all+'&shop=1'}>{t('Shop','වෙළඳසැල','கடை')}</a>
+      <a href={all+'&offers=1'}>{t('Offers','දීමනා','சலுகைகள்')}</a>
+    </nav>
+    {slot&&<aside className="storeSlot">
+      {slot.details.media&&<img src={imagePath(slot.details.media,outlet)} alt=""/>}
+      <div><h2>{slot.details.title}</h2><p>{slot.details.body}</p></div>
+    </aside>}
     {partner && feature.slug && feature.sku && <a href={link({product:feature.slug,sku:feature.sku})}>Featured · {feature.sku}</a>}
     {user && <a href={'controls.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>Account and outlet controls · </a>}
     {partner && <p>{t('Storefront','වෙළඳසැල','கடை')} · <strong>{partner}</strong></p>}
@@ -146,9 +168,9 @@ function Catalog() {
     <Passport/>
     {!detail && <Shelf outlet={params.get('outlet')||'hq'} locale={locale}/> }
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>
-      <h1>{t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
+      <h1>{params.has('offers')?t('Offers','දීමනා','சலுகைகள்'):page?.categories.find(c=>c.slug===params.get('category'))?.name||t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
       <form role="search">
-        {['locale','outlet','category','ref','assist'].map(k=>params.has(k)&&<input key={k} type="hidden" name={k} value={params.get(k)!}/>)}
+        {['locale','outlet','category','ref','assist','offers','shop'].map(k=>params.has(k)&&<input key={k} type="hidden" name={k} value={params.get(k)!}/>)}
         <input name="q" maxLength={120} defaultValue={params.get('q')||''} aria-label={t('Search','සොයන්න','தேடு')}/>
         <button>{t('Search','සොයන්න','தேடு')}</button>
       </form>

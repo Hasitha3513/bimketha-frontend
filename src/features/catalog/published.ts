@@ -24,6 +24,6 @@ export async function loadCatalog(params: URLSearchParams, signal: AbortSignal) 
     const value = params.get(key)
     if (value) query.set(key, value)
   }
-  const [page, filters] = await Promise.all([request<Page>('products?' + query, undefined, signal), categories])
+  const [page, filters] = await Promise.all([request<Page>((params.has('offers')?'offers?':'products?') + query, undefined, signal), categories])
   return { ...page, categories: filters }
 }

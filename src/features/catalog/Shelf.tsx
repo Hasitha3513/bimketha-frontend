@@ -1,24 +1,27 @@
+import {imagePath} from './Asset'
 import { useState } from 'react'
 import { brandName } from '../../shared/brand'
 import { request } from './published'
 
 type Pack = {title:Record<'en'|'si'|'ta',string>;img:string;price:string;size:string;sku:string}
-type Snapshot = {items:Pack[];next_cursor:string|null}
+type Snapshot = {saved:string;items:Pack[];next_cursor:string|null}
 
-async function save(outlet:string,lang:number) {
+export async function saveShelf(outlet:string,lang:number) {
   await navigator.serviceWorker.register('/bk-sw.js')
   const worker = (await navigator.serviceWorker.ready).active
   if (!worker) throw Error()
   const query = new URLSearchParams({outlet})
   const packs:Pack[]=[]
+  let saved=""
   for (;;) {
     const page = await request<Snapshot>('shelf?'+query)
+    if(!saved)saved=page.saved
     packs.push(...page.items)
     if (!page.next_cursor) break
     query.set('cursor',page.next_cursor)
   }
   const items=packs.map(({title,img,price,size,sku})=>({
-    title:[title.en,title.si,title.ta], img, price:Number(price), size:size+' · '+sku,
+    title:[title.en,title.si,title.ta], img:imagePath(img,outlet), price:Number(price), size:size+' · '+sku,
   }))
   await new Promise<void>((resolve,reject)=>{
     const channel=new MessageChannel()
@@ -29,7 +32,7 @@ async function save(outlet:string,lang:number) {
       if(e.data===true)resolve()
       else reject(Error())
     }
-    worker.postMessage({mode:'save',outlet,lang,items,brand:brandName},[channel.port2])
+    worker.postMessage({mode:'save',outlet,lang,saved,items,brand:brandName},[channel.port2])
   })
 }
 
@@ -39,7 +42,7 @@ export function Shelf({outlet,locale}:{outlet:string;locale:string}) {
   return <p>
     <button disabled={state==='saving'} onClick={()=>{
       set('saving')
-      save(outlet,lang).then(()=>set('saved')).catch(()=>set('error'))
+      saveShelf(outlet,lang).then(()=>set('saved')).catch(()=>set('error'))
     }}>{['Save offline catalog','නාමාවලිය සුරකින්න','பட்டியலைச் சேமி'][lang]}</button>
     {' · '}<a href={'/offline.html?'+new URLSearchParams({outlet,locale})}>
       {['Saved prices','සුරැකි මිල','சேமித்த விலைகள்'][lang]}</a>
