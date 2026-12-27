@@ -12,14 +12,17 @@ export function OfflineCatalog({ back }: { back?: () => void }) {
   const [catalog, set] = useState<Catalog>(),
     [query, search] = useState('')
   useEffect(() => {
+    const query=new URLSearchParams(location.search)
+    const api=location.pathname==='/catalog.html'||(location.pathname==='/offline.html' && query.has('outlet'))
+    const outlet=query.get('outlet')||'hq'
     caches
-      .open('bk-offline-v1')
-      .then((c) => c.match('/offline-bag'))
+      .open(api?'bk-api-shelf':'bk-offline-v1')
+      .then((c) => c.match(api?'/saved-prices/'+encodeURIComponent(outlet):'/offline-bag'))
       .then(async (response) => {
         if (!response) return
         const data: Catalog = await response.json()
         if (!Array.isArray(data.items)) return
-        const code = back ? document.documentElement.lang : location.pathname.split('/')[1]
+        const code = api ? query.get('locale') || 'en' : back ? document.documentElement.lang : location.pathname.split('/')[1]
         if (code === 'si' || code === 'ta' || code === 'en') data.lang = ['en','si','ta'].indexOf(code)
         document.documentElement.lang = ['en', 'si', 'ta'][data.lang] || 'en'
         if (data.items.some(item => item.img.startsWith('/bk-image/'))) {

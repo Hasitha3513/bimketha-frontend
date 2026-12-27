@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {request,type Page} from '../catalog/published'
 import {logo} from '../../shared/brand'
+import {referralCode} from './referral'
 import './register.css'
 import './ticket.css'
 
@@ -10,11 +11,11 @@ const outlet = params.get('outlet') || 'hq'
 const device = params.get('device') || 'T1'
 const endpoint = 'outlets/'+encodeURIComponent(outlet)+'/pos'
 const catalog = 'catalog.html?outlet='+encodeURIComponent(outlet)
-type Register = {device:string;active:boolean;name:string;version:number}
+type Register = {referrals:boolean;device:string;active:boolean;name:string;version:number}
 type Shift = {id:string;cashier:string;device:string;expected:string;version:number;closed:string|null}
 type Item = {slug:string;sku:string;price:string;units:number}
-type Bill = {shift:string;device:string;items:Item[];cash:string;electronic:string;client_id:string;outlet_version:number;device_version:number}
-type Receipt = {id:string;total:string;cash:string;electronic:string;change:string;
+type Bill = {agent?:string|null;buyer?:string|null;shift:string;device:string;items:Item[];cash:string;electronic:string;client_id:string;outlet_version:number;device_version:number}
+type Receipt = {estimate?:string;id:string;total:string;cash:string;electronic:string;change:string;
   lines:(Item & {name:string;subtotal:string})[];device:string;at:string;offline:boolean;outlet:string}
 
 function ReceiptCopy({sale}:{sale:Receipt}){
@@ -73,6 +74,8 @@ function RegisterApp(){
   const [busy,setBusy]=useState(true)
   const [message,say]=useState('Connecting…')
   const [items,setItems]=useState<Item[]>([])
+  const [ref,setRef]=useState('')
+  const [buyer,setBuyer]=useState('')
   const [cash,setCash]=useState('')
   const [electronic,setElectronic]=useState('')
   const [search,setSearch]=useState('')
@@ -125,7 +128,7 @@ function RegisterApp(){
       r=offline?(await request<Result[]>('pos/receipts/sync',{outlet,receipts:[bill]}))[0]
         :await request<Result>(endpoint+'/receipts',bill)
     }catch(e){
-      if(!offline && [409,422].includes((e as {status:number}).status))localStorage.removeItem(key(user.id,bill))
+      if(!offline && [403,404,409,422].includes((e as {status:number}).status))localStorage.removeItem(key(user.id,bill))
       throw e
     }
     if(r.sale || r.review)localStorage.removeItem(key(user.id,bill))
@@ -136,10 +139,13 @@ function RegisterApp(){
       if(!shift || !terminal || !shop || !items.length)throw Error()
       const offline=!navigator.onLine
       if(offline && (Number(electronic)>0 || total>25000 || pending(user.id).length>=10))return 'Offline limit · 10 cash tickets, LKR 25,000 each.'
-      const bill={shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
+      const agent=referralCode(ref)
+      if((ref.trim() || buyer.trim()) && !agent)return 'Enter one valid agent code or QR URL'
+      if(buyer.trim() && !referralCode(buyer))return 'Invalid buyer ID'
+      const bill={agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
       const ticket={bill,offline}
       localStorage.setItem(key(user.id,bill),JSON.stringify(ticket))
-      setItems([]);setCash('');setElectronic('')
+      setItems([]);setRef('');setBuyer('');setCash('');setElectronic('')
       return offline?'Cash ticket saved · awaiting sync':send(ticket)
     })
   }
@@ -157,6 +163,7 @@ function RegisterApp(){
     <p role="status">{message}</p>
     <fieldset disabled={busy}>
       <div className="bar">
+        {manager && shop && <button disabled={!online} onClick={()=>command('configure',{name:shop.name,active:shop.active,version:shop.version,referrals:!shop.referrals})}>{shop.referrals?'Disable':'Enable'} agent estimates</button>}
         {manager && [shop,terminal].map((r,i)=><button key={i} disabled={!online || (i===1 && !shop)} onClick={()=>command('configure',{name:r?.name||(i?device:outlet),device:i?device:null,version:r?.version||0,active:!r?.active})}>
           {r?.active?'Suspend':'Enable'} {i?'terminal':'outlet'}</button>)}
         <button disabled={!online} onClick={()=>run(async()=> 'Updated')}>Refresh</button>
@@ -180,6 +187,10 @@ function RegisterApp(){
           {items.map(i=><div className="bar" key={i.slug+i.sku}><b>{i.sku} × {i.units}</b><button onClick={()=>adjust(i,-1)}>−</button><button onClick={()=>adjust(i,1)}>+</button></div>)}
           <h2>LKR {total.toFixed(2)}</h2>
           <form onSubmit={e=>{e.preventDefault();void charge()}}>
+            {shop?.referrals && <>
+              <label>Agent code or QR URL<input value={ref} onChange={e=>setRef(e.target.value)}/></label>
+              <label>Buyer ID, if known<input value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
+            </>}
             <label>Cash tendered<input type="number" min="0" step=".01" value={cash} onChange={e=>setCash(e.target.value)}/></label>
             <label>Electronic<input type="number" min="0" step=".01" value={electronic} onChange={e=>setElectronic(e.target.value)} disabled={!online}/></label>
             <p>{change<0?'Due':'Change'} · {Math.abs(change).toFixed(2)}</p>
@@ -209,6 +220,7 @@ function RegisterApp(){
         {till.receipts.map(r=><details key={r.id}><summary>{r.device} · LKR {r.total} · {r.id}</summary>
           {r.lines.map(l=><p key={l.slug+l.sku}>{l.sku} · {l.units} × {l.price}</p>)}
           <p>Net cash {r.cash} · Electronic {r.electronic} · Change {r.change}</p>
+          {r.estimate && <p>Agent estimate · LKR {r.estimate} · No commission posted</p>}
           <ReceiptCopy sale={r}/>
           {manager && r.lines.reduce((sum,l)=>sum+l.units,0)>1 && <form onSubmit={e=>{
             e.preventDefault()

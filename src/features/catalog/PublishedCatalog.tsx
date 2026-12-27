@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { brandName, logo } from '../../shared/brand'
 import { loadCatalog, request, type Product } from './published'
 import { useShopping, CustomerBag, type Shopping } from './CustomerBag'
+import { Shelf } from './Shelf'
 import './published.css'
 
 const params = new URLSearchParams(location.search)
@@ -127,6 +128,7 @@ function Passport() {
 }
 
 function Catalog() {
+  const [feature,showFeature]=useState<{slug?:string;sku?:string}>({})
   const [partner,setPartner]=useState('')
   const [page,setPage] = useState<Awaited<ReturnType<typeof loadCatalog>>>()
   const [error,setError] = useState('')
@@ -142,6 +144,9 @@ function Catalog() {
     window.addEventListener('pageshow',onShow)
     const code=params.get('ref')
     const store=code?request<{name:string;outlet:string}>('storefronts/'+encodeURIComponent(code),undefined,controller.signal):Promise.resolve(null)
+    if(code)request<{slug?:string;sku?:string}>('storefronts/'+encodeURIComponent(code)+'/spotlight',undefined,controller.signal)
+      .then(result=>{if(!controller.signal.aborted)showFeature(result)})
+      .catch(()=>{if(!controller.signal.aborted)showFeature({})})
     Promise.all([loadCatalog(params,controller.signal),store]).then(([data,agent])=>{
       if(agent && agent.outlet!==(params.get('outlet')||'hq'))throw new Error()
       if(!controller.signal.aborted)setPartner(agent?.name||'')
@@ -170,12 +175,15 @@ function Catalog() {
       <nav>{['en','si','ta'].map((l,i)=><a key={l} href={link({locale:l})} aria-current={locale===l}>{['English','සිංහල','தமிழ்'][i]}</a>)}</nav>
       <Login refresh={refresh} identify={identify}/>
     </header>
+    {partner && feature.slug && feature.sku && <a href={link({product:feature.slug,sku:feature.sku})}>Featured · {feature.sku}</a>}
+    {user && <a href={'controls.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>Account and outlet controls · </a>}
     {partner && <p>{t('Storefront','වෙළඳසැල','கடை')} · <strong>{partner}</strong></p>}
     {user && <a href={'partners.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Rewards and partners','ප්‍රතිලාභ සහ හවුල්කරුවන්','வெகுமதிகளும் கூட்டாளர்களும்')}</a>}
     {user && <span> · <a href={'operations.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Support and operations','සහාය සහ මෙහෙයුම්','ஆதரவும் செயல்பாடுகளும்')}</a></span>}
     <span> · <a href={'engagement.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')+'&locale='+locale}>{t('Community and refills','ප්‍රජාව සහ නැවත ඇණවුම්','சமூகமும் மறு ஆர்டர்களும்')}</a></span>
     {(!params.get('ref') || partner) && <CustomerBag shop={shop}/>}
     <Passport/>
+    {!detail && <Shelf outlet={params.get('outlet')||'hq'} locale={locale}/> }
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>
       <h1>{t('Our collection','අපේ එකතුව','எங்கள் தொகுப்பு')}</h1>
       <form role="search">
