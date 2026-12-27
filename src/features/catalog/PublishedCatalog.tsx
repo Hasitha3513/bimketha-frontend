@@ -2,7 +2,8 @@ import {AccountDashboard,rememberProduct} from '../account/AccountDashboard'
 import {describe,route,type Content} from './landing'
 import {imagePath} from './Asset'
 import { Login } from '../identity/Login'
-import { useEffect, useState } from 'react'
+import {StoreInformation} from "./StoreInformation"
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { brandName, logo } from '../../shared/brand'
 import { loadCatalog, request, type Product } from './published'
@@ -33,7 +34,15 @@ function Card({item,shop}: {item: Product;shop:Shopping}) {
   const pack = item.packs[index] || item.packs[0]
   const row = {slug:item.slug, sku:pack.sku}
   const count = shop.count(row)
-  const title = <><img src={imagePath(item.media[0],outlet)} alt={item.name} /><small>{item.category.name}</small><h2>{item.name}</h2></>
+  const [zoomed,zoom]=useState(false)
+  const viewer=useRef<HTMLDialogElement>(null)
+  const photo=<img src={imagePath(item.media[0],outlet)} alt={item.name} />
+  const title = <>{detail&&api?<><button className="photoZoom" aria-label={t('Enlarge photo','ඡායාරූපය විශාල කරන්න','படத்தைப் பெரிதாக்கவும்')} onClick={()=>viewer.current?.showModal()}>{photo}<span aria-hidden="true">＋</span></button>
+    <dialog ref={viewer} onClose={()=>zoom(false)} className="photoViewer" aria-label={item.name}>
+      <button onClick={()=>viewer.current?.close()}>{t('Close','වසන්න','மூடு')}</button>
+      <button aria-pressed={zoomed} onClick={()=>zoom(!zoomed)}>2×</button>
+      <div className="photoPan" tabIndex={0} data-zoom={zoomed}>{photo}</div>
+    </dialog></>:photo}<small>{item.category.name}</small><h2>{item.name}</h2></>
   return <article>
     {detail ? title : <a href={link({product:item.slug,sku:pack.sku})}>{title}</a>}
     {detail && <p>{item.description}</p>}
@@ -95,6 +104,7 @@ function Passport() {
 }
 
 function Catalog() {
+  const [information,setInformation]=useState<Content['details'][]>([])
   const [slot,content]=useState<Content>()
   const [feature,showFeature]=useState<{slug?:string;sku?:string}>({})
   const [partner,setPartner]=useState('')
@@ -125,6 +135,7 @@ function Catalog() {
         history.replaceState(history.state,'',location.pathname+'?'+params+location.hash)
       }
       const block=pages.find(p=>p.kind==='page'&&p.details.slug===route(params))
+      setInformation(pages.filter(p=>p.kind==='page'&&p.details.locale===locale&&p.details.release).map(p=>p.details))
       content(block)
       describe(params,data,block)
       setPage(data)
@@ -134,7 +145,7 @@ function Catalog() {
       timer=window.setTimeout(refresh,Math.max(2000,delay))
     }).catch(e=>{
       if(controller.signal.aborted) return
-      content(undefined);describe(params)
+      setInformation([]);content(undefined);describe(params)
       setPage(undefined)
       setPartner('')
       setError(e.status===404 ? t('Product unavailable','නිෂ්පාදනය ලබා ගත නොහැක','தயாரிப்பு கிடைக்கவில்லை') : t('Catalog unavailable','නාමාවලිය ලබා ගත නොහැක','பட்டியல் கிடைக்கவில்லை'))
@@ -165,7 +176,7 @@ function Catalog() {
       <a href={all+'&offers=1'}>{t('Offers','දීමනා','சலுகைகள்')}</a>
     </nav>
     {api&&user&&!account&&<p><a href={'/?account&'+new URLSearchParams({outlet,locale})}>{t('My account','මගේ ගිණුම','எனது கணக்கு')}</a></p>}
-    {account?user?<><AccountDashboard key={user} shop={shop}/><CustomerBag shop={shop}/></>:<p>{t('Sign in to see your account.','ගිණුම බැලීමට පිවිසෙන්න.','உங்கள் கணக்கைப் பார்க்க உள்நுழையவும்.')}</p>:<>
+    {account?user?<><AccountDashboard key={user} shop={shop}/><CustomerBag shop={shop} pages={information}/></>:<p>{t('Sign in to see your account.','ගිණුම බැලීමට පිවිසෙන්න.','உங்கள் கணக்கைப் பார்க்க உள்நுழையவும்.')}</p>:<>
     {slot&&<aside className="storeSlot">
       {slot.details.media&&<img src={imagePath(slot.details.media,outlet)} alt=""/>}
       <div><h2>{slot.details.title}</h2><p>{slot.details.body}</p></div>
@@ -176,7 +187,8 @@ function Catalog() {
     {user && <a href={'partners.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Rewards and partners','ප්‍රතිලාභ සහ හවුල්කරුවන්','வெகுமதிகளும் கூட்டாளர்களும்')}</a>}
     {user && <span> · <a href={'operations.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')}>{t('Support and operations','සහාය සහ මෙහෙයුම්','ஆதரவும் செயல்பாடுகளும்')}</a></span>}
     <span> · <a href={'engagement.html?outlet='+encodeURIComponent(params.get('outlet')||'hq')+'&locale='+locale}>{t('Community and refills','ප්‍රජාව සහ නැවත ඇණවුම්','சமூகமும் மறு ஆர்டர்களும்')}</a></span>
-    {(!params.get('ref') || partner) && <CustomerBag shop={shop}/>}
+    {(!params.get('ref') || partner) && <CustomerBag shop={shop} pages={information}/>}
+    {api&&<StoreInformation pages={information} outlet={outlet} user={user}/>}
     <Passport/>
     {!detail && <Shelf outlet={params.get('outlet')||'hq'} locale={locale}/> }
     {detail ? <a href={link({product:null})}>← {t('Catalog','නාමාවලිය','பட்டியல்')}</a> : <>

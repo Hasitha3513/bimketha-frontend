@@ -1,7 +1,7 @@
 import {imagePath} from './Asset'
 import type {Page,Category} from './published'
 
-export type Content = {kind:string;details:{title:string;body:string;slug:string;media?:string}}
+export type Content = {kind:string;details:{title:string;body:string;slug:string;media?:string;release?:number;locale?:string}}
 export function route(params:URLSearchParams) {
   if(params.has('product'))return 'product-'+params.get('product')
   if(params.has('offers'))return 'offers'

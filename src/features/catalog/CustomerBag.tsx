@@ -1,3 +1,5 @@
+import {Policies} from './StoreInformation'
+import type {Content} from './landing'
 import {OrderActivity} from '../orders/OrderCenter'
 import {designs,initialGift,selections,currentQuote,type Gift,type Options} from '../orders/checkoutOptions'
 import { useEffect, useState, useRef } from 'react'
@@ -247,7 +249,7 @@ function GiftSetup({shop:s}:{shop:Shopping}){
   </fieldset>
 }
 
-export function CustomerBag({shop:s}:{shop:Shopping}){
+export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['details'][]}){
   const selected=s.addresses.find(a=>a.id===s.address)
   return <div className="customerBag">
     {s.error && <p role="alert">{s.error} <button onClick={s.retry}>{t('Refresh','නැවත බලන්න','புதுப்பி')}</button></p>}
@@ -260,6 +262,7 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
         <button disabled={s.busy||x.units>=999} onClick={()=>s.update(x,x.units+1)}>+</button>
         <button disabled={s.busy} onClick={()=>s.update(x,0)}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button>
       </div>)}
+      <Policies pages={pages} outlet={outlet}/>
       {!s.user ? <p>{t('Sign in to check out.','ඇණවුම සඳහා පිවිසෙන්න.','ஆர்டர் செய்ய உள்நுழைக.')}</p> :
         <>
         <select disabled={s.busy} aria-label={t('Delivery address','ලිපිනය','முகவரி')} value={s.address} onChange={e=>s.choose(e.target.value)}>

@@ -251,3 +251,9 @@ Managers can open Campaigns, alerts & period reports from Operations. Use an ind
 Commercial policies shows the outstanding owner evidence for each decision. The editor is available only when the API explicitly confirms a sandbox with live policies disabled. Simulation revisions cannot authorize rollout.
 
 After building, run `npm run e2e` for desktop Chromium, tablet Firefox and mobile WebKit. The separate `node --import tsx scripts/verify-workspace-evidence.mjs` checks 310 original local review journeys against an existing localhost preview. Set `REVIEW_PORT` to the preview port if it differs from 4310. The backend's paired browser suite verifies the API build and PostgreSQL independently.
+
+### API storefront information
+
+The API build reads localized pages from the selected outlet’s published engagement library. In the studio, use story-01 and story-02 for ordered scenes, faq- followed by a topic for questions, and academy, contact, privacy, terms, refund or shipping for individual pages. Use the site slug displayed in Delivery settings for town listings. The source and collection outlets must both enable the connection. The title is the town and the body supplies the address and hours. Submit each locale for independent approval before publication.
+
+Customers can enlarge a product photo, zoom to 2× and return to the selected pack. Policies are also available in the bag. Contact and course actions require sign-in. The backend browser suite exercises these paths with the API build using `BIMKETHA_API_BUILD=1 pytest -q tests/browser_catalog.py -k information` against disposable PostgreSQL.

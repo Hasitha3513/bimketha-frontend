@@ -1,7 +1,7 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {request,ApiError} from '../../shared/api'
 
-type Route={kind:string;code:string;name:string;rate:string;enabled:boolean;version:number;location:string|null;capacity:number|null}
+type Route={id:string;kind:string;code:string;name:string;rate:string;enabled:boolean;version:number;location:string|null;capacity:number|null}
 type Person={account:string;name:string;role:string}
 type Shift={id:string;cashier:string;device:string;closed:string|null;expected:string;day:string}
 type Order={
@@ -136,7 +136,9 @@ export function DeliveryDesk({outlet}:{outlet:string}){
     {manager&&<details><summary>Delivery settings</summary>
       <p>Match a locality in the saved address. Add a site at the collection outlet and a matching link at the source.</p>
       {config()}
-      {options.map(o=><details key={o.kind+o.code}><summary>{o.kind} · {o.name} · {o.enabled?'Active':'Disabled'}</summary>{config(o)}</details>)}
+      {options.map(o=><details key={o.kind+o.code}><summary>{o.kind} · {o.name} · {o.enabled?'Active':'Disabled'}</summary>
+        {o.kind==='site'&&<p>Store finder page slug for {o.code} · <code style={{overflowWrap:'anywhere'}}>outlet-{o.id}</code></p>}
+        {config(o)}</details>)}
     </details>}
     {cashier&&<p>COD settlement requires a different staff member with an open <a href={'/pos.html?outlet='+encodeURIComponent(outlet)}>POS drawer</a>.</p>}
     <h2>Dispatch board</h2>
