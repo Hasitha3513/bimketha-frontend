@@ -5,6 +5,7 @@ async function start() {
   const query = new URLSearchParams(location.search)
   if (!isAdminPath(location.pathname)) return import('./features/catalog/PublishedCatalog')
   if (query.has('display')) throw new Error('Display requires an enabled terminal.')
+  if (query.has('access')) return import('./features/identity/Staff')
   if (query.has('studio')) return import('./features/engagement/Club')
   return import('./features/records/Operations')
 }

@@ -1,3 +1,4 @@
+import { Login } from '../identity/Login'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { brandName, logo } from '../../shared/brand'
@@ -19,46 +20,6 @@ function link(changes: Record<string, string | null>) {
     else next.delete(key)
   }
   return '?' + next
-}
-
-function Login({ refresh, identify }: { refresh: () => void; identify: (id:string)=>void }) {
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [error, setError] = useState(false)
-  const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    request<{name:string;id:string}>('auth/me').then(p => {setName(p.name);identify(p.id)}).catch(e => {if(e.status===401) identify('');else setError(true)})
-  }, [])
-  return <form onSubmit={async e => {
-    e.preventDefault()
-    const values = new FormData(e.currentTarget)
-    setBusy(true)
-    setError(false)
-    try {
-      if (name) {
-        await request('auth/logout', {})
-        setName('')
-        identify('')
-      } else if (email) {
-        const p = await request<{name:string;id:string}>('auth/verify', {email, code: values.get('code')})
-        setName(p.name)
-        identify(p.id)
-        setEmail('')
-      } else {
-        await request('auth/challenge', {purpose:'login', email:values.get('email')})
-        setEmail(String(values.get('email')))
-      }
-      refresh()
-    } catch { setError(true) }
-    finally { setBusy(false) }
-  }}>
-    {name || (email
-      ? <input key="code" name="code" autoComplete="one-time-code" required placeholder={t('Email code','ඊමේල් කේතය','மின்னஞ்சல் குறியீடு')} />
-      : <input key="email" name="email" type="email" autoComplete="email" required placeholder={t('Email','ඊමේල්','மின்னஞ்சல்')} />)}
-    <button disabled={busy}>{name ? t('Sign out','ඉවත් වන්න','வெளியேறு') : email ? t('Verify','තහවුරු කරන්න','சரிபார்') : t('Sign in','පිවිසෙන්න','உள்நுழை')}</button>
-    {email && <button type="button" onClick={()=>setEmail('')}>{t('Cancel','අවලංගු කරන්න','ரத்து செய்')}</button>}
-    {error && <span role="alert">{t('Check your details or retry later.','විස්තර පරීක්ෂා කරන්න.','விவரங்களைச் சரிபார்க்கவும்.')}</span>}
-  </form>
 }
 
 function Card({item,shop}: {item: Product;shop:Shopping}) {

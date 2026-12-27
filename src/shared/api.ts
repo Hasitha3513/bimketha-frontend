@@ -23,6 +23,14 @@ export function apiUrl(path: string) {
   return url
 }
 
+// A cookie change in another tab invalidates all mounted account data.
+const sessions = typeof window !== 'undefined' && 'BroadcastChannel' in window
+  ? new BroadcastChannel('bimketha-session') : undefined
+if(sessions) sessions.onmessage = () => location.reload()
+if(typeof window !== 'undefined') window.addEventListener('pageshow', event => {
+  if(event.persisted) location.reload()
+})
+
 export async function request<T>(path: string, data?: object, signal?: AbortSignal,
   method: Method = data ? 'POST' : 'GET'): Promise<T> {
   const url = apiUrl(path)
@@ -39,6 +47,7 @@ export async function request<T>(path: string, data?: object, signal?: AbortSign
     try {
       const response = await fetch(url, init)
       if (signal?.aborted) signal.throwIfAborted()
+      if (response.ok && (path === 'auth/logout' || path === 'auth/verify')) sessions?.postMessage('changed')
       if (response.status === 204) return undefined as T
       if (response.ok) return await response.json()
       if (retry && [502,503,504].includes(response.status)) continue

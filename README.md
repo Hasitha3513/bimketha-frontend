@@ -1,5 +1,11 @@
 # BIMKETHA frontend
 
+## API accounts and grants · steps 02.03–02.06
+
+Use the API build with backend 0.20.0 at migration 0023. Choose Sign in, Register or Recover account at the storefront. Use Profile & security for versioned name changes, session revocation, secondary email or mobile verification and review requests. Switching signs out and requires a fresh email code. Verification references must be synthetic UUIDs in the sandbox. Secondary contacts confer no login or staff grants.
+
+At `/admin.html?access&outlet=hq`, managers can grant time-limited access, revoke staff, delegate policy revisions and inspect audit events. Editors can draft and reviewers can decide eligible revisions and identity requests. Enter a decision reason before editing. Server membership and current permissions govern each action. Production permissions remain subject to D10.
+
 ## API foundation · steps 01.03–01.05
 
 Use `npm run build:api` for the isolated `dist-api/` bundle. Serve it on a separate HTTPS sandbox origin with FastAPI at `/api/v1/`. For development, `npm run dev:api` uses the same entry graph. Configure the approved API origin via `VITE_CATALOG_API` if separate. Configure the server's browser origin and use HTTPS for signed-in workflows. Use separate browser origins for demo and API builds to isolate cookies, service workers and storage.
