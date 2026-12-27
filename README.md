@@ -1,5 +1,19 @@
 # BIMKETHA frontend
 
+## API foundation · steps 01.03–01.05
+
+Use `npm run build:api` for the isolated `dist-api/` bundle. Serve it on a separate HTTPS sandbox origin with FastAPI at `/api/v1/`. For development, `npm run dev:api` uses the same entry graph. Configure the approved API origin via `VITE_CATALOG_API` if separate. Configure the server's browser origin and use HTTPS for signed-in workflows. Use separate browser origins for demo and API builds to isolate cookies, service workers and storage.
+
+| URL | API view | Authority |
+| --- | --- | --- |
+| `/?outlet=hq` | Published catalog and customer bag | Catalog, identity and orders |
+| `/admin.html?outlet=hq&code=UX-09-002` | Workspace and support | Records with server-side outlet grants |
+| `/admin.html?studio&outlet=hq` | Page, guide and recipe editor | Engagement with independent review |
+
+These URLs mount the existing API views. Full visual editor parity, other legacy screens and device display integration remain separate work. The guest bag is temporary until server merge. Offline POS receipts are queued separately. No demo business state is imported. `npm run build` and `npm run dev` retain the demo entry points documented below. No hosting rules changed.
+
+Run `npm run lint && npm test && npm run build:api`. The paired backend's `BIMKETHA_API_BUILD=1 pytest -q tests/browser_catalog.py` serves this bundle on loopback TLS with a disposable migrated PostgreSQL database.
+
 [GitHub delivery](docs/FINAL-FRONTEND-GITHUB-DELIVERY.md) · [Functional inventory](docs/FRONTEND-FUNCTIONAL-INVENTORY.md) · [Commercial preview controls](docs/FINAL-FRONTEND-BUSINESS-CONFIGURATION.md) · [Known limitations](docs/FRONTEND-KNOWN-LIMITATIONS.md)
 
 Run `node --import tsx tests/business-configuration.test.mjs` to check the non-posting controls separately. BIMKETHA-FINAL-CLOSURE authorizes simulated configuration and six-branch GitHub delivery only. Production financial rules, merging and deployment remain outside scope.

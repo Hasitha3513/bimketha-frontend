@@ -1,0 +1,53 @@
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
+type Problem = {code?: string; request_id?: string; field_errors?: Record<string,string>}
+
+const guidance: Record<number, string> = {
+  0: 'Connection interrupted. Check the server record before trying again.',
+  401: 'Session expired. Sign in again.',
+  403: 'Access denied. Check the account and outlet.',
+  409: 'Conflict. Refresh and check the latest revision.',
+  422: 'Check the entered values.',
+}
+
+export class ApiError extends Error {
+  constructor(readonly status: number, readonly problem: Problem = {}) {
+    super(guidance[status] ?? 'Request failed. Check the server record before trying again.')
+    this.name = 'ApiError'
+  }
+}
+
+export function apiUrl(path: string) {
+  const base = new URL('/api/v1/', import.meta.env?.VITE_CATALOG_API || location.origin)
+  const url = new URL(path, base)
+  if (!url.href.startsWith(base.href)) throw new TypeError('Expected an API-relative path')
+  return url
+}
+
+export async function request<T>(path: string, data?: object, signal?: AbortSignal,
+  method: Method = data ? 'POST' : 'GET'): Promise<T> {
+  const url = apiUrl(path)
+  const init: RequestInit = {
+    method, credentials: 'include', cache: 'no-store', redirect: 'error', signal,
+    headers: method === 'GET' ? {} : {'Content-Type':'application/json','X-Bimketha-CSRF':'1'},
+    body: JSON.stringify(data),
+  }
+  // Only these command families persist an actor/key snapshot for safe replay.
+  const replay = method === 'POST' && data && 'key' in data && typeof data.key === 'string' &&
+    data.key.length > 0 && /^(outlets\/[^/]+\/(records|operations|tickets|engagement\/(mine|staff))|records\/[^/]+\/[^/]+)$/.test(path)
+  for (let attempt = 0; ; attempt++) {
+    const retry = attempt === 0 && (method === 'GET' || replay)
+    try {
+      const response = await fetch(url, init)
+      if (signal?.aborted) signal.throwIfAborted()
+      if (response.status === 204) return undefined as T
+      if (response.ok) return await response.json()
+      if (retry && [502,503,504].includes(response.status)) continue
+      const problem = await response.json().catch(() => null)
+      throw new ApiError(response.status, problem ?? {})
+    } catch (error) {
+      signal?.throwIfAborted()
+      if (error instanceof ApiError) throw error
+      if (!retry || !(error instanceof TypeError)) throw new ApiError(0)
+    }
+  }
+}

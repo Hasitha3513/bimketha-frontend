@@ -7,6 +7,18 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [
     react(),
+    {
+      name: 'api-entry',
+      apply: (_, env) => env.mode === 'api',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          if (!html.includes('/src/main.tsx')) return html
+          return html.replace('/src/main.tsx', '/src/api-entry.ts')
+            .replace(/<link rel="stylesheet" href="\/src\/features\/[^"]+">/g, '')
+        },
+      },
+    },
     packaging(),
     {
       name: 'catalog-preview-status',

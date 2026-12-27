@@ -1,7 +1,7 @@
 import Dispatch from './Dispatch'
 import { useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { request } from '../catalog/published'
+import { ApiError, apiUrl, request } from '../../shared/api'
 import { logo } from '../../shared/brand'
 import '../pos/register.css'
 import './operations.css'
@@ -18,7 +18,7 @@ type Event = {actor:string;action:string;reason:string;at:string;snapshot:Row}
 const params = new URLSearchParams(location.search)
 const outlet = params.get('outlet') || 'hq'
 const base = 'outlets/'+encodeURIComponent(outlet)+'/'
-const api = new URL('/api/v1/',import.meta.env.VITE_CATALOG_API || location.origin)
+
 const command = (reason:string) => ({reason,key:crypto.randomUUID()})
 const choices:Record<string,string[]> = {
   employee:['hire','exit'], shift:['present','absent'], leave:['approve','deny'],
@@ -73,7 +73,11 @@ function Operations(){
       setTeam(members.filter(m=>['manager','reviewer'].includes(m.role)));setRows(records);setSources(links)
       setMessage(m=>m==='Loading…'?'Ready':m)
     }
-    load().catch(()=>{if(current)setMessage('Unable to load. Check sign-in and outlet access.')})
+    load().catch(error=>{
+      if(!current)return
+      setSpecs([]);setRole('');setRows([]);setItems([]);setTickets([]);setTeam([]);setSources([]);setHistory([]);setEdit(undefined)
+      setMessage(error instanceof ApiError ? error.message : 'Unable to load. Check sign-in and outlet access.')
+    })
     return ()=>{current=false}
   },[code,refresh])
   async function run(path:string,body:object){
@@ -83,8 +87,7 @@ function Operations(){
       const result=await request<{state:string}>(path,body)
       setMessage('Saved · '+result.state);setEdit(undefined);setSource('');setReason('');setHistory([]);reload(n=>n+1)
     }catch(e){
-      const status=(e as {status:number}).status
-      setMessage(status===409?'Conflict or stale source. Refresh and check the latest revision.':status===403?'This action requires a different authorized account.':'Check the entered values and try again.')
+      setMessage(e instanceof ApiError ? e.message : 'Check the entered values and try again.')
     }finally{setBusy(false)}
   }
   function save(e:FormEvent<HTMLFormElement>){
@@ -107,10 +110,11 @@ function Operations(){
     <p role="status">{message}</p>
     {specs.length>0&&<>
       <h1>Workspace records</h1>
+      {import.meta.env.MODE==='api'&&<a href={'/admin.html?studio&outlet='+encodeURIComponent(outlet)}>Content editor</a>}
       <label>Workspace<select value={code} onChange={e=>{setCode(e.target.value);setSource('');setRows([]);setSources([]);setEdit(undefined);setHistory([]);setReason('')}}>
         {specs.map(s=><option key={s.code} value={s.code}>{s.code} · {s.title}</option>)}</select></label>
       <div className="bar"><button onClick={()=>reload(n=>n+1)}>Refresh</button>
-        {manager&&spec&&<a href={new URL(base+'records.csv?code='+code,api).href}>Export CSV</a>}
+        {manager&&spec&&<a href={apiUrl(base+'records.csv?code='+code).href}>Export CSV</a>}
         <label>Reason<input value={reason} maxLength={80} onChange={e=>setReason(e.target.value)}/></label>
       </div>
     </>}

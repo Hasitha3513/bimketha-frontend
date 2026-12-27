@@ -1,6 +1,6 @@
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
-import {request} from '../catalog/published'
+import {ApiError,request} from '../../shared/api'
 import {logo} from '../../shared/brand'
 import '../pos/register.css'
 import '../records/operations.css'
@@ -36,7 +36,7 @@ function Club(){
   const [mine,setMine]=useState<Row[]>([])
   const [staff,setStaff]=useState<Row[]>([])
   const [report,setReport]=useState<Report>()
-  const [action,select]=useState('plan')
+  const [action,select]=useState(import.meta.env.MODE==='api'&&params.has('studio')?'page':'plan')
   const [message,notice]=useState('Loading…')
   const [busy,setBusy]=useState(false)
   const [update,refresh]=useState(0)
@@ -53,10 +53,15 @@ function Club(){
         request<Row[]>(root+(query?'assistant?q='+encodeURIComponent(query)+'&':'published?')+'locale='+locale),
         u?request<Row[]>(root+'mine'):[],access?request<Row[]>(root+'staff'):[],access?request<Report>(root+'report'):undefined])
       if(!current)return
+      if(!access||!u?.memberships.some(m=>m.outlet===outlet&&m.role==='manager'))select(a=>admin.includes(a)?'plan':a)
       setUser(u);setLive(content);setMine(personal);setStaff(queue);setReport(stats)
       notice(m=>m==='Loading…'?'Ready':m)
     }
-    load().catch(()=>{if(current)notice('Unable to load this outlet.')})
+    load().catch(error=>{
+      if(!current)return
+      setUser(undefined);setMine([]);setStaff([]);setReport(undefined);setLive([])
+      notice(error instanceof ApiError ? error.message : 'Unable to load this outlet.')
+    })
     return ()=>{current=false}
   },[update,locale,query])
   async function run(a:string,isStaff:boolean,row?:Row,extra:Record<string,unknown>={}){
@@ -69,6 +74,7 @@ function Club(){
       refresh(n=>n+1)
       setReason('')
     }catch(e){
+      if(e instanceof ApiError && [0,401].includes(e.status))return notice(e.message)
       const status=(e as {status:number}).status
       notice(status===409?'Conflict or stale version. Refresh before continuing.':status===403?'Permission or consent required.':'Check your selection and field values.')
     }finally{setBusy(false)}
@@ -128,7 +134,7 @@ function Club(){
   }
   return <main className="operations club">
     <header><img src={logo} width="52" alt="Bimketha"/><div><b>Community & refills</b><small>Sandbox · {outlet}</small></div>
-      <span><a href={'catalog.html?outlet='+encodeURIComponent(outlet)+'&locale='+locale}>Store & sign-in</a></span></header>
+      <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)+'&locale='+locale}>Store & sign-in</a></span></header>
     <p role="status">{message}</p>
     <fieldset disabled={busy}>
       <form onSubmit={e=>{e.preventDefault();search(String(new FormData(e.currentTarget).get('q')).trim())}}>
