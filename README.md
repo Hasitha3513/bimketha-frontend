@@ -1,5 +1,13 @@
 # BIMKETHA frontend
 
+## Delivery and collection · 08.02–08.04
+
+Build with `npm run build:api` for API 0.26.0 and Alembic 0029. Open Operations → Delivery desk or `/operations.html?delivery&outlet=hq`. Managers configure courier costs, locality names, delivery fees and active order limits. For another collection desk, create a site at the destination using the source code and a link at the source using the destination code. Use Staff & approvals to grant driver access.
+
+Choose a saved address to see matching zones, then review the fee. Cash on handover is available for home delivery and local collection. Remote collection uses prepayment. Record proof and the exact cash amount at handover. A different operator settles the cash into their own open source POS drawer. Failed or uncollected orders require return inspection, separate approval and posting. Refresh the desk after changes by another user.
+
+All settings and tenders are sandbox values. Tracking uses staff milestones. The paired browser journey lives in the backend at `tests/browser_delivery.mjs`.
+
 ## Supply desk · 07.03–07.06
 
 Build with `npm run build:api` against FastAPI 0.25.0 and Alembic 0028. Use Operations → Supply desk or `/operations.html?supply&outlet=hq`. Sign in with an active test grant. Enter a reason for each command and refresh when another session acts.

@@ -28,3 +28,8 @@
 @media print {
   .operations:has(.printSheet)>a,.supplyDesk:has(.printSheet)>:not(.printSheet),.printSheet button {display:none}
 }
+.deliveryDesk{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.deliveryDesk article{background:#fff;border:1px solid #c9dcd3;border-radius:14px;padding:18px;margin:16px 0}
+.deliveryDesk form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:12px 0;padding:10px;background:#f2f6f2;border-radius:9px}
+.deliveryDesk label{flex:1;max-width:100%}
+.deliveryDesk summary{cursor:pointer;font-weight:600}

@@ -66,7 +66,7 @@ function StaffAccess(){
         {manager&&<section><h2>Outlet access</h2>
           <form onSubmit={form(base+'staff')}>
             <label>Account UUID<input name="account" required/></label>
-            <label>Staff role<select name="role">{['cashier','reviewer','editor','warehouse'].map(r=><option key={r}>{r}</option>)}</select></label>
+            <label>Staff role<select name="role">{['cashier','reviewer','editor','warehouse','driver'].map(r=><option key={r}>{r}</option>)}</select></label>
             <label>Grant expires<input type="datetime-local" name="expires" required/></label>
             <button>Grant access</button></form>
           {view.team.map(m=><p key={m.id}>{m.name} · {m.role} · {m.account} · {new Date(m.expires).toLocaleString()} {m.role!=='manager'&&

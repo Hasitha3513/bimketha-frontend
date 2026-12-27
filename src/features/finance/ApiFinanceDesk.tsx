@@ -64,7 +64,7 @@ export function FinanceDesk({outlet}:{outlet:string}){
           {data.reports.invoices[p.id]&&<p>Invoice {data.reports.invoices[p.id]}</p>}
           {data.books.journals.filter(j=>j.payment_id===p.id).map(j=><p key={j.id}>{j.kind} · Dr {j.debit} / Cr {j.credit} · {j.amount}</p>)}
           {p.refund&&<p>Refund {p.refund.state} · {p.refund.amount} · {p.refund.line!==null?'Line '+(p.refund.line+1)+' × '+p.refund.units:'Full balance'} · {p.refund.reason}</p>}
-          {(refund||p.method!=='sandbox')&&stage==='pending'&&<>
+          {(refund||!['cod','sandbox'].includes(p.method))&&stage==='pending'&&<>
             <button disabled={disabled} onClick={()=>review('approve')}>Approve</button>
             <button disabled={disabled} onClick={()=>review('reject')}>Reject</button>
           </>}

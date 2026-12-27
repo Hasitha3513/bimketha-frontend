@@ -1,3 +1,4 @@
+import {DeliveryDesk} from '../delivery/DeliveryDesk'
 import {SupplyDesk} from "../supply/SupplyDesk"
 import {FinanceDesk} from "../finance/ApiFinanceDesk"
 import {OrderCenter} from '../orders/OrderCenter'
@@ -107,6 +108,7 @@ function Operations(){
     e.preventDefault()
     void run(base+(task==='ticket'?'tickets':'operations'),{...Object.fromEntries(new FormData(e.currentTarget)),...command(task),action:task})
   }
+  if(params.has("delivery"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><DeliveryDesk outlet={outlet}/></main>
   if(params.has("supply"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><SupplyDesk outlet={outlet}/></main>
   if(params.has("finance"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><FinanceDesk outlet={outlet}/></main>
   if(params.has("orders"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><OrderCenter outlet={outlet}/></main>
@@ -114,6 +116,7 @@ function Operations(){
     <header><img src={logo} alt="Bimketha" width="52"/><div><b>Operations</b><small>Sandbox · {outlet} · {role||'Member'}</small></div>
       <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)}>Store & sign-in</a></span></header>
     <p role="status">{message}</p>
+    {["manager","warehouse","reviewer","driver","cashier"].includes(role)&&<p><a href={"/operations.html?delivery&outlet="+encodeURIComponent(outlet)}>Delivery desk</a></p>}
     {["manager","warehouse","reviewer"].includes(role)&&<p><a href={"/operations.html?supply&outlet="+encodeURIComponent(outlet)}>Supply desk</a></p>}
     {import.meta.env.MODE==="api"&&["manager","editor"].includes(role)&&<p><a href={"/admin.html?catalog&outlet="+encodeURIComponent(outlet)}>Catalog editor</a></p>}
     {import.meta.env.MODE==="api"&&["manager","editor","reviewer"].includes(role)&&<a href={"/admin.html?access&outlet="+encodeURIComponent(outlet)}>Staff &amp; approvals</a>}
