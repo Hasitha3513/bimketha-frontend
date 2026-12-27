@@ -18,7 +18,7 @@ type Spec = {group:string;desk:string;reference:string|null;reversal:string|null
   fields:{label:string; kind:string; options?:string[]; required:boolean}[]; options:string[]}
 type Source = {id:string;label:string;fields:Fields;version:string}
 type Row = {id:string;reviewer:string|null;state:string;maker:string;version:number;source:Source|null;assignee:string;
-  fields:Fields;options:Fields;evidence:string;due:string;assessment:{summary:string;allowed:boolean};result:string|null}
+  fields:Fields;options:Fields;evidence:string;due:string;assessment:{summary:string;allowed:boolean;signoff?:{scope:string;proof:string;submitted_version:number;follow_up:string}};result:string|null}
 type Item = {id:string;kind:string;reference:string;state:string;maker:string;version:number;details:Fields;amount:string;remaining:string}
 type Event = {actor:string;action:string;reason:string;at:string;snapshot:Row}
 const params = new URLSearchParams(location.search)
@@ -45,7 +45,17 @@ function snapshotMatches(saved:Source,current:Source[]){
     Object.keys(s.fields).length===Object.keys(saved.fields).length&&
     Object.entries(s.fields).every(([key,value])=>saved.fields[key]===value))
 }
+function Decision({row}:{row:Row}){
+  const receipt=row.assessment.signoff
+  if(!receipt)return null
+  return <section data-decision={row.id}>
+    <h3>{receipt.scope} · reviewed v{receipt.submitted_version}</h3>
+    <List values={{[receipt.proof]:row.evidence,'Verified outcome':row.assessment.summary,Reviewer:row.reviewer||'—'}}/>
+    <p>{receipt.follow_up}</p>
+  </section>
+}
 function Operations(){
+  const [checked,setChecked]=useState('')
   const [specs,setSpecs]=useState<Spec[]>([])
   const [code,setCode]=useState(moduleCode)
   const [actor,setActor]=useState('')
@@ -72,7 +82,7 @@ function Operations(){
   const evidenceRef=['UX-09-012','UX-11-007'].includes(code)?linked?.id:undefined
   const manager=role==='manager'
   function switchCode(next:string){
-    setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
+    setChecked('');setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
   }
   function visit(next:string){
     if(next===code)return
@@ -178,6 +188,7 @@ function Operations(){
         </select></label>}
         {spec.lookup&&<label>Source<select value={source} onChange={e=>setSource(e.target.value)}>
           <option value="">Manual entry · draft only</option>{sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
+        {!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. This worksheet does not execute transactions.</p>}
         {(spec.lookup||spec.reference)&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
         {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
         {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
@@ -209,20 +220,28 @@ function Operations(){
           own&&r.state==='applied'&&spec.reversal&&!spec.reversal.startsWith('Final')?['request_reverse','archive']:
           own? r.state==='archived'?['restore']:r.state==='submitted'?['withdraw']:['archive']:[]
         const read=(spec.lookup||spec.reference)&&!spec.action
+        const manual=!read&&!spec.action
+        const revision=r.id+'/'+r.version
+        const verified=checked===revision
         const stale=read&&(!spec.reference||manager)&&r.source&&!snapshotMatches(r.source,sources)
         return <details data-record={r.id} key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
+          {manual&&actions.includes('approve')&&<label>
+            <input type="checkbox" checked={verified} onChange={e=>setChecked(e.target.checked?revision:'')}/>
+            I checked {spec.proof} against the supplied evidence and verified the result. Approval records this review only.
+          </label>}
+          <Decision row={r}/>
           {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':spec.reference&&!manager?'Reference will be rechecked on approval':'Source matches latest refresh'}</p>}
-          <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||'—'})}}/>
+          <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.assessment.signoff?'Review recorded':r.result||'—'})}}/>
           <div className="bar">
             {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{setEdit(r);setSource(r.source?.id||'')}}>Edit</button>}
             {actions.map(a=>{
               const review=['approve','reject'].includes(a)
-              return <button key={a} disabled={!reason.trim()||(a==='submit'&&!r.assessment.allowed)||(['approve','submit'].includes(a)&&!!read&&(!r.source||!!stale||!r.evidence))}
-                onClick={()=>run('records/'+r.id+'/'+(review?'review':a.endsWith('reverse')?'corrections/'+a:a),{...command(reason),version:r.version,decision:review?a:undefined})}>{a.replaceAll('_',' ')}</button>})}
+              return <button key={a} disabled={!reason.trim()||(manual&&a==='approve'&&!verified)||(a==='submit'&&!r.assessment.allowed)||(['approve','submit'].includes(a)&&!!read&&(!r.source||!!stale||!r.evidence))}
+                onClick={()=>run('records/'+r.id+'/'+(review?'review':a.endsWith('reverse')?'corrections/'+a:a),{...command(reason),version:r.version,decision:review?a:undefined,...(manual&&a==='approve'?{verification:{evidence:r.evidence,summary:r.assessment.summary}}:{})})}>{a.replaceAll('_',' ')}</button>})}
             <button onClick={()=>request<Event[]>('records/'+r.id+'/history').then(setHistory).catch(()=>setMessage('History unavailable'))}>History</button>
           </div>
-          {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.snapshot.version}><summary>v{h.snapshot.version} · {h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence,State:h.snapshot.state,'Linked source':h.snapshot.source?.label||'Manual',Result:h.snapshot.result||'—'}}/></details>)}
+          {history.filter(h=>h.snapshot.id===r.id).map(h=><details key={h.snapshot.version}><summary>v{h.snapshot.version} · {h.action} · {h.reason}</summary><small>{h.at} · {h.actor}</small><Decision row={h.snapshot}/><List values={{...h.snapshot.fields,...h.snapshot.options,Evidence:h.snapshot.evidence,State:h.snapshot.state,'Linked source':h.snapshot.source?.label||'Manual',Result:h.snapshot.assessment.signoff?'Review recorded':h.snapshot.result||'—'}}/></details>)}
         </details>})}</section>
     </div>}
     {personal.length>0&&<section><h2>My employee file</h2>{personal.map(i=><details key={i.id}><summary>{i.kind} · {i.state}</summary><List values={{...i.details,Reference:i.reference,Amount:i.amount}}/></details>)}</section>}
