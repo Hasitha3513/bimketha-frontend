@@ -11,7 +11,7 @@ type Quote = {version:number;options?:Options;coupon?:string;saving?:string;id: 
   lines: (Item & {name: string; price: string; subtotal: string})[]}
 type Site = {outlet:string;name:string}
 type Delivery = {order_id:string; version:number; stage:string; desk:string|null; site:Site|null; tracking:string|null; events:{stage:string;at:string}[]}
-type Payment = {id:string; order_id:string; method:string; state:string; refund:null|{state:string}}
+type Payment = {adjustments:{id:string;amount:string;line:number;units:number}[];id:string; order_id:string; method:string; state:string; refund:null|{state:string}}
 type Order = {id: string; state: 'pending'|'expired'|'cancelled'|'paid'|'refunded'; quote: Quote; expires: string}
 const params = new URLSearchParams(location.search)
 const outlet = params.get('outlet') || 'hq'
@@ -285,7 +285,7 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
             <p>{o.id} · <strong>{state==='pending'?t('pending','අපේක්ෂිත','நிலுவை'):state==='expired'?t('expired','කල් ඉකුත් වී ඇත','காலாவதி'):state==='paid'?t('paid','ගෙවා ඇත','செலுத்தப்பட்டது'):state==='refunded'?t('refunded','මුදල් ආපසු ගෙවා ඇත','திருப்பிச் செலுத்தப்பட்டது'):t('cancelled','අවලංගුයි','ரத்து செய்யப்பட்டது')}</strong></p>
             <Summary quote={o.quote} site={s.deliveries.find(d=>d.order_id===o.id)?.site}/>
             <OrderActivity key={o.id+state} id={o.id}/>
-            <TestPayment shop={s} order={o.id} state={state} payment={payment}/>
+            <TestPayment quote={o.quote} shop={s} order={o.id} state={state} payment={payment}/>
             {state==='pending' && <>
               <p>{t('Reserved until','වෙන් කර ඇත','ஒதுக்கீடு முடியும் நேரம்')} {new Date(o.expires).toLocaleString()}</p>
               <form onSubmit={e=>{e.preventDefault();s.cancel(o.id,String(new FormData(e.currentTarget).get('reason')) )}}>
@@ -300,19 +300,41 @@ export function CustomerBag({shop:s}:{shop:Shopping}){
   </div>
 }
 
-function TestPayment({shop,order,state,payment}:{shop:Shopping;order:string;state:string;payment:Payment|undefined}) {
+function TestPayment({shop,order,state,payment,quote}:{quote:Quote;shop:Shopping;order:string;state:string;payment:Payment|undefined}) {
   const [invoice,show] = useState<{id:string;snapshot:Quote}>()
+  const [line,choose]=useState('')
   const path='payments/'+payment?.id
   const delivery=shop.deliveries.find(d=>d.order_id===order)
   if(state==='pending'){
     if(payment?.state==='late') return <p>{t('Payment under review','ගෙවීම පරීක්ෂා කෙරේ','கட்டணம் பரிசீலனையில் உள்ளது')}</p>
     const active=payment && ['approved','pending'].includes(payment.state)
-    if(active && payment.method!=='sandbox') return <p>{t('Awaiting review','පරීක්ෂාව සඳහා යොමු කර ඇත','பரிசீலனைக்காக காத்திருக்கிறது')}</p>
-    return <button disabled={shop.busy} onClick={()=>shop.run(async()=>{
+    if(active && payment.method!=='sandbox') return <p>{t('Awaiting review','පරීක්ෂාව සඳහා යොමු කර ඇත','பரிசீலனைக்காக காத்திருக்கிறது')} · {payment.method} <button disabled={shop.busy} onClick={shop.retry}>Refresh payment</button></p>
+    const simulate=(result:string)=>shop.run(async()=>{
       const intent=active?payment:await request<Payment>('payments',{order_id:order,key:crypto.randomUUID(),method:'sandbox'})
-      await request('payments/'+intent.id+'/simulate',{})
+      await request('payments/'+intent.id+'/'+result,{})
       shop.retry()
-    })}>{t('Simulate payment','පරීක්ෂණ ගෙවීම කරන්න','சோதனைக் கட்டணம் செலுத்து')}</button>
+    })
+    const submit=(method:string,fields:object={})=>shop.run(async()=>{
+      await request('payments',{order_id:order,key:crypto.randomUUID(),method,...fields})
+      shop.retry()
+    })
+    return <>
+      {payment && ['failed','rejected'].includes(payment.state)&&<p>Payment {payment.state}. Try again with a new reference or another method.</p>}
+      <button disabled={shop.busy} onClick={()=>simulate('simulate')}>{t('Simulate payment','පරීක්ෂණ ගෙවීම කරන්න','சோதனைக் கட்டணம் செலுத்து')}</button>
+      <button disabled={shop.busy} onClick={()=>simulate('decline')}>Simulate decline</button>
+      {!active&&<>
+        <button disabled={shop.busy} onClick={()=>submit('cash')}>Request cash review</button>
+        <details><summary>Bank transfer · sandbox</summary>
+          <form onSubmit={e=>{e.preventDefault();void submit('transfer',Object.fromEntries(new FormData(e.currentTarget)))}}>
+            <label>Transfer reference<input name="reference" required pattern="[A-Z0-9][A-Z0-9\-]{3,63}" placeholder="TEST-1234"/></label>
+            <label>Receipt total (LKR)<input name="receipt_total" type="number" required step=".01" min=".01" defaultValue={quote.total}/></label>
+            <label>Slip evidence<input name="evidence" required minLength={4} maxLength={180} placeholder="Test slip number and date"/></label>
+            <small>Use sample details only. Never enter bank credentials.</small>
+            <button disabled={shop.busy}>Submit transfer</button>
+          </form>
+        </details>
+      </>}
+    </>
   }
   if(!payment || (state!=='paid' && state!=='refunded')) return null
   return <>
@@ -321,18 +343,25 @@ function TestPayment({shop,order,state,payment}:{shop:Shopping;order:string;stat
     })}>{t('View test invoice','පරීක්ෂණ ඉන්වොයිසිය බලන්න','சோதனை விலைப்பட்டியல்')}</button>
     {invoice && <div><p>{t('Test invoice','පරීක්ෂණ ඉන්වොයිසිය','சோதனை விலைப்பட்டியல்')} · {invoice.id}</p><Summary quote={invoice.snapshot} site={delivery?.site}/></div>}
     {delivery && (state==='paid' || delivery.stage==='refunded') && <DeliveryStatus shop={shop} delivery={delivery}/>}
-    {state==='paid' && delivery?.stage==='queued' && (payment.refund && payment.refund.state!=='rejected'
+    {payment.adjustments.map(a=><p key={a.id}>Credited · {quote.lines[a.line].sku} × {a.units} · LKR {a.amount}</p>)}
+    {state==='paid' && delivery?.stage==='queued' && (payment.refund && !['partial','rejected'].includes(payment.refund.state)
       ? <p>{t('Refund requested','මුදල් ආපසු ඉල්ලා ඇත','திருப்பித் தரக் கோரப்பட்டது')}</p>
       : <form onSubmit={e=>{
           e.preventDefault()
-          const reason=String(new FormData(e.currentTarget).get('reason'))
+          const fields=new FormData(e.currentTarget)
+          const reason=String(fields.get('reason'))
           void shop.run(async()=>{
-            await request(path+'/refunds',{key:crypto.randomUUID(),reason})
+            await request(path+'/refunds',{key:crypto.randomUUID(),reason,...(line===''?{}:{line:Number(line),units:Number(fields.get('units'))})})
             shop.retry()
           })
         }}>
+        <label>Refund scope<select value={line} onChange={e=>choose(e.target.value)}>
+          <option value="">Full remaining balance</option>
+          {quote.lines.map((x,i)=><option key={i} value={i}>{x.sku} · {x.name}</option>)}
+        </select></label>
+        {line!==''&&<label>Refund units<input required type="number" name="units" min="1" max={quote.lines[Number(line)].units} defaultValue="1"/></label>}
         <input required maxLength={80} name="reason" placeholder={t('Refund reason','ආපසු ඉල්ලීමට හේතුව','திருப்பிக் கோருவதற்கான காரணம்')}/>
-        <button disabled={shop.busy}>{t('Request full refund','සම්පූර්ණ මුදල ආපසු ඉල්ලන්න','முழுத் தொகையையும் திரும்பக் கோரவும்')}</button>
+        <button disabled={shop.busy}>{line!==''?'Request partial refund':t('Request full refund','සම්පූර්ණ මුදල ආපසු ඉල්ලන්න','முழுத் தொகையையும் திரும்பக் கோரவும்')}</button>
       </form>)}
   </>
 }

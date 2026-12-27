@@ -10,3 +10,11 @@
 .operations [role=status]{background:#e0eadf;border-radius:9px;padding:10px 14px}
 .operations .columns{align-items:start}
 @media(max-width:780px){.operations .columns{grid-template-columns:minmax(0,1fr)}}
+.financeDesk {overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.financeDesk article,.financeDesk details {border:1px solid #d4dfd9;border-radius:12px;margin:12px 0;padding:16px;background:#fff;color:#1c382f}
+.financeDesk summary {cursor:pointer;font-weight:600}
+.financeDesk details {overflow:auto}
+.financeDesk .figures {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+.financeDesk table {min-width:580px;width:100%;text-align:left}
+.financeDesk td {padding:8px;border-top:1px solid #d4dfd9}
+.financeDesk button {margin:6px}

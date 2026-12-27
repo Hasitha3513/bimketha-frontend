@@ -1,5 +1,13 @@
 # BIMKETHA frontend
 
+## Sandbox payments and finance · 06.03–06.07
+
+Use `npm run build:api` with API 0.24.0 and Alembic 0027. A pending order accepts sandbox success or decline, a cash review request, or an uppercase transfer reference with a sample slip note and receipt total. Use a fresh reference after rejection. Refresh payment after staff posting. Select a line and unit count for a partial credit before picking, leaving at least one pack. Full refunds settle the remaining balance. Use the return workflow after handover.
+
+Open Operations → Finance desk (`/operations.html?finance&outlet=hq`). Managers and reviewers enter a reason before reviewing, posting or reconciling. Compare a bank entry against the original transfer. A different operator resolves a variance. Managers can count web cash, inspect audit history, propose a close or reverse a closed manual journal. Another reviewer checks the proposal before a manager posts it. Refresh after actions in another session. A changed ledger needs a fresh close proposal.
+
+Use synthetic data only. The desk uses the paired API and leaves the standalone demo books separate. The backend runs the paired journey in `tests/browser_finance.mjs`.
+
 ## Checkout and order center · 05.04–05.06
 
 Build with `npm run build:api` against API 0.23.0 and Alembic 0026. Open the storefront bag to review availability, bag version, packaging and quote validity. Send as a gift applies one design and recipient to the current bag. The package count divides the existing units. To reuse a collected gift, follow Review collected gift in the community view while that bag version is still current. Use synthetic addresses and gift messages.

@@ -41,7 +41,7 @@ export async function request<T>(path: string, data?: object, signal?: AbortSign
   }
   // Only these command families persist an actor/key snapshot for safe replay.
   const replay = method === 'POST' && data && 'key' in data && typeof data.key === 'string' &&
-    data.key.length > 0 && /^(orders|quotes|outlets\/[^/]+\/(records|operations|tickets|order-center\/[0-9a-f-]+|membership|engagement\/(mine|staff))|records\/[^/]+\/[^/]+)$/.test(path)
+    data.key.length > 0 && /^(payments|payments\/[0-9a-f-]+\/refunds|orders|quotes|outlets\/[^/]+\/(finance\/(cash|statements)|records|operations|tickets|order-center\/[0-9a-f-]+|membership|engagement\/(mine|staff))|records\/[^/]+\/[^/]+)$/.test(path)
   for (let attempt = 0; ; attempt++) {
     const retry = attempt === 0 && (method === 'GET' || replay)
     try {
