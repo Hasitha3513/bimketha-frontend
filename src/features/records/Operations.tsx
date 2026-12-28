@@ -1,3 +1,4 @@
+import {Registration,RestrictedLookup,registration} from './Evidence'
 import {PeriodReview,type Selection} from './PeriodReview'
 import {OutcomeActions} from './OutcomeActions'
 import {ModulePicker} from './ModulePicker'
@@ -15,7 +16,7 @@ import './operations.css'
 
 type Fields = Record<string,string>
 type Staff = {account:string;name:string;role:string}
-type Spec = {period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
+type Spec = {registry?:string|null;period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
   fields:{label:string; kind:string; options?:string[]; required:boolean}[]; options:string[]}
 type Source = {id:string;label:string;fields:Fields;version:string}
 type Row = {id:string;reviewer:string|null;state:string;maker:string;version:number;source:Source|null;assignee:string;
@@ -156,7 +157,7 @@ function Operations(){
       const active=directory.find(s=>s.code===code)
       const [records,links]=await Promise.all([
         active?request<Row[]>(base+'records?code='+code):[],
-        (active?.lookup||((active?.reference||active?.assistance)&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
+        (active?.lookup||((active?.reference||active?.assistance||active?.registry==="Document")&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
       ])
       if(!current)return
       setPeers(profile.memberships.filter(m=>m.role==="manager"&&m.outlet!==outlet).map(m=>m.outlet))
@@ -192,6 +193,8 @@ function Operations(){
     const read=(k:string)=>String(data.get(k)||'')
     const fields=worksheetFields(spec,data,linked)
     const options=Object.fromEntries(spec.options.filter(k=>read('option-'+k)).map(k=>[k,read('option-'+k)]))
+    if(spec.registry&&source&&!linked)return
+    if(spec.registry&&!linked)for(const k of registration)if(read('register-'+k))options[k]=read('register-'+k)
     if(spec.period&&period===null)return
     if(period?.statement)options['Statement total']=period.statement
     void run(edit?'records/'+edit.id+'/edit':base+'records',{...command(reason),code,fields,options,
@@ -242,20 +245,26 @@ function Operations(){
         </select></label>}
         {spec.lookup&&<label>Source<select value={source} onChange={e=>setSource(e.target.value)}>
           <option value="">Manual entry · draft only</option>{sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
-        {spec.assistance&&<label>Use outlet records · {spec.assistance}
+         {spec.registry&&spec.registry!=='Document'&&<>
+          <RestrictedLookup key={[code,refresh,edit?.id].join('/')} path={base+'workspaces/'+code+'/evidence'} kind={spec.registry} previous={edit?.source?.id}
+            onSelect={s=>{setSources(s?[s]:[]);setSource(s===null?'!':s?.id||'')}}/>
+          <small>Use aliases only. For NIC, mobile, QR or bank numbers use REF- followed by letters and up to four final digits. Never enter credentials or unmasked details.</small>
+        </>}
+        {(spec.assistance||spec.registry==='Document')&&<label>Use outlet records · {spec.assistance||'Approved document'}
           <select value={source} name="assistance" onChange={e=>setSource(e.target.value)}>
             <option value="">External evidence only</option>
             {source&&!linked&&<option value={source} disabled>Source unavailable</option>}
             {sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </label>}
-        {spec.assistance&&linked&&<p className="sourceStatus">From outlet records · {Object.keys(linked.fields).join(', ')}. Check all remaining fields against your evidence.</p>}
-        {period!==null&&!linked&&!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. Approval alone does not execute transactions.</p>}
+        {(spec.registry||spec.assistance)&&linked&&<p className="sourceStatus">From outlet records · {Object.keys(linked.fields).join(', ')}. Check all remaining fields against your evidence.</p>}
+        {period!==null&&!source&&!linked&&!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. Approval alone does not execute transactions.</p>}
         {(spec.lookup||spec.reference)&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
         {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
         {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
         {spec.execution_hint&&<p className="sourceStatus">{spec.execution_hint}</p>}
-        {period!==null&&<form data-workspace={code} key={[code,period?.line.source.version,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
+        {period!==null&&(!spec.registry||!source||linked)&&<form data-workspace={code} key={[code,period?.line.source.version,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
+          {!linked&&(spec.registry==='Document'||spec.registry==='Restricted reference')&&<Registration previous={edit?.options}/>}
           {spec.reference&&linked&&<small>Linked fields come from the selected record. Refresh before submitting if it has changed.</small>}
           {spec.fields.map(({label,options,kind,required})=>label==='Manager PIN'?
             <small key={label}>Use the approval reference as evidence. Never enter a manager PIN.<input type="hidden" name={'value-'+label} value=""/></small>:
@@ -289,14 +298,16 @@ function Operations(){
           r.state==='reversal_approved'?(own?['reverse','cancel_reverse']:[]):
           r.state==='reversed'?[]:
           own&&r.state==='applied'&&spec.reversal&&!spec.reversal.startsWith('Final')?['request_reverse','archive']:
-          own? r.state==='archived'?['restore']:r.state==='submitted'?['withdraw']:['archive']:[]
+          own? r.state==='archived'?r.options['Evidence ID']&&r.assessment.signoff?[]:['restore']:r.state==='submitted'?['withdraw']:['archive']:[]
         const read=(spec.lookup||spec.reference)&&!spec.action
         const manual=!read&&!spec.action
         const revision=r.id+'/'+r.version
         const verified=checked===revision
-        const stale=(read||spec.assistance&&manager)&&(!spec.reference||manager)&&r.source&&!snapshotMatches(r.source,sources)
+        const stale=(read||(spec.assistance||spec.registry==="Document")&&manager)&&(!spec.reference||manager)&&r.source&&!snapshotMatches(r.source,sources)
         return <details data-record={r.id} key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
+          {r.options['Evidence ID']&&r.state==='approved'&&<p>Archiving withdraws this edition permanently. Earlier editions will stay unavailable.</p>}
+          {spec.registry&&r.source&&<p className="sourceStatus">{stale?'Document superseded or withdrawn':'Evidence rechecked at submission and approval'} · {r.source.label}</p>}
           {spec.assistance&&r.source&&<p className="sourceStatus" data-stale={!!stale}>
             {stale?'Source changed · historical values': 'Outlet snapshot'} · {Object.keys(r.source.fields).join(', ')}. Other values require staff verification.
           </p>}
@@ -310,7 +321,7 @@ function Operations(){
           {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':spec.reference&&!manager?'Reference will be rechecked on approval':'Source matches latest refresh'}</p>}
           <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||(r.assessment.signoff?'Review recorded':'—')})}}/>
           <div className="bar">
-            {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{selectPeriod(spec.period&&r.source?null:undefined);setEdit(r);setSource(spec.period?'':r.source?.id||'')}}>Edit</button>}
+            {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{selectPeriod(spec.period&&r.source?null:undefined);setEdit(r);if(spec.registry&&spec.registry!=='Document')setSources([]);setSource(spec.period?'':r.source?.id||'')}}>Edit</button>}
             {actions.map(a=>{
               const review=['approve','reject'].includes(a)
               return <button key={a} disabled={!reason.trim()||(manual&&a==='approve'&&!verified)||(a==='submit'&&(!r.assessment.allowed||!!stale))||(['approve','submit'].includes(a)&&!!read&&(!r.source||!!stale||!r.evidence))}

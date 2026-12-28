@@ -281,3 +281,7 @@ Use the downloadable header with synthetic records in this environment. Run dry 
 ### Stage I period reports and reconciliation
 
 With API 0.35.0, managers can load 26 period reports and 15 statement checks from Operations. Dates use Colombo calendar days. Compare outlets in UX-06-045 using a separate manager grant for each outlet. Only the current outlet is saved. Statement checks require an exact closing total and independent evidence. Traffic and tax use approved manual entries with evidence in the form `Daily YYYY-MM-DD reference`. Missing days are excluded. Reviewers must check coverage, references and staff fields before approval. No accounting entries are posted.
+
+### Stage I.03 and I.04 evidence
+
+API 0.36.0 adds restricted reference checks and a document register in Operations. Use the customer account ID for explicit offer preferences or an open shift ID for register status. For external evidence, enter redacted values, tick “Register a checked copy for reuse” and submit an issuer reference, edition and validity dates for independent approval. Select a current document or enter the exact restricted reference as its registering manager. Approval never sends messages, logs in a cashier or authorizes payments. Archiving a registered approval withdraws it permanently.
