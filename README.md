@@ -65,6 +65,10 @@ Use `npm run build:api` for the isolated `dist-api/` bundle. Serve it on a separ
 
 In the API studio, publish a page per locale with slug `seasonal-theme` and body `classic` or `festive`. The `agent-example` page takes a whole sample percentage from 1 to 100. Both require independent review. The public calculator defaults to a 5% illustration and cannot set partner rates or create payments. The appearance selector follows device time unless overridden. Comparison choices last for the current tab.
 
+### Stage F worksheet checks
+
+With API 0.34.0 open `/admin.html?outlet=hq#records?module=UX-06-018` as an outlet manager. Choose an outlet record before entering observations. Changing the source resets the form. Check worksheet compares the physical count with recorded stock without saving. The preview identifies which fields came from the outlet and which need staff verification. Reviewers confirm the saved evidence separately. A preview never posts or approves a transaction.
+
 These URLs mount the existing API views. Full visual editor parity, other legacy screens and device display integration remain separate work. The guest bag is temporary until server merge. Offline POS receipts are queued separately. No demo business state is imported. `npm run build` and `npm run dev` retain the demo entry points documented below. No hosting rules changed.
 
 Run `npm run lint && npm test && npm run build:api`. The paired backend's `BIMKETHA_API_BUILD=1 pytest -q tests/browser_catalog.py` serves this bundle on loopback TLS with a disposable migrated PostgreSQL database.

@@ -43,3 +43,6 @@
 
 .operations .sourceStatus{padding:.65rem .85rem;border-left:3px solid #47725c;background:#edf5ef;color:#234b36;overflow-wrap:anywhere}
 .operations .sourceStatus[data-stale=true]{border-color:#a65819;background:#fff3e1;color:#783910}
+.operations .worksheetCheck{grid-column:1/-1;background:#f1f6ef;border-radius:12px;padding:14px;overflow-wrap:anywhere}
+.operations .worksheetCheck [data-preview]{margin-top:12px;border-left:3px solid #2c6551;padding-left:12px}
+.operations .worksheetCheck p{margin:6px 0}
