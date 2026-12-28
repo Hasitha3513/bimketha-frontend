@@ -1,3 +1,4 @@
+import {ObservationLookup} from './ObservationLookup'
 import {SimulationPolicy} from './SimulationPolicy'
 import {Registration,RestrictedLookup,registration} from './Evidence'
 import {PeriodReview,type Selection} from './PeriodReview'
@@ -17,7 +18,7 @@ import './operations.css'
 
 type Fields = Record<string,string>
 type Staff = {account:string;name:string;role:string}
-type Spec = {assumptions?:Fields|null;terms?:string[]|null;registry?:string|null;period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
+type Spec = {readings?:string[]|null;assumptions?:Fields|null;terms?:string[]|null;registry?:string|null;period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
   fields:{label:string; kind:string; options?:string[]; required:boolean}[]; options:string[]}
 type Source = {id:string;label:string;fields:Fields;version:string}
 type Row = {id:string;reviewer:string|null;state:string;maker:string;version:number;source:Source|null;assignee:string;
@@ -117,6 +118,7 @@ function Operations(){
   const [rows,setRows]=useState<Row[]>([])
   const [sources,setSources]=useState<Source[]>([])
   const [source,chooseSource]=useState('')
+  const [subject,setSubject]=useState('')
   const [bound,bind]=useState<Source>()
   function setSource(id:string){bind(undefined);chooseSource(id)}
   const [edit,setEdit]=useState<Row>()
@@ -200,6 +202,10 @@ function Operations(){
     const fields=worksheetFields(spec,data,linked)
     const options=Object.fromEntries(spec.options.filter(k=>read('option-'+k)).map(k=>[k,read('option-'+k)]))
     if(scenario&&source&&(!linked||!bound))return
+    if(spec.readings){
+      if((source||edit?.source)&&!linked)return
+      if(linked){options.Operation=linked.id;options.Subject=subject}
+    }
     if(spec.registry&&source&&!linked)return
     if(spec.registry&&!linked)for(const k of registration)if(read('register-'+k))options[k]=read('register-'+k)
     if(spec.period&&period===null)return
@@ -246,6 +252,11 @@ function Operations(){
       onDraft={()=>{setSource('');setEdit(undefined);setMessage('Draft saved · independent approval required');reload(n=>n+1)}}/>}
     {spec&&<div className={manager?'columns':''}>
       {manager&&<section><h2>{edit?'Revise draft':'New record'}</h2><p>{spec.task}</p>
+        {spec.readings&&<ObservationLookup key={[code,edit?.id,refresh].join('/')} path={base+'workspaces/'+code+'/observation'}
+          previous={edit?.source?edit.options:undefined} select={(s,alias)=>{
+            setSources(s?[s]:[]);setSubject(alias);setSource(s?.id||edit?.source?.id||'')
+          }}/>}
+        {spec.readings&&linked&&<p className="sourceStatus">Signed test event · {Object.keys(linked.fields).join(', ')}. Check other fields independently.</p>}
         {spec.period&&<PeriodReview peers={peers} key={[spec.code,refresh,edit?.id].join('/')} path={base+'workspaces/'+spec.code+'/period'} code={spec.code} reconcile={spec.period==='reconcile'} select={selectPeriod} previous={edit?.source?.id}/>}
         {spec.period&&period&&<p className="sourceStatus">Period record · {period.line.source.label}. Check remaining fields against independent evidence.</p>}
         {spec.reference&&<label>Linked {spec.reference}<select name="business_id" value={source} onChange={e=>setSource(e.target.value)}>
@@ -273,7 +284,7 @@ function Operations(){
         {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
         {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
         {spec.execution_hint&&<p className="sourceStatus">{spec.execution_hint}</p>}
-        {period!==null&&(!spec.registry||!source||linked)&&<form data-workspace={code} key={[code,period?.line.source.version,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
+        {period!==null&&(!(spec.registry||spec.readings)||!source||linked)&&<form data-workspace={code} key={[code,period?.line.source.version,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
           {!linked&&(spec.registry==='Document'||spec.registry==='Restricted reference')&&<Registration previous={edit?.options}/>}
           {spec.reference&&linked&&<small>Linked fields come from the selected record. Refresh before submitting if it has changed.</small>}
           {spec.fields.map(({label,options,kind,required})=>label==='Manager PIN'?
@@ -318,6 +329,7 @@ function Operations(){
         return <details data-record={r.id} key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
           {r.options['Evidence ID']&&r.state==='approved'&&<p>Archiving withdraws this edition permanently. Earlier editions will stay unavailable.</p>}
+          {spec.readings&&<p className="sourceStatus">{r.source?r.source.label:'Manual evidence · device or provider result unverified.'}</p>}
           {scenario&&r.source&&<p className="sourceStatus">Scenario only · no live action · {r.source.label}</p>}
           {spec.registry&&r.source&&<p className="sourceStatus">{stale?'Document superseded or withdrawn':'Evidence rechecked at submission and approval'} · {r.source.label}</p>}
           {spec.assistance&&r.source&&<p className="sourceStatus" data-stale={!!stale}>
@@ -333,7 +345,7 @@ function Operations(){
           {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':spec.reference&&!manager?'Reference will be rechecked on approval':'Source matches latest refresh'}</p>}
           <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||(r.assessment.signoff?'Review recorded':'—')})}}/>
           <div className="bar">
-            {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{selectPeriod(spec.period&&r.source?null:undefined);setEdit(r);if(spec.registry&&spec.registry!=='Document')setSources([]);setSource(spec.period?'':r.source?.id||'')}}>Edit</button>}
+            {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{selectPeriod(spec.period&&r.source?null:undefined);setEdit(r);if(spec.readings||spec.registry&&spec.registry!=='Document')setSources([]);setSource(spec.period?'':r.source?.id||'')}}>Edit</button>}
             {actions.map(a=>{
               const review=['approve','reject'].includes(a)
               return <button key={a} disabled={!reason.trim()||(manual&&a==='approve'&&!verified)||(a==='submit'&&(!r.assessment.allowed||!!stale))||(['approve','submit'].includes(a)&&!!read&&(!r.source||!!stale||!r.evidence))}

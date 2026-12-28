@@ -289,3 +289,7 @@ API 0.36.0 adds restricted reference checks and a document register in Operation
 ### Stage I.05 and I.06 comparisons
 
 Use an independently approved manual worksheet as the original for a staff comparison. Change a quantity, check the displayed units, preview and save the alternative separately. For policy simulations, draft the terms under Simulation policy in Operations. An independent reviewer follows Review policy and history to approve the sandbox revision. Refresh, select the approved version and preview the sample. Changed inputs and new revisions require a new preview. No preview or approval changes live settings or posts a transaction.
+
+### Stage I.07 device and provider evidence
+
+With API 0.38.0, open Device or provider evidence in Operations and check an adapter operation UUID and subject alias. A timely signed observation supplies locked values. Missing or late evidence leaves manual review available. A recorded event can report a failure. Independent review cannot trigger a payment, a hardware command or a restore. Adapter signing keys belong only on the server and the authorized test adapter.
