@@ -1,3 +1,4 @@
+import {SimulationPolicy} from './SimulationPolicy'
 import {Registration,RestrictedLookup,registration} from './Evidence'
 import {PeriodReview,type Selection} from './PeriodReview'
 import {OutcomeActions} from './OutcomeActions'
@@ -16,7 +17,7 @@ import './operations.css'
 
 type Fields = Record<string,string>
 type Staff = {account:string;name:string;role:string}
-type Spec = {registry?:string|null;period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
+type Spec = {assumptions?:Fields|null;terms?:string[]|null;registry?:string|null;period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
   fields:{label:string; kind:string; options?:string[]; required:boolean}[]; options:string[]}
 type Source = {id:string;label:string;fields:Fields;version:string}
 type Row = {id:string;reviewer:string|null;state:string;maker:string;version:number;source:Source|null;assignee:string;
@@ -57,13 +58,13 @@ function Decision({row}:{row:Row}){
     {!row.assessment.execution&&receipt.scope==='Proposal'&&!receipt.prepared&&<p>Review only. Create a new proposal with the action details to execute it.</p>}
   </section>
 }
-type Estimate = {summary:string;allowed:boolean;verified_fields:string[];supplied_fields:string[]}
+type Estimate = {source?:Source;summary:string;allowed:boolean;verified_fields:string[];supplied_fields:string[]}
 
 function worksheetFields(spec:Spec, data:FormData, linked?:Source):Fields{
   return Object.fromEntries(spec.fields.map(({label})=>[label,linked?.fields[label]??String(data.get('value-'+label)||'')]))
 }
 
-function WorksheetCheck({spec,linked,statement}:{spec:Spec;linked?:Source;statement?:string}){
+function WorksheetCheck({spec,linked,statement,bind}:{bind:(s?:Source)=>void;spec:Spec;linked?:Source;statement?:string}){
   const [result,show]=useState<Estimate>()
   const [error,report]=useState('')
   const [checking,wait]=useState(false)
@@ -71,22 +72,22 @@ function WorksheetCheck({spec,linked,statement}:{spec:Spec;linked?:Source;statem
   const sequence=useRef(0)
   useEffect(()=>{
     const form=button.current?.form
-    const reset=()=>{sequence.current++;show(undefined);report('');wait(false)}
+    const reset=()=>{bind();sequence.current++;show(undefined);report('');wait(false)}
     form?.addEventListener('input',reset)
     return ()=>{sequence.current++;form?.removeEventListener('input',reset)}
-  },[])
+  },[bind])
   async function preview(){
     const form=button.current?.form
     if(!form||checking)return
     const fields=worksheetFields(spec,new FormData(form),linked)
     const current=++sequence.current
-    wait(true);show(undefined);report('')
+    bind();wait(true);show(undefined);report('')
     try{
-      const response=await request<Estimate>(base+'workspaces/'+spec.code+'/preview',{fields,source:linked,statement})
-      if(sequence.current===current)show(response)
+      const response=await request<Estimate>(base+'workspaces/'+spec.code+(linked&&(spec.terms||spec.assumptions)?'/scenario':'/preview'),{fields,source:linked,statement})
+      if(sequence.current===current){show(response);if(response.allowed)bind(response.source)}
     }catch(e){
       if(sequence.current===current)report(e instanceof ApiError&&e.status===409?
-        'Source changed. Refresh and check the latest values.':e instanceof ApiError?e.message:'Check unavailable.')
+        'Source changed. Refresh and check the latest values.':spec.assumptions&&linked?'Change a numeric assumption and check its units.':e instanceof ApiError?e.message:'Check unavailable.')
     }finally{if(sequence.current===current)wait(false)}
   }
   return <div className="worksheetCheck">
@@ -94,6 +95,7 @@ function WorksheetCheck({spec,linked,statement}:{spec:Spec;linked?:Source;statem
     {error&&<p role="alert">{error}</p>}
     {result&&<div aria-live="polite" data-preview={spec.code}>
       <strong>{result.allowed?'Ready for review':'On hold'} · {result.summary}</strong>
+      {result.source&&<p>{result.source.label}</p>}
       <p>From outlet records · {result.verified_fields.join(', ')||'None'}</p>
       <p>Staff supplied · {result.supplied_fields.join(', ')||'None'}</p>
       <small>Preview only. Saving and independent approval remain separate.</small>
@@ -114,7 +116,9 @@ function Operations(){
   const [me,setMe]=useState('')
   const [rows,setRows]=useState<Row[]>([])
   const [sources,setSources]=useState<Source[]>([])
-  const [source,setSource]=useState('')
+  const [source,chooseSource]=useState('')
+  const [bound,bind]=useState<Source>()
+  function setSource(id:string){bind(undefined);chooseSource(id)}
   const [edit,setEdit]=useState<Row>()
   const [history,setHistory]=useState<Event[]>([])
   const [items,setItems]=useState<Item[]>([])
@@ -130,6 +134,8 @@ function Operations(){
   const [period,selectPeriod]=useState<Selection|null>()
   const linked=period?.line.source??sources.find(s=>s.id===source)
   const evidenceRef=['UX-09-012','UX-11-007'].includes(code)?linked?.id:undefined
+  const scenario=!!(spec?.assumptions||spec?.terms)
+  const original=spec?.assumptions?rows.find(r=>r.id===source):undefined
   const manager=role==='manager'
   function switchCode(next:string){
     selectPeriod(undefined);setChecked('');setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
@@ -157,12 +163,12 @@ function Operations(){
       const active=directory.find(s=>s.code===code)
       const [records,links]=await Promise.all([
         active?request<Row[]>(base+'records?code='+code):[],
-        (active?.lookup||((active?.reference||active?.assistance||active?.registry==="Document")&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
+        (active?.lookup||((active?.terms||active?.assumptions||active?.reference||active?.assistance||active?.registry==="Document")&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
       ])
       if(!current)return
       setPeers(profile.memberships.filter(m=>m.role==="manager"&&m.outlet!==outlet).map(m=>m.outlet))
       setActor(profile.name+" · "+access+" · "+profile.id);setPersonal(file);setMe(profile.id);setRole(access);setSpecs(directory);setTickets(mine);setItems(work)
-      setTeam(members);setRows(records);setSources(links)
+      bind(undefined);setTeam(members);setRows(records);setSources(links)
       setMessage(m=>m==='Loading…'?'Ready':m)
     }
     load().catch(error=>{
@@ -193,12 +199,13 @@ function Operations(){
     const read=(k:string)=>String(data.get(k)||'')
     const fields=worksheetFields(spec,data,linked)
     const options=Object.fromEntries(spec.options.filter(k=>read('option-'+k)).map(k=>[k,read('option-'+k)]))
+    if(scenario&&source&&(!linked||!bound))return
     if(spec.registry&&source&&!linked)return
     if(spec.registry&&!linked)for(const k of registration)if(read('register-'+k))options[k]=read('register-'+k)
     if(spec.period&&period===null)return
     if(period?.statement)options['Statement total']=period.statement
     void run(edit?'records/'+edit.id+'/edit':base+'records',{...command(reason),code,fields,options,
-      due:read('due'),assignee:read('owner')||null,evidence:read('proof'),business_id:spec.reference?linked?.id:null,source:linked,version:edit?.version})
+      due:read('due'),assignee:read('owner')||null,evidence:read('proof'),business_id:spec.reference?linked?.id:null,source:scenario?bound:linked,version:edit?.version})
   }
   function work(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
@@ -235,6 +242,8 @@ function Operations(){
       </div>
     </>}
     <fieldset disabled={busy||loading}>
+    {spec?.terms&&<SimulationPolicy key={code+'/'+refresh} code={code} outlet={outlet} terms={spec.terms} reason={reason} manager={manager}
+      onDraft={()=>{setSource('');setEdit(undefined);setMessage('Draft saved · independent approval required');reload(n=>n+1)}}/>}
     {spec&&<div className={manager?'columns':''}>
       {manager&&<section><h2>{edit?'Revise draft':'New record'}</h2><p>{spec.task}</p>
         {spec.period&&<PeriodReview peers={peers} key={[spec.code,refresh,edit?.id].join('/')} path={base+'workspaces/'+spec.code+'/period'} code={spec.code} reconcile={spec.period==='reconcile'} select={selectPeriod} previous={edit?.source?.id}/>}
@@ -250,7 +259,8 @@ function Operations(){
             onSelect={s=>{setSources(s?[s]:[]);setSource(s===null?'!':s?.id||'')}}/>
           <small>Use aliases only. For NIC, mobile, QR or bank numbers use REF- followed by letters and up to four final digits. Never enter credentials or unmasked details.</small>
         </>}
-        {(spec.assistance||spec.registry==='Document')&&<label>Use outlet records · {spec.assistance||'Approved document'}
+        {scenario&&<p>{spec.terms?'Select the approved revision and enter sample inputs. This cannot change a live rule.':'Use an approved original and change at least one assumption. Save a manual worksheet and have it approved to create an original.'}</p>}
+        {(scenario||spec.assistance||spec.registry==='Document')&&<label>Use outlet records · {spec.terms?'Simulation policy':spec.assumptions?'Original scenario':spec.assistance||'Approved document'}
           <select value={source} name="assistance" onChange={e=>setSource(e.target.value)}>
             <option value="">External evidence only</option>
             {source&&!linked&&<option value={source} disabled>Source unavailable</option>}
@@ -268,10 +278,10 @@ function Operations(){
           {spec.reference&&linked&&<small>Linked fields come from the selected record. Refresh before submitting if it has changed.</small>}
           {spec.fields.map(({label,options,kind,required})=>label==='Manager PIN'?
             <small key={label}>Use the approval reference as evidence. Never enter a manager PIN.<input type="hidden" name={'value-'+label} value=""/></small>:
-            <label key={label}>{label}
-            {options?<select name={'value-'+label} required={required} disabled={linked?.fields[label]!=null} defaultValue={linked?.fields[label]??edit?.fields[label]??''}><option value="">Select</option>{options.map(o=><option key={o}>{o}</option>)}</select>:
+            <label key={label}>{label}{spec.assumptions?.[label]&&<small> · {spec.assumptions[label]}{original&&' · Original '+original.fields[label]}</small>}
+            {options?<select name={'value-'+label} required={required} disabled={linked?.fields[label]!=null} defaultValue={linked?.fields[label]??edit?.fields[label]??original?.fields[label]??''}><option value="">Select</option>{options.map(o=><option key={o}>{o}</option>)}</select>:
             <input name={'value-'+label} required={required} maxLength={180} readOnly={linked?.fields[label]!=null}
-              defaultValue={linked?.fields[label]??edit?.fields[label]??''} type={['date','time'].includes(kind)?kind:'text'} placeholder={kind}/>}</label>)}
+              defaultValue={linked?.fields[label]??edit?.fields[label]??original?.fields[label]??''} type={['date','time'].includes(kind)?kind:'text'} placeholder={kind}/>}</label>)}
           {code==='UX-13-004'&&<small>To include an expense in budget actuals, enter both month (YYYY-MM) and cost centre.</small>}
           {code==='UX-13-012'&&<small>Actual is a worksheet estimate. The active budget below uses posted expenses for this month and centre.</small>}
           {code==='UX-06-009'&&<small>Role must match the active staff grant. Manage grants and revocations in Staff &amp; approvals.</small>}
@@ -283,8 +293,9 @@ function Operations(){
           <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
           <label>Due date<input required type="date" name="due" defaultValue={edit?.due}/></label>
           <label>Evidence · {spec.proof}<input name="proof" readOnly={!!evidenceRef} defaultValue={evidenceRef??edit?.evidence}/></label>
-          {spec.preview&&(!source||linked)&&<WorksheetCheck spec={spec} linked={linked} statement={period?.statement}/>}
-          <button className="solid" disabled={!reason.trim()||!!spec.assistance&&!!source&&!linked}>Save draft</button>
+          {source&&scenario&&<small>Check the worksheet after any change before saving.</small>}
+          {spec.preview&&(!source||linked)&&<WorksheetCheck bind={bind} spec={spec} linked={linked} statement={period?.statement}/>}
+          <button className="solid" disabled={!reason.trim()||scenario&&!!source&&!bound||!!spec.assistance&&!!source&&!linked}>Save draft</button>
           {edit&&<button type="button" onClick={()=>{selectPeriod(undefined);setEdit(undefined);setSource('')}}>Cancel edit</button>}
         </form>}
       </section>}
@@ -307,6 +318,7 @@ function Operations(){
         return <details data-record={r.id} key={r.id}><summary>{r.state} · v{r.version} · {r.due}</summary>
           <small>{r.id} · Assigned to {r.assignee}</small><p>{r.assessment.summary}</p>
           {r.options['Evidence ID']&&r.state==='approved'&&<p>Archiving withdraws this edition permanently. Earlier editions will stay unavailable.</p>}
+          {scenario&&r.source&&<p className="sourceStatus">Scenario only · no live action · {r.source.label}</p>}
           {spec.registry&&r.source&&<p className="sourceStatus">{stale?'Document superseded or withdrawn':'Evidence rechecked at submission and approval'} · {r.source.label}</p>}
           {spec.assistance&&r.source&&<p className="sourceStatus" data-stale={!!stale}>
             {stale?'Source changed · historical values': 'Outlet snapshot'} · {Object.keys(r.source.fields).join(', ')}. Other values require staff verification.

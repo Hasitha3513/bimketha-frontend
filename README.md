@@ -285,3 +285,7 @@ With API 0.35.0, managers can load 26 period reports and 15 statement checks fro
 ### Stage I.03 and I.04 evidence
 
 API 0.36.0 adds restricted reference checks and a document register in Operations. Use the customer account ID for explicit offer preferences or an open shift ID for register status. For external evidence, enter redacted values, tick “Register a checked copy for reuse” and submit an issuer reference, edition and validity dates for independent approval. Select a current document or enter the exact restricted reference as its registering manager. Approval never sends messages, logs in a cashier or authorizes payments. Archiving a registered approval withdraws it permanently.
+
+### Stage I.05 and I.06 comparisons
+
+Use an independently approved manual worksheet as the original for a staff comparison. Change a quantity, check the displayed units, preview and save the alternative separately. For policy simulations, draft the terms under Simulation policy in Operations. An independent reviewer follows Review policy and history to approve the sandbox revision. Refresh, select the approved version and preview the sample. Changed inputs and new revisions require a new preview. No preview or approval changes live settings or posts a transaction.
