@@ -66,6 +66,7 @@ export function CatalogImports({outlet}:{outlet:string}){
   return <main className="notices templates">
     <a href={'?outlet='+encodeURIComponent(outlet)+'&staff=1'}>Staff controls</a>
     <h1>Catalog imports</h1>
+    <p>Sandbox only. Use synthetic CSV files here. Keep real catalog data offline until migration is approved.</p>
     <p>Sandbox · {outlet} · {desk?.role}</p>
     <p>Use synthetic data only. A dry check saves nothing. Review image rights, translations and prices before independent approval.</p>
     <p role="status">{note}</p>

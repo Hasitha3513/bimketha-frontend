@@ -1,3 +1,4 @@
+import { apiBoundary } from './scripts/api-boundary.ts'
 import { packaging } from './scripts/packaging.ts'
 import { cpSync, existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -7,6 +8,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [
     react(),
+    apiBoundary(),
     {
       name: 'api-entry',
       apply: (_, env) => env.mode === 'api',

@@ -293,3 +293,9 @@ Use an independently approved manual worksheet as the original for a staff compa
 ### Stage I.07 device and provider evidence
 
 With API 0.38.0, open Device or provider evidence in Operations and check an adapter operation UUID and subject alias. A timely signed observation supplies locked values. Missing or late evidence leaves manual review available. A recorded event can report a failure. Independent review cannot trigger a payment, a hardware command or a restore. Adapter signing keys belong only on the server and the authorized test adapter.
+
+### Stage K data separation
+
+The API build checks every emitted JavaScript chunk for the demo bootstrap, catalog defaults, browser catalog store and assumed inventory. Keep the demo build available for local fixtures. Run `npm run build:api` and `npm test` when changing either entry graph. This check covers named modules only. Product names used by the tea guide are display rules, not a price or inventory source. Use only synthetic files in Catalog imports. Prepare private catalog candidates outside both repositories.
+
+Run `node --import tsx scripts/demo-inventory.mjs` to list the demo products. This report deliberately has no import SKUs or opening quantities.
