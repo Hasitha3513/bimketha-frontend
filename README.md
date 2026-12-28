@@ -271,3 +271,9 @@ Customers can enlarge a product photo, zoom to 2× and return to the selected pa
 The web image serves only the output of `npm run build:api`. Open `/?outlet=hq` for the store and `/admin.html?outlet=hq` for operations. The admin shell is public HTML. The API checks the signed-in account and outlet grant before returning the directory or accepting staff commands. The localized shop, offers, product, category and tea guide routes resolve to the storefront. Unknown paths retain their 404 response.
 
 Test with the paired backend's `scripts/build_staging.sh` and `scripts/test_staging.sh` on loopback. The browser script runs from the backend directory and uses its isolated mail capture and disposable HQ manager. No external mailbox or permanent credentials are required.
+
+## Stage H • Catalog preparation
+
+As an outlet manager open Staff controls → Catalog imports. Under Check browser storage before migration, Count local data reports key counts and known cache and media stores on this origin. It reads no ticket contents, sends no inventory and does not clear data. Reconcile unsent POS bills separately on each terminal.
+
+Use the downloadable header with synthetic records in this environment. Run dry check to validate the outlet catalog and decode each distinct packaged image. Missing images block submission in this screen. Edit the CSV to invalidate the preview and check again. Image availability is a browser check. Ownership, commercial terms and publication still need independent review.

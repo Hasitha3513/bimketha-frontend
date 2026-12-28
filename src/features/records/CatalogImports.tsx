@@ -1,5 +1,7 @@
+import {deviceReport} from './deviceInventory'
 import {useState,useEffect} from 'react'
 import {request} from '../catalog/published'
+import {mediaErrors} from './importMedia'
 import './notices.css'
 
 type Step={batch:string;action:string;actor:string;version:number;reason:string;at:string}
@@ -29,6 +31,7 @@ export function CatalogImports({outlet}:{outlet:string}){
   const [reason,explain]=useState('')
   const [note,say]=useState('Loading…')
   const [busy,wait]=useState(false)
+  const [inventory,report]=useState('')
   const [pending,retry]=useState<object>()
   const url=base+'?page='+page
   useEffect(()=>{
@@ -53,6 +56,7 @@ export function CatalogImports({outlet}:{outlet:string}){
       say('Saved · '+result.history.at(-1)?.action)
     })
   }
+  const categories=new Set(trial?.rows.map(row=>row.draft.category)).size
   const latest=batch?.history.at(-1)
   const manager=desk?.role==='manager'
   function action(name:string,label:string){
@@ -63,6 +67,7 @@ export function CatalogImports({outlet}:{outlet:string}){
     <a href={'?outlet='+encodeURIComponent(outlet)+'&staff=1'}>Staff controls</a>
     <h1>Catalog imports</h1>
     <p>Sandbox · {outlet} · {desk?.role}</p>
+    <p>Use synthetic data only. A dry check saves nothing. Review image rights, translations and prices before independent approval.</p>
     <p role="status">{note}</p>
     {pending&&<button disabled={busy} onClick={()=>send(pending)}>Retry original request</button>}
     {desk&&<fieldset disabled={busy||!!pending}>
@@ -73,18 +78,26 @@ export function CatalogImports({outlet}:{outlet:string}){
         <label>CSV file<input type="file" accept=".csv" onChange={e=>{
           const file=e.target.files?.[0]
           clear();edit('')
-          if(file&&file.size<=400000)void run(async()=>edit(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())))
+          if(file&&file.size<=400000)void run(async()=>{
+            try{edit(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()))}
+            catch{say('Cannot read this file. Save a UTF-8 CSV and try again.')}
+          })
           else say('Choose a CSV up to 400 KB.')
         }}/></label>
         <label>CSV content<textarea rows={5} value={text} onChange={e=>{clear();edit(e.target.value)}}/></label>
         <button disabled={!text||text.length>100000} onClick={()=>run(async()=>{
           clear()
           const result=await request<Trial>(base+'/preview',{csv_text:text})
+          if(!result.errors.length){
+            say('Checking product images…')
+            result.errors=await mediaErrors(result.rows)
+          }
           show(result);say(result.errors.length?'Correct errors before submitting':'Dry run passed')
         })}>Run dry check</button>
         {text.length>100000&&<p>Limit 100,000 characters.</p>}
       </section>}
       {trial&&<section><h2>Preview · {trial.rows.length} rows</h2>
+        {!trial.errors.length&&<p>{categories} {categories===1?"category":"categories"} · {trial.rows.length} {trial.rows.length===1?"pack":"packs"} · All images loaded</p>}
         {trial.errors.map((error,i)=><p key={i}>{error}</p>)}<Rows rows={trial.rows}/></section>}
       {batch&&<section><h2>Batch · {batch.rows.length} rows</h2>
         {batch.history.map(s=><p key={s.version}>#{s.version} · {s.action} · {s.reason} · {s.at} · {s.actor}</p>)}
@@ -101,6 +114,12 @@ export function CatalogImports({outlet}:{outlet:string}){
           {manager&&latest&&action('withdraw','Withdraw import')}
         </nav>
       </>}
+      {manager&&<details>
+        <summary>Check browser storage before migration</summary>
+        <p>This browser and origin only. Counts do not identify demo records. Nothing is uploaded or deleted.</p>
+        <button onClick={()=>void run(async()=>report(await deviceReport()))}>Count local data</button>
+        {inventory&&<p aria-live="polite">{inventory}</p>}
+      </details>}
       <h2>Recent batches · Page {page+1}</h2>
       {desk.batches.map(row=><p key={row.batch}><button onClick={()=>run(async()=>{
         clear();select(await request<Batch>(base+'/'+row.batch))
