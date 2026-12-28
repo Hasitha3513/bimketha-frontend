@@ -265,3 +265,9 @@ After building, run `npm run e2e` for desktop Chromium, tablet Firefox and mobil
 The API build reads localized pages from the selected outlet’s published engagement library. In the studio, use story-01 and story-02 for ordered scenes, faq- followed by a topic for questions, and academy, contact, privacy, terms, refund or shipping for individual pages. Use the site slug displayed in Delivery settings for town listings. The source and collection outlets must both enable the connection. The title is the town and the body supplies the address and hours. Submit each locale for independent approval before publication.
 
 Customers can enlarge a product photo, zoom to 2× and return to the selected pack. Policies are also available in the bag. Contact and course actions require sign-in. The backend browser suite exercises these paths with the API build using `BIMKETHA_API_BUILD=1 pytest -q tests/browser_catalog.py -k information` against disposable PostgreSQL.
+
+## Stage G • Docker API package
+
+The web image serves only the output of `npm run build:api`. Open `/?outlet=hq` for the store and `/admin.html?outlet=hq` for operations. The admin shell is public HTML. The API checks the signed-in account and outlet grant before returning the directory or accepting staff commands. The localized shop, offers, product, category and tea guide routes resolve to the storefront. Unknown paths retain their 404 response.
+
+Test with the paired backend's `scripts/build_staging.sh` and `scripts/test_staging.sh` on loopback. The browser script runs from the backend directory and uses its isolated mail capture and disposable HQ manager. No external mailbox or permanent credentials are required.
