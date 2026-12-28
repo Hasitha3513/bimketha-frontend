@@ -46,3 +46,8 @@
 .operations .worksheetCheck{grid-column:1/-1;background:#f1f6ef;border-radius:12px;padding:14px;overflow-wrap:anywhere}
 .operations .worksheetCheck [data-preview]{margin-top:12px;border-left:3px solid #2c6551;padding-left:12px}
 .operations .worksheetCheck p{margin:6px 0}
+.operations .periodReview{background:#f2f7f3;border:1px solid #bdd2c4;border-radius:12px;padding:14px;margin-bottom:16px;overflow-wrap:anywhere}
+.periodReview summary{cursor:pointer;font-weight:700}
+.periodReview .bar{display:flex;flex-wrap:wrap;gap:8px}
+.periodReview button{margin:6px 8px 0 0}
+.periodReview dd{margin:0}

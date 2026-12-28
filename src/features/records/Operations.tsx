@@ -1,3 +1,4 @@
+import {PeriodReview,type Selection} from './PeriodReview'
 import {OutcomeActions} from './OutcomeActions'
 import {ModulePicker} from './ModulePicker'
 import {DeliveryDesk} from '../delivery/DeliveryDesk'
@@ -14,7 +15,7 @@ import './operations.css'
 
 type Fields = Record<string,string>
 type Staff = {account:string;name:string;role:string}
-type Spec = {preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
+type Spec = {period?:"report"|"reconcile"|null;preview?:boolean;assistance?:string|null;execution_hint?:string;group:string;desk:string;reference:string|null;reversal:string|null;code:string; title:string; task:string; proof:string; lookup:string|null; action:boolean;
   fields:{label:string; kind:string; options?:string[]; required:boolean}[]; options:string[]}
 type Source = {id:string;label:string;fields:Fields;version:string}
 type Row = {id:string;reviewer:string|null;state:string;maker:string;version:number;source:Source|null;assignee:string;
@@ -61,7 +62,7 @@ function worksheetFields(spec:Spec, data:FormData, linked?:Source):Fields{
   return Object.fromEntries(spec.fields.map(({label})=>[label,linked?.fields[label]??String(data.get('value-'+label)||'')]))
 }
 
-function WorksheetCheck({spec,linked}:{spec:Spec;linked?:Source}){
+function WorksheetCheck({spec,linked,statement}:{spec:Spec;linked?:Source;statement?:string}){
   const [result,show]=useState<Estimate>()
   const [error,report]=useState('')
   const [checking,wait]=useState(false)
@@ -80,7 +81,7 @@ function WorksheetCheck({spec,linked}:{spec:Spec;linked?:Source}){
     const current=++sequence.current
     wait(true);show(undefined);report('')
     try{
-      const response=await request<Estimate>(base+'workspaces/'+spec.code+'/preview',{fields,source:linked})
+      const response=await request<Estimate>(base+'workspaces/'+spec.code+'/preview',{fields,source:linked,statement})
       if(sequence.current===current)show(response)
     }catch(e){
       if(sequence.current===current)report(e instanceof ApiError&&e.status===409?
@@ -124,11 +125,13 @@ function Operations(){
   const [refresh,reload]=useState(0)
   const spec=specs.find(s=>s.code===code)
   const actionChoices:Record<string,string>={'Ticket ID':'ticket','Invoice ID':'invoice','Clearance ID':'clearance','Poster ID':'poster','Drill ID':'restore_drill'}
-  const linked=sources.find(s=>s.id===source)
+  const [peers,setPeers]=useState<string[]>([])
+  const [period,selectPeriod]=useState<Selection|null>()
+  const linked=period?.line.source??sources.find(s=>s.id===source)
   const evidenceRef=['UX-09-012','UX-11-007'].includes(code)?linked?.id:undefined
   const manager=role==='manager'
   function switchCode(next:string){
-    setChecked('');setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
+    selectPeriod(undefined);setChecked('');setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
   }
   function visit(next:string){
     if(next===code)return
@@ -156,6 +159,7 @@ function Operations(){
         (active?.lookup||((active?.reference||active?.assistance)&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
       ])
       if(!current)return
+      setPeers(profile.memberships.filter(m=>m.role==="manager"&&m.outlet!==outlet).map(m=>m.outlet))
       setActor(profile.name+" · "+access+" · "+profile.id);setPersonal(file);setMe(profile.id);setRole(access);setSpecs(directory);setTickets(mine);setItems(work)
       setTeam(members);setRows(records);setSources(links)
       setMessage(m=>m==='Loading…'?'Ready':m)
@@ -172,7 +176,7 @@ function Operations(){
     setBusy(true)
     try{
       const result=await request<{state:string}>(path,body)
-      setLoading(true);setConflict(false);setMessage('Saved · '+result.state);setEdit(undefined);setSource('');setReason('');setHistory([]);reload(n=>n+1)
+      selectPeriod(undefined);setLoading(true);setConflict(false);setMessage('Saved · '+result.state);setEdit(undefined);setSource('');setReason('');setHistory([]);reload(n=>n+1)
     }catch(e){
       if(e instanceof ApiError){
         if(e.status===409)setConflict(true)
@@ -188,6 +192,8 @@ function Operations(){
     const read=(k:string)=>String(data.get(k)||'')
     const fields=worksheetFields(spec,data,linked)
     const options=Object.fromEntries(spec.options.filter(k=>read('option-'+k)).map(k=>[k,read('option-'+k)]))
+    if(spec.period&&period===null)return
+    if(period?.statement)options['Statement total']=period.statement
     void run(edit?'records/'+edit.id+'/edit':base+'records',{...command(reason),code,fields,options,
       due:read('due'),assignee:read('owner')||null,evidence:read('proof'),business_id:spec.reference?linked?.id:null,source:linked,version:edit?.version})
   }
@@ -228,6 +234,8 @@ function Operations(){
     <fieldset disabled={busy||loading}>
     {spec&&<div className={manager?'columns':''}>
       {manager&&<section><h2>{edit?'Revise draft':'New record'}</h2><p>{spec.task}</p>
+        {spec.period&&<PeriodReview peers={peers} key={[spec.code,refresh,edit?.id].join('/')} path={base+'workspaces/'+spec.code+'/period'} code={spec.code} reconcile={spec.period==='reconcile'} select={selectPeriod} previous={edit?.source?.id}/>}
+        {spec.period&&period&&<p className="sourceStatus">Period record · {period.line.source.label}. Check remaining fields against independent evidence.</p>}
         {spec.reference&&<label>Linked {spec.reference}<select name="business_id" value={source} onChange={e=>setSource(e.target.value)}>
           <option value="">Select an outlet record · draft only until linked</option>
           {sources.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
@@ -242,12 +250,12 @@ function Operations(){
           </select>
         </label>}
         {spec.assistance&&linked&&<p className="sourceStatus">From outlet records · {Object.keys(linked.fields).join(', ')}. Check all remaining fields against your evidence.</p>}
-        {!linked&&!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. Approval alone does not execute transactions.</p>}
+        {period!==null&&!linked&&!spec.action&&!spec.lookup&&!spec.reference&&<p className="sourceStatus">Manual evidence · Check the original source before approving. Approval alone does not execute transactions.</p>}
         {(spec.lookup||spec.reference)&&!spec.action&&<p className="sourceStatus">{linked?'Source selected · '+linked.label:'Select a live source before submission.'} Approval records a review only.</p>}
         {code==='UX-11-007'&&<small>Use the delivery proof reference. Leave OTP and Photo blank.</small>}
         {code==='UX-09-012'&&<small>Free units refers to availability before transfer reservation.</small>}
         {spec.execution_hint&&<p className="sourceStatus">{spec.execution_hint}</p>}
-        <form data-workspace={code} key={[code,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
+        {period!==null&&<form data-workspace={code} key={[code,period?.line.source.version,source,edit?.id,edit?.version,refresh].join('/')} onSubmit={save}>
           {spec.reference&&linked&&<small>Linked fields come from the selected record. Refresh before submitting if it has changed.</small>}
           {spec.fields.map(({label,options,kind,required})=>label==='Manager PIN'?
             <small key={label}>Use the approval reference as evidence. Never enter a manager PIN.<input type="hidden" name={'value-'+label} value=""/></small>:
@@ -266,10 +274,10 @@ function Operations(){
           <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
           <label>Due date<input required type="date" name="due" defaultValue={edit?.due}/></label>
           <label>Evidence · {spec.proof}<input name="proof" readOnly={!!evidenceRef} defaultValue={evidenceRef??edit?.evidence}/></label>
-          {spec.preview&&(!source||linked)&&<WorksheetCheck spec={spec} linked={linked}/>}
+          {spec.preview&&(!source||linked)&&<WorksheetCheck spec={spec} linked={linked} statement={period?.statement}/>}
           <button className="solid" disabled={!reason.trim()||!!spec.assistance&&!!source&&!linked}>Save draft</button>
-          {edit&&<button type="button" onClick={()=>{setEdit(undefined);setSource('')}}>Cancel edit</button>}
-        </form>
+          {edit&&<button type="button" onClick={()=>{selectPeriod(undefined);setEdit(undefined);setSource('')}}>Cancel edit</button>}
+        </form>}
       </section>}
       <section><h2>Review queue</h2>{!rows.length&&<p>No records for this workspace.</p>}
       {rows.map(r=>{
@@ -302,7 +310,7 @@ function Operations(){
           {read&&<p className="sourceStatus" data-stale={!!stale}>{!r.source?'Draft only · select a source':stale?'Source changed or unavailable · historical snapshot':spec.reference&&!manager?'Reference will be rechecked on approval':'Source matches latest refresh'}</p>}
           <List values={{...r.fields,...r.options,Evidence:r.evidence,'Linked source':r.source?.label||'Manual',...(read&&r.source?{'Source ID':r.source.id,'Source version':r.source.version,[spec.proof]:r.evidence,Result:r.state==='approved'?'Reviewed · no posting':r.state}:{Result:r.result||(r.assessment.signoff?'Review recorded':'—')})}}/>
           <div className="bar">
-            {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{setEdit(r);setSource(r.source?.id||'')}}>Edit</button>}
+            {own&&['draft','rejected'].includes(r.state)&&<button onClick={()=>{selectPeriod(spec.period&&r.source?null:undefined);setEdit(r);setSource(spec.period?'':r.source?.id||'')}}>Edit</button>}
             {actions.map(a=>{
               const review=['approve','reject'].includes(a)
               return <button key={a} disabled={!reason.trim()||(manual&&a==='approve'&&!verified)||(a==='submit'&&(!r.assessment.allowed||!!stale))||(['approve','submit'].includes(a)&&!!read&&(!r.source||!!stale||!r.evidence))}

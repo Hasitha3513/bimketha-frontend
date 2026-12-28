@@ -277,3 +277,7 @@ Test with the paired backend's `scripts/build_staging.sh` and `scripts/test_stag
 As an outlet manager open Staff controls → Catalog imports. Under Check browser storage before migration, Count local data reports key counts and known cache and media stores on this origin. It reads no ticket contents, sends no inventory and does not clear data. Reconcile unsent POS bills separately on each terminal.
 
 Use the downloadable header with synthetic records in this environment. Run dry check to validate the outlet catalog and decode each distinct packaged image. Missing images block submission in this screen. Edit the CSV to invalidate the preview and check again. Image availability is a browser check. Ownership, commercial terms and publication still need independent review.
+
+### Stage I period reports and reconciliation
+
+With API 0.35.0, managers can load 26 period reports and 15 statement checks from Operations. Dates use Colombo calendar days. Compare outlets in UX-06-045 using a separate manager grant for each outlet. Only the current outlet is saved. Statement checks require an exact closing total and independent evidence. Traffic and tax use approved manual entries with evidence in the form `Daily YYYY-MM-DD reference`. Missing days are excluded. Reviewers must check coverage, references and staff fields before approval. No accounting entries are posted.
