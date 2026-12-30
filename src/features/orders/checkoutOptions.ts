@@ -4,8 +4,10 @@ export type Gift = {
 }
 export const designs={box:['Classic','Kraft','Midnight'],ribbon:['Pine','Berry','Gold','Ocean'],card:['Botanical','Celebration','Minimal']}
 export const initialGift:Gift={kind:'giftpack',quantity:1,box:'Classic',ribbon:'Pine',card:'Botanical',recipient:'',message:'',surprise:false}
+export type DeliveryTerms={version:number;grams:number;shipping:string;cod_fee:string;earliest:number;latest:number;courier:string|null;attempts:number;return_days:number;damage_hours:number;evidence:boolean;cancellations:boolean;notify:boolean;wording:string}
 export type Options = {
-  selected:{gift:Gift|null;collection_site:string|null;ref:string|null;assist:string|null}
+  delivery_terms?:DeliveryTerms|null
+  selected:{cod?:boolean;slot?:string|null;gift:Gift|null;collection_site:string|null;ref:string|null;assist:string|null}
   delivery_fee?:string;zone_name?:string;packaging:string;availability:number[];site_name:string|null;partner_name:string|null
 }
 export function selections(params:URLSearchParams,site?:string,gift?:Gift){

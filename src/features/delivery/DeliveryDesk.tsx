@@ -1,3 +1,5 @@
+import {DeliveryPolicy,type Panel} from './DeliveryPolicy'
+import type {DeliveryTerms} from '../orders/checkoutOptions'
 import {useEffect,useState,type FormEvent} from 'react'
 import {request,ApiError} from '../../shared/api'
 
@@ -7,9 +9,9 @@ type Shift={id:string;cashier:string;device:string;closed:string|null;expected:s
 type Order={
   order_id:string;version:number;stage:string;driver:string|null;tracking:string|null;desk:string|null
   site:Route|null;courier:Route|null;cod:boolean;collector:string|null;settlement:string|null;restock:boolean|null
-  quote:{outlet:string;total:string;address:null|{recipient:string;address:string;phone:string};options?:{zone_name?:string;delivery_fee:string}}
+  quote:{outlet:string;total:string;address:null|{recipient:string;address:string;phone:string};options?:{delivery_terms?:DeliveryTerms|null;selected:{slot?:string};zone_name?:string;delivery_fee:string}}
   lots:{code:string;sku:string;units:number;state:string}[]
-  events:{version:number;at:string;actor:string;action:string;reason:string;proof:string|null}[]
+  events:{version:number;at:string;actor:string;action:string;reason:string;kind?:string;reference?:string;proof:string|null}[]
 }
 async function read(outlet:string,base:string,signal:AbortSignal){
   const me=await request<{id:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}>('auth/me',undefined,signal)
@@ -22,7 +24,8 @@ async function read(outlet:string,base:string,signal:AbortSignal){
     get<Order[]>('delivery'),operator?get<Route[]>('delivery/options'):[],
     manager&&['manager','business_owner','super_admin'].includes(membership?.role||'')?get<Person[]>('staff'):[],(rights?rights.pos:manager||role==='cashier')?get<{shifts:Shift[];day:string}>('pos'):undefined
   ])
-  return {me:me.id,role,manager,operator,queue,options,drivers:people.filter(p=>['driver','warehouse'].includes(p.role)),
+  const policy=manager&&['business_owner','super_admin'].includes(membership?.role||'')?await get<Panel>('delivery/policy'):undefined
+  return {policy,owner:membership?.role==='business_owner',me:me.id,role,manager,operator,queue,options,drivers:people.filter(p=>['driver','warehouse'].includes(p.role)),
     shifts:till?.shifts.filter(s=>!s.closed&&s.cashier===me.id&&s.day===till.day)??[]}
 }
 function fields(e:FormEvent<HTMLFormElement>){
@@ -50,13 +53,15 @@ export function DeliveryDesk({outlet}:{outlet:string}){
     if(busy)return
     wait(true)
     try{
-      const result=await request<{stage?:string;version:number}>(base+'delivery/'+path,{...body,key:crypto.randomUUID()})
+      const result=await request<{stage?:string;version:number}>(base+'delivery/'+path,path==='policy'?body:{...body,key:crypto.randomUUID()})
       say('Saved · '+(result.stage||'configuration')+' · v'+result.version)
       reload()
     }catch(e){say(e instanceof ApiError?e.message:'Refresh before retrying.');wait(false)}
   }
   function config(o?:Route){
     const type=o?.kind||kind
+    const locked=!!data?.policy?.active&&!data.owner
+    if(locked&&o&&['zone','courier'].includes(type))return <p>Owner managed</p>
     const physical=type==='zone'||type==='site'
     return <form key={o?o.kind+o.code+o.version:kind} aria-label={o?'Edit '+o.code:'New option'} onSubmit={e=>{
       const d=fields(e)
@@ -72,7 +77,7 @@ export function DeliveryDesk({outlet}:{outlet:string}){
       {['zone','courier'].includes(type)&&<label>{type==='zone'?'Delivery fee LKR':'Courier cost LKR'}<input name="rate" type="number" min="0" step=".01" defaultValue={o?.rate??'0'} required/></label>}
       <label>Enabled<select name="enabled" defaultValue={o?.enabled===false?'no':'yes'}><option>yes</option><option>no</option></select></label>
       <label>Reason<input required maxLength={80} name="reason"/></label>
-      <button disabled={busy}>{o?'Update':'Create option'}</button>
+      <button disabled={busy||locked&&['zone','courier'].includes(type)}>{o?'Update':'Create option'}</button>
     </form>
   }
   const header=<><h1>Delivery desk</h1><p>Sandbox · {outlet} · {data?.role}</p>
@@ -83,6 +88,7 @@ export function DeliveryDesk({outlet}:{outlet:string}){
   const cashier=manager||role==='cashier'
   function card(o:Order){
     const {stage,order_id:id,quote:q}=o
+    const terms=q.options?.delivery_terms
     const source=q.outlet===outlet
     const address=q.address
     function action(name:string,title:string){
@@ -93,7 +99,7 @@ export function DeliveryDesk({outlet}:{outlet:string}){
         void save(id,{action:name,version:o.version,...d,...(name==='inspect'?{restock:d.restock==='yes'}:{})})
       }}>
         {name==='assign'&&<>
-          <label>Courier<select required name="courier">{options.filter(x=>x.kind==='courier'&&x.enabled).map(x=><option key={x.code} value={x.code}>{x.name} · {x.rate}</option>)}</select></label>
+          <label>Courier<select required name="courier">{options.filter(x=>x.kind==='courier'&&x.enabled&&(!terms?.courier||terms.courier===x.code)).map(x=><option key={x.code} value={x.code}>{x.name} · {x.rate}</option>)}</select></label>
           {manager&&<label>Driver<select name="driver" required><option value={me}>Myself</option>{drivers.map(d=><option key={d.account} value={d.account}>{d.name} · {d.role} · {d.account.slice(0,8)}</option>)}</select></label>}
           <label>Tracking ID<input required name="tracking" maxLength={80}/></label>
         </>}
@@ -108,6 +114,7 @@ export function DeliveryDesk({outlet}:{outlet:string}){
     return <article key={id}><strong>{stage} · v{o.version} · {id}</strong>
       <p>{address?[address.recipient,address.address,address.phone].join(' · '):'Collect at '+(o.site?.name||o.desk)} · LKR {q.total}</p>
       {q.options?.zone_name&&<p>{q.options.zone_name} · Fee {q.options.delivery_fee}</p>}
+      {terms&&<p>{terms.grams} g · {terms.earliest}–{terms.latest} working days · {q.options?.selected.slot} · {terms.attempts} attempts · Returns within {terms.return_days} days</p>}
       {o.cod&&<p>COD · {o.settlement?'Settled to '+o.settlement:o.collector?'Cash with '+o.collector:stage==='cancelled'?'No cash due':'Due on handover'}</p>}
       {o.courier&&<p>{o.courier.name} · {o.tracking} · Driver {o.driver}</p>}
       {o.lots.map(l=><p key={l.code}>{l.code} · {l.sku} × {l.units} · {l.state}</p>)}
@@ -118,7 +125,7 @@ export function DeliveryDesk({outlet}:{outlet:string}){
         {stage==='picked'&&action('pack','Pack')}
         {stage==='packed'&&o.courier&&action('dispatch','Dispatch')}
         {stage==='ready'&&action('uncollected','Receive uncollected order')}
-        {stage==='failed'&&action('retry','Retry route')}
+        {stage==='failed'&&(!terms||o.events.filter(e=>e.action==='fail').length<terms.attempts)&&action('retry','Retry route')}
         {['failed','authorized'].includes(stage)&&action('receive','Receive return')}
         {['held','inspected','approved'].includes(stage)&&action('inspect','Inspect return')}
       </>}
@@ -127,14 +134,16 @@ export function DeliveryDesk({outlet}:{outlet:string}){
         {action('checkpoint','Record checkpoint')}{action('deliver','Deliver')}{action('fail','Report failure')}
       </>}
       {source&&o.collector&&o.collector!==me&&!o.settlement&&cashier&&action('settle_cod','Settle COD')}
+      {source&&manager&&stage==='cancel_requested'&&<>{action('authorize','Approve cancellation')}{action('reject','Reject cancellation')}</>}
       {source&&reviewer&&stage==='requested'&&<>{action('authorize','Authorize return')}{action('reject','Reject return')}</>}
       {o.restock!==null&&<p>Inspection · {o.restock?'Restock':'Discard'}</p>}
       {source&&reviewer&&stage==='inspected'&&action('approve','Approve decision')}
       {source&&stage==='approved'&&(o.collector?cashier&&o.settlement:reviewer)&&action('post','Post return')}
-      <details><summary>Tracking and proof</summary>{o.events.map(x=><p key={x.version}>{x.at} · {x.action} · {x.actor} · {x.reason} · {x.proof}</p>)}</details>
+      <details><summary>Tracking and proof</summary>{o.events.map(x=><p key={x.version}>{x.at} · {x.action} · {x.actor} · {x.reason} · {x.proof} {x.kind} {x.reference}</p>)}</details>
     </article>
   }
   return <section className="deliveryDesk">{header}
+    {data.policy&&<DeliveryPolicy key={data.policy.version+'-'+!!data.policy.pending} panel={data.policy} options={options} actor={me} owner={data.owner} busy={busy} save={save}/>}
     {manager&&<details><summary>Delivery settings</summary>
       <p>Match a locality in the saved address. Add a site at the collection outlet and a matching link at the source.</p>
       {config()}

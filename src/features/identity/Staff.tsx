@@ -72,6 +72,7 @@ function StaffAccess(){
   }
   return <main className="operations">
     <header><h1>Staff &amp; approvals</h1><span>{outlet} · {view?.role}</span>
+      {view?.admin&&<a href={'/operations.html?delivery&outlet='+encodeURIComponent(outlet)+'#delivery-policy'}>Delivery &amp; returns</a>}
       {view?.admin&&<a href={'/pos.html?outlet='+encodeURIComponent(outlet)+'#offline-settings'}>Offline POS settings</a>}
       <a href={'/admin.html?outlet='+encodeURIComponent(outlet)}>Workspaces</a>
       <a href={'/?outlet='+encodeURIComponent(outlet)}>Store &amp; sign-in</a></header>

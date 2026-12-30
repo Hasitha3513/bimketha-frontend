@@ -12,7 +12,7 @@ type Address = {id: string; version: number; recipient: string; phone: string; a
 type Quote = {version:number;options?:Options;coupon?:string;saving?:string;id: string; outlet: string; expires: string; total: string; address: Address | null
   lines: (Item & {name: string; price: string; subtotal: string})[]}
 type Site = {outlet:string;name:string;location?:string}
-type Zones={configured:boolean;choices:{name:string;code:string;rate:string}[]}
+type Zones={configured:boolean;choices:{tariff?:import('../delivery/DeliveryPolicy').Tariff|null;name:string;code:string;rate:string}[]}
 type Delivery = {order_id:string; version:number; stage:string; desk:string|null; site:Site|null; tracking:string|null; events:{stage:string;at:string}[]}
 type Payment = {adjustments:{id:string;amount:string;line:number;units:number}[];id:string; order_id:string; method:string; state:string; refund:null|{state:string}}
 type Order = {id: string; state: 'cod'|'pending'|'expired'|'cancelled'|'paid'|'refunded'; quote: Quote; expires: string}
@@ -57,6 +57,8 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
   const [busy,setBusy] = useState(true)
   const [revision,reload] = useState(0)
   const [ready,setReady] = useState(false)
+  const [cod,setCod]=useState(false)
+  const [slot,setSlot]=useState('')
   const [zone,pickZone]=useState('')
   const [zones,setZones]=useState<Zones>()
   const destination=addresses.find(a=>a.id===address)
@@ -70,7 +72,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
   },[destination])
   function resetRoute(){
     setZones(undefined)
-    pickZone('')
+    setCod(false);setSlot('');pickZone('')
     setQuote(undefined)
   }
   useEffect(()=>{
@@ -156,7 +158,8 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     return run(async()=>setSaved(await request<Ref[]>('saved',{outlet,slug:row.slug,sku:row.sku,saved:!saved.some(x=>matches(x,row))})))
   }
   const site=sites.find(item=>'site:'+item.outlet===address)
-  return {zone,zones,chooseZone:(code:string)=>{pickZone(code);setQuote(undefined)},gift,design:(value?:Gift)=>{setQuote(undefined);setGift(value)},coupon,changeCoupon:(value:string)=>{setCoupon(value);setQuote(undefined)},bag,user,saved,addresses,orders,payments,deliveries,sites,site,address,quote,busy,ready,error,run,update,toggle,
+  return {cod,slot,changeCod:(v:boolean)=>{setCod(v);setQuote(undefined)},changeSlot:(v:string)=>{setSlot(v);setQuote(undefined)},
+    zone,zones,chooseZone:(code:string)=>{setCod(false);setSlot('');pickZone(code);setQuote(undefined)},gift,design:(value?:Gift)=>{setQuote(undefined);setGift(value)},coupon,changeCoupon:(value:string)=>{setCoupon(value);setQuote(undefined)},bag,user,saved,addresses,orders,payments,deliveries,sites,site,address,quote,busy,ready,error,run,update,toggle,
     count:(row:Ref)=>bag.items.find(x=>matches(x,row))?.units||0,
     starred:(row:Ref)=>saved.some(x=>matches(x,row)),
     retry:()=>{reload(n=>n+1); refresh()},
@@ -181,7 +184,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
       setQuote(undefined)
     }),
     review:()=>run(async()=>{
-      const result=await request<Quote>('quotes',{selected:{...selections(params,site?.outlet,gift),zone:destination?zone||null:null},coupon:coupon.trim()||null,outlet,locale,address_id:site?null:address||null,version:bag.version,key:crypto.randomUUID()})
+      const result=await request<Quote>('quotes',{selected:{...selections(params,site?.outlet,gift),cod:!!destination&&cod,slot:destination&&slot?slot:null,zone:destination?zone||null:null},coupon:coupon.trim()||null,outlet,locale,address_id:site?null:address||null,version:bag.version,key:crypto.randomUUID()})
       setQuote({...result,key:crypto.randomUUID()})
     }),
     submit:()=>run(async()=>{
@@ -214,6 +217,7 @@ function AddressFields({entry}:{entry?:Address}) {
 
 function Summary({quote,site}:{quote:Quote;site?:Site|null}){
   const opts=quote.options
+  const terms=opts?.delivery_terms
   const gift=opts?.selected.gift
   return <div>
     {quote.lines.map(x=><p key={x.slug+':'+x.sku}>{x.name} · {x.sku} · {x.units} × {x.price} = LKR {x.subtotal}</p>)}
@@ -223,7 +227,13 @@ function Summary({quote,site}:{quote:Quote;site?:Site|null}){
       <p>{gift.recipient} · {gift.surprise?'Anonymous · ':''}{gift.message}</p>
     </div>}
     {opts?.partner_name&&<p>Referral · {opts.partner_name}</p>}
-    {opts?.zone_name&&<p>Delivery · {opts.zone_name} · LKR {opts.delivery_fee}</p>}
+    {opts?.zone_name&&<p>Delivery · {opts.zone_name} · LKR {Number(opts.delivery_fee).toFixed(2)}</p>}
+    {terms&&<div>
+      <p>{terms.grams} g · Shipping LKR {Number(terms.shipping).toFixed(2)} {opts?.selected.cod&&<>· COD fee LKR {Number(terms.cod_fee).toFixed(2)}</>}</p>
+      <p>{terms.earliest}–{terms.latest} working days · {opts?.selected.slot} · Up to {terms.attempts} attempts</p>
+      <p>Returns within {terms.return_days} days. Report damage preferably within {terms.damage_hours} hours. {terms.evidence&&'Evidence reference required.'}</p>
+      <p>{terms.wording}</p>
+    </div>}
     {quote.coupon && <p>{quote.coupon} · − LKR {quote.saving}</p>}
     <strong>{t('Subtotal','එකතුව','கூட்டுத்தொகை')} · LKR {quote.total}</strong>
   </div>
@@ -251,6 +261,7 @@ function GiftSetup({shop:s}:{shop:Shopping}){
 }
 
 export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['details'][]}){
+  const tariff=s.zones?.choices.find(z=>z.code===s.zone)?.tariff
   const selected=s.addresses.find(a=>a.id===s.address)
   return <div className="customerBag">
     {s.error && <p role="alert">{s.error} <button onClick={s.retry}>{t('Refresh','නැවත බලන්න','புதுப்பி')}</button></p>}
@@ -292,7 +303,13 @@ export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['det
         </details>
         {s.bag.items.length>0&&<GiftSetup shop={s}/>}
         {s.bag.items.length>0 && <label>{t('Coupon','කූපනය','கூப்பன்')}<input value={s.coupon} maxLength={64} disabled={s.busy} onChange={e=>s.changeCoupon(e.target.value)}/></label>}
-        {s.bag.items.length>0 && <button disabled={s.busy||!!selected&&(!s.zones||s.zones.configured&&!s.zone)||!!s.gift&&(!s.gift.recipient.trim()||!Number.isInteger(s.gift.quantity)||s.gift.quantity<1||s.gift.quantity>Math.min(999,s.bag.items.reduce((n,i)=>n+i.units,0)))} onClick={s.review}>{t('Review order','ඇණවුම බලන්න','ஆர்டரைப் பார்க்கவும்')}</button>}
+        {selected&&tariff&&<fieldset disabled={s.busy}>
+          <legend>Delivery preferences</legend>
+          <p>LKR {tariff.first} first kg · LKR {tariff.extra} per extra started kg · {tariff.earliest}–{tariff.latest} working days</p>
+          {tariff.slots.length>0&&<label>Delivery time<select value={s.slot} onChange={e=>s.changeSlot(e.target.value)}><option value="">Choose a time</option>{tariff.slots.map(v=><option key={v}>{v}</option>)}</select></label>}
+          {tariff.cod&&<label><input type="checkbox" checked={s.cod} onChange={e=>s.changeCod(e.target.checked)}/>Cash on delivery</label>}
+        </fieldset>}
+        {s.bag.items.length>0 && <button disabled={s.busy||!!selected&&!!tariff?.slots.length&&!s.slot||!!selected&&(!s.zones||s.zones.configured&&!s.zone)||!!s.gift&&(!s.gift.recipient.trim()||!Number.isInteger(s.gift.quantity)||s.gift.quantity<1||s.gift.quantity>Math.min(999,s.bag.items.reduce((n,i)=>n+i.units,0)))} onClick={s.review}>{t('Review order','ඇණවුම බලන්න','ஆர்டரைப் பார்க்கவும்')}</button>}
         {s.quote && <>
           <p>Bag v{s.quote.version} · Stock at review {s.quote.lines.map((line,i)=>line.sku+' × '+s.quote?.options?.availability[i]).join(', ')}</p>
           <Summary quote={s.quote} site={s.site}/>
@@ -317,10 +334,10 @@ export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['det
             <TestPayment quote={o.quote} shop={s} order={o.id} state={state} payment={payment}/>
             {state==='pending' && <>
               <p>{t('Reserved until','වෙන් කර ඇත','ஒதுக்கீடு முடியும் நேரம்')} {new Date(o.expires).toLocaleString()}</p>
-              <form onSubmit={e=>{e.preventDefault();s.cancel(o.id,String(new FormData(e.currentTarget).get('reason')) )}}>
+              {o.quote.options?.delivery_terms?.cancellations!==false&&<form onSubmit={e=>{e.preventDefault();s.cancel(o.id,String(new FormData(e.currentTarget).get('reason')) )}}>
                 <input name="reason" required maxLength={80} placeholder={t('Cancellation reason','අවලංගු කිරීමට හේතුව','ரத்து செய்யும் காரணம்')}/>
                 <button disabled={s.busy}>{t('Cancel order','ඇණවුම අවලංගු කරන්න','ஆர்டரை ரத்து செய்')}</button>
-              </form>
+              </form>}
             </>}
           </div>
         })}
@@ -334,7 +351,7 @@ function TestPayment({shop,order,state,payment,quote}:{quote:Quote;shop:Shopping
   const [line,choose]=useState('')
   const path='payments/'+payment?.id
   const delivery=shop.deliveries.find(d=>d.order_id===order)
-  if(state==='cod')return delivery?<DeliveryStatus shop={shop} delivery={delivery}/>:<button onClick={shop.retry}>Refresh status</button>
+  if(state==='cod')return delivery?<DeliveryStatus shop={shop} delivery={delivery} terms={quote.options?.delivery_terms}/>:<button onClick={shop.retry}>Refresh status</button>
   if(state==='pending'){
     if(payment?.state==='late') return <p>{t('Payment under review','ගෙවීම පරීක්ෂා කෙරේ','கட்டணம் பரிசீலனையில் உள்ளது')}</p>
     const active=payment && ['approved','pending'].includes(payment.state)
@@ -348,12 +365,13 @@ function TestPayment({shop,order,state,payment,quote}:{quote:Quote;shop:Shopping
       await request('payments',{order_id:order,key:crypto.randomUUID(),method,...fields})
       shop.retry()
     })
+    if(quote.options?.delivery_terms&&quote.options.selected.cod)return <button disabled={shop.busy} onClick={()=>submit('cod')}>Cash on handover</button>
     return <>
       {payment && ['failed','rejected'].includes(payment.state)&&<p>Payment {payment.state}. Try again with a new reference or another method.</p>}
       <button disabled={shop.busy} onClick={()=>simulate('simulate')}>{t('Simulate payment','පරීක්ෂණ ගෙවීම කරන්න','சோதனைக் கட்டணம் செலுத்து')}</button>
       <button disabled={shop.busy} onClick={()=>simulate('decline')}>Simulate decline</button>
       {!active&&<>
-        {!delivery?.site&&!quote.options?.selected.collection_site&&<button disabled={shop.busy} onClick={()=>submit('cod')}>Cash on handover</button>}
+        {!quote.options?.delivery_terms&&!delivery?.site&&!quote.options?.selected.collection_site&&<button disabled={shop.busy} onClick={()=>submit('cod')}>Cash on handover</button>}
         <button disabled={shop.busy} onClick={()=>submit('cash')}>Request cash review</button>
         <details><summary>Bank transfer · sandbox</summary>
           <form onSubmit={e=>{e.preventDefault();void submit('transfer',Object.fromEntries(new FormData(e.currentTarget)))}}>
@@ -373,7 +391,7 @@ function TestPayment({shop,order,state,payment,quote}:{quote:Quote;shop:Shopping
       show(await request<{id:string;snapshot:Quote}>(path+'/invoice'))
     })}>{t('View test invoice','පරීක්ෂණ ඉන්වොයිසිය බලන්න','சோதனை விலைப்பட்டியல்')}</button>
     {invoice && <div><p>{t('Test invoice','පරීක්ෂණ ඉන්වොයිසිය','சோதனை விலைப்பட்டியல்')} · {invoice.id}</p><Summary quote={invoice.snapshot} site={delivery?.site}/></div>}
-    {delivery && (state==='paid' || delivery.stage==='refunded') && <DeliveryStatus shop={shop} delivery={delivery}/>}
+    {delivery && (state==='paid' || delivery.stage==='refunded') && <DeliveryStatus shop={shop} delivery={delivery} terms={quote.options?.delivery_terms}/>}
     {payment.adjustments.map(a=><p key={a.id}>Credited · {quote.lines[a.line].sku} × {a.units} · LKR {a.amount}</p>)}
     {state==='paid' && delivery?.stage==='queued' && (payment.refund && !['partial','rejected'].includes(payment.refund.state)
       ? <p>{t('Refund requested','මුදල් ආපසු ඉල්ලා ඇත','திருப்பித் தரக் கோரப்பட்டது')}</p>
@@ -404,6 +422,7 @@ const stages:Record<string,string> = {
   ready:t('Ready for collection','ලබා ගැනීමට සූදානම්','பெறத் தயார்'),
   dispatched:t('In transit','ප්‍රවාහනය වෙමින් පවතී','பயணத்தில்'),
   delivered:t('Handed over','භාර දී ඇත','ஒப்படைக்கப்பட்டது'),
+  cancel_requested:'Cancellation requested',
   failed:t('Delivery failed','භාර දීම අසාර්ථකයි','விநியோகம் தோல்வி'),
   requested:t('Return requested','ආපසු භාර දීමට ඉල්ලා ඇත','திருப்பி அனுப்பக் கோரப்பட்டது'),
   authorized:t('Return authorized','ආපසු භාර දීමට අවසර ඇත','திருப்பி அனுப்ப அனுமதி'),
@@ -413,7 +432,8 @@ const stages:Record<string,string> = {
   refunded:t('Refund complete','මුදල් ආපසු ගෙවා ඇත','பணம் திரும்ப வழங்கப்பட்டது'),
 }
 
-function DeliveryStatus({shop,delivery:d}:{shop:Shopping;delivery:Delivery}) {
+function DeliveryStatus({shop,delivery:d,terms}:{shop:Shopping;delivery:Delivery;terms?:Options['delivery_terms']}) {
+  const cancel=terms?.cancellations&&['queued','picked','packed'].includes(d.stage)
   return <>
     <p>{d.tracking || t('Order status','ඇණවුමේ තත්ත්වය','ஆர்டர் நிலை')} · <strong>{stages[d.stage]}</strong></p>
     {d.events.length>0 && <details>
@@ -421,16 +441,20 @@ function DeliveryStatus({shop,delivery:d}:{shop:Shopping;delivery:Delivery}) {
       <ol>{d.events.map((e,i)=><li key={i}>{stages[e.stage]} · {new Date(e.at).toLocaleString()}</li>)}</ol>
     </details>}
     <button disabled={shop.busy} onClick={shop.retry}>{t('Refresh status','තත්ත්වය යාවත්කාලීන කරන්න','நிலையைப் புதுப்பி')}</button>
-    {d.stage==='delivered' && <form onSubmit={e=>{
+    {(cancel||d.stage==='delivered') && <form onSubmit={e=>{
       e.preventDefault()
-      const reason=String(new FormData(e.currentTarget).get('reason'))
+      const fields=new FormData(e.currentTarget)
       void shop.run(async()=>{
-        await request('orders/'+d.order_id+'/returns',{key:crypto.randomUUID(),version:d.version,reason})
+        await request('orders/'+d.order_id+'/returns',{key:crypto.randomUUID(),version:d.version,reason:fields.get('reason'),kind:cancel?'cancel':fields.get('kind')||'standard',evidence:fields.get('evidence')||null})
         shop.retry()
       })
     }}>
-      <input required name="reason" maxLength={80} placeholder={t('Return reason','ආපසු භාර දීමට හේතුව','திருப்பும் காரணம்')}/>
-      <button disabled={shop.busy}>{t('Request return','ආපසු භාර දීමට ඉල්ලන්න','திருப்பி அனுப்பக் கோரவும்')}</button>
+      {terms&&!cancel&&<>
+        <label>Return type<select name="kind"><option value="standard">Standard</option><option value="damage">Damaged</option><option value="wrong">Wrong item</option><option value="quality">Quality issue</option></select></label>
+        <label>Evidence reference<input required={terms.evidence} name="evidence" maxLength={80}/></label>
+      </>}
+      <input required name="reason" maxLength={80} placeholder={cancel?'Cancellation reason':t('Return reason','ආපසු භාර දීමට හේතුව','திருப்பும் காரணம்')}/>
+      <button disabled={shop.busy}>{cancel?'Request cancellation':t('Request return','ආපසු භාර දීමට ඉල්ලන්න','திருப்பி அனுப்பக் கோரவும்')}</button>
     </form>}
   </>
 }

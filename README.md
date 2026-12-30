@@ -1,5 +1,13 @@
 # BIMKETHA frontend
 
+## D06 · Delivery and returns
+
+Use `npm run build:api` with backend 0.42.0. From Staff & approvals choose **Delivery & returns** or open `/operations.html?delivery&outlet=hq#delivery-policy`. Substitute the assigned outlet. Register enabled zones and couriers in Delivery settings first.
+
+The Business Owner selects routes, checks prices, sets return terms, reviews all three customer messages and enters a reason. A different Business Owner or Super Admin reviews and approves the revision. Leaving all zones unchecked pauses home delivery after approval. To change settings again, edit the current terms or load a revision and submit it for review. Only new quotes use the change.
+
+Select a saved address, zone, optional COD and any required time slot in the bag. Review shipping, COD and delivery terms before checkout. Confirm cash on handover for COD. Use order history to request cancellation or submit a return with an evidence reference. The delivery desk handles inspection and approval.
+
 ## D10 · Roles and permissions
 
 Use `npm run build:api` with API 0.40.0 and migration 0034. Open Operations → Staff & approvals, or `/admin.html?access&outlet=hq`. The selected outlet needs two distinct, verified administrators provisioned by the backend operator. Existing managers retain staff access without automatic promotion.
