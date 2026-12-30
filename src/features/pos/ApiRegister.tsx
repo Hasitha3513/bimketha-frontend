@@ -42,16 +42,16 @@ function ReceiptCopy({sale}:{sale:Receipt}){
       <hr/>
       <p>Discount {sale.saving} · Points {sale.points}</p><p>{sale.method?.toUpperCase()}</p>
       <strong>Total LKR {sale.total}</strong>
-      <p>Net cash {sale.cash}</p><p>Electronic {sale.electronic}</p><p>Change {sale.change}</p>
+      <p>Net cash {sale.cash}</p><p>{sale.method==='store_credit'?'Store credit':'Electronic'} {sale.electronic}</p><p>Change {sale.change}</p>
       <p>Test only · No tax invoice</p>
     </article>
   </>
 }
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
-type Till = {offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
+type Till = {exchanges:boolean;store_credit:boolean;offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
   postings:{kind:string;tender:string;shift:string;amount:string}[];role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
   reviews:{shift:string;id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
-  closes:{day:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
+  closes:{day:string;store_credit:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
 type Staff = {id:string;name:string;memberships?:{role:string;outlet:string;access:Record<string,string>}[]}
 type Data = {user:Staff;till:Till;page:Page;loaded:number;clock:number}
 const {key,pending,save,lock}=deviceQueue(outlet,device)
@@ -80,6 +80,8 @@ async function load():Promise<Data>{
 }
 
 function RegisterApp(){
+  const [collected,collect]=useState<Record<string,string>>({})
+  const [permit,setPermit]=useState('')
   const [proof,setProof]=useState<Record<string,string>>({})
   const [data,setData]=useState<Data>()
   const [busy,setBusy]=useState(true)
@@ -147,7 +149,7 @@ function RegisterApp(){
     }catch(e){
       const status=(e as {status?:number}).status
       if(status===401||status===403)setData(undefined)
-      say(status===409?'Conflict. Refresh the register and check the shift, prices and stock.':'Could not confirm. Check saved tickets and receipt history before retrying.')
+      say(status===422?'Check the required evidence, quantities, and payment details.':status===409?'Conflict. Refresh the register and check the shift, prices and stock.':'Could not confirm. Check saved tickets and receipt history before retrying.')
     }finally{
       try{setQueue(await pending(user.id))}
       catch{say('Cannot read saved tickets. Preserve browser data and contact an administrator.');setData(undefined)}
@@ -185,7 +187,7 @@ function RegisterApp(){
     }))
   }
   function clear(){
-    setItems([]);setRef('');setBuyer('');setCash('');setElectronic('');identify(undefined);redeem('');spend('');apply('');payBy('card')
+    setPermit('');setItems([]);setRef('');setBuyer('');setCash('');setElectronic('');identify(undefined);redeem('');spend('');apply('');payBy('card')
   }
   function charge(){
     return run(async()=>{
@@ -197,7 +199,8 @@ function RegisterApp(){
       const agent=referralCode(ref)
       if((ref.trim() || buyer.trim()) && !agent)return 'Enter one valid agent code or QR URL'
       if(buyer.trim() && !referralCode(buyer))return 'Invalid buyer ID'
-      const bill={member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
+      if(method==='store_credit'&&(!till.store_credit||!online||!member||!permit.trim()||Number(electronic)<=0))return 'Select the member and enter their authorized credit amount and code.'
+      const bill={credit_permit:method==='store_credit'?permit.trim():undefined,member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
       const ticket={bill,offline}
       const block=await navigator.locks.request(lock,async()=>{
         if(offline){
@@ -291,7 +294,7 @@ function RegisterApp(){
               <p>{member.name} · {member.available} unreserved points</p>
               <label>Approved redemption ID<input value={redemption} onChange={e=>redeem(e.target.value)}/></label>
               <label>Reserved points<input type="number" min="0" value={points} onChange={e=>spend(e.target.value)}/></label>
-              <button onClick={()=>{identify(undefined);redeem('');spend('')}}>Remove member</button>
+              <button onClick={()=>{identify(undefined);redeem('');spend('');setPermit('')}}>Remove member</button>
             </>}
           </details>
           <details><summary>Discount approval</summary>
@@ -314,8 +317,9 @@ function RegisterApp(){
               <label>Buyer ID, if known<input value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
             </>}
             <label>Cash tendered<input type="number" min="0" step=".01" value={cash} onChange={e=>setCash(e.target.value)}/></label>
-            <label>Payment channel<select disabled={!online} value={method} onChange={e=>payBy(e.target.value)}><option value="card">Test card</option><option value="qr">Test QR</option><option value="decline">Simulate decline</option></select></label>
-            <label>Electronic<input type="number" min="0" step=".01" value={electronic} onChange={e=>setElectronic(e.target.value)} disabled={!online}/></label>
+            <label>Payment channel<select disabled={!online} value={method} onChange={e=>payBy(e.target.value)}><option value="card">Test card</option><option value="qr">Test QR</option>{till.store_credit&&<option value="store_credit">Store credit</option>}<option value="decline">Simulate decline</option></select></label>
+            {method==='store_credit'&&<label>One-use credit code<input value={permit} onChange={e=>setPermit(e.target.value)} autoComplete="off"/></label>}
+            <label>{method==='store_credit'?'Store credit amount':'Electronic'}<input type="number" min="0" step=".01" value={electronic} onChange={e=>setElectronic(e.target.value)} disabled={!online}/></label>
             <p>{change<0?'Due':'Change'} · {Math.abs(change).toFixed(2)}</p>
             <button className="solid" disabled={!active || stale || total<=0 || !!redemption.trim()!==!!Number(points) || Number(points)<0 || change< -0.001 || Number(electronic)>total || queue.some(q=>!q.offline)}>{online?'Charge test sale':'Save offline cash'}</button>
           </form>
@@ -344,7 +348,7 @@ function RegisterApp(){
           const rows=till.postings.filter(p=>p.shift===s.id)
           const net=(tender:string)=>rows.filter(p=>p.tender===tender).reduce((n,p)=>n+(p.kind==='sale'?1:-1)*Number(p.amount),0).toFixed(2)
           return <details key={s.id}><summary>{s.day} · {s.device} · {s.closed?'Closed':'Open'} · {s.id}</summary>
-            <p>Net cash {net('cash')} · Net electronic {net('electronic')}</p>
+            <p>Net cash {net('cash')} · Net electronic {net('electronic')} · Net store credit {net('store_credit')}</p>
             <p>Expected {s.expected} · Counted {s.counted??'Open'}</p>
             {till.movements.filter(m=>m.shift===s.id).map(m=><p key={m.at}>{m.action} · {m.amount} · {m.reason}</p>)}
           </details>
@@ -353,11 +357,32 @@ function RegisterApp(){
       <section><h2>Receipts</h2>
         {till.receipts.map(r=><details key={r.id}><summary>{r.device} · LKR {r.total} · {r.id}</summary>
           {r.lines.map(l=><p key={l.slug+l.sku}>{l.sku} · {l.units} × {l.price}</p>)}
-          <p>Net cash {r.cash} · Electronic {r.electronic} · Change {r.change}</p>
+          <p>Net cash {r.cash} · {r.method==='store_credit'?'Store credit':'Electronic'} {r.electronic} · Change {r.change}</p>
           {r.estimate && <p>Agent estimate · LKR {r.estimate} · No commission posted</p>}
           <p>{r.method?.toUpperCase()} · Discount {r.saving} · Points {r.points}</p>
           <ReceiptCopy sale={r}/>
-          {manager && r.lines.reduce((sum,l)=>sum+l.units,0)>1 && <form onSubmit={e=>{
+          {till.exchanges&&shift&&permits('request_reversal')&&<form aria-label="Exchange or return" onSubmit={e=>{
+            e.preventDefault()
+            const f=new FormData(e.currentTarget)
+            const line=r.lines[Number(f.get('return'))]
+            const pack=f.get('replace')===''?null:packs[Number(f.get('replace'))]
+            void command('exchange',{shift:shift.id,receipt:r.id,reason:f.get('reason'),
+              returns:[{slug:line.slug,sku:line.sku,units:Number(f.get('units'))}],
+              replacements:pack?[{slug:pack.slug,sku:pack.sku,units:Number(f.get('quantity'))}]:[],
+              credit:f.has('credit'),restock:f.has('restock'),sealed:f.has('sealed')})
+          }}>
+            <h3>Exchange or return</h3>
+            <label>Original item<select name="return">{r.lines.map((l,i)=><option key={i} value={i}>{l.sku} · sold {l.units}</option>)}</select></label>
+            <label>Quantity returned<input required name="units" type="number" min="1" max="999" defaultValue="1"/></label>
+            <label>Exchange for<select name="replace"><option value="">Refund only</option>{packs.map((p,i)=><option key={i} value={i}>{p.sku} · LKR {p.price}</option>)}</select></label>
+            <label>Replacement quantity<input required name="quantity" type="number" min="1" max="999" defaultValue="1"/></label>
+            <label><input type="checkbox" name="sealed"/>Sealed, safe and saleable</label>
+            <label><input type="checkbox" name="restock"/>Restock after inspection (otherwise quarantine)</label>
+            {till.store_credit&&<label><input type="checkbox" name="credit"/>Offer surplus as member store credit</label>}
+            <label>Case reason<input required name="reason" maxLength={80}/></label>
+            <button disabled={!online}>Request exchange review</button>
+          </form>}
+          {!till.exchanges&&manager && r.lines.reduce((sum,l)=>sum+l.units,0)>1 && <form onSubmit={e=>{
             e.preventDefault()
             const fields=new FormData(e.currentTarget)
             const line=r.lines[Number(fields.get('line'))]
@@ -386,11 +411,12 @@ function RegisterApp(){
         </details>)}
       </section>
       <section><h2>Reviews</h2>{till.reviews.filter(r=>r.kind!=='hold').map(r=><details key={r.id}><summary>{r.kind} · {r.state} · {r.reason}</summary>
-        <p>{JSON.stringify(r.payload)} {r.kind!=='partial'&&r.estimate ? JSON.stringify(r.estimate) : ''}</p>
+        {r.kind==='exchange'?<ExchangeReview row={r}/>:<p>{JSON.stringify(r.payload)} {r.kind!=='partial'&&r.estimate ? JSON.stringify(r.estimate) : ''}</p>}
         {r.kind==='partial'&&!!r.estimate&&<ExchangeEstimate value={r.estimate as Record<string,string>}/>}
         {online && permits('review_pos_requests') && till.role!=='cashier' && r.actor!==user.id && (r.state==='pending' || r.state==='approved') && <>
-          {r.kind==='reverse'&&r.state==='approved'&&<label>Refund evidence reference<input maxLength={80} value={proof[r.id]||''} onChange={e=>setProof({...proof,[r.id]:e.target.value})}/></label>}
-          {r.kind!=='replay' && !(r.kind==='discount'&&r.state==='approved') && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id,reference:proof[r.id]?.trim()||undefined})}>{r.state==='approved'?'Post':'Approve'}</button>}
+          {r.kind==='exchange'&&r.state==='approved'&&Number((r.estimate as {collect:string}).collect)>0&&<label>Cash difference received (LKR)<input type="number" step=".01" min="0" value={collected[r.id]||''} onChange={e=>collect({...collected,[r.id]:e.target.value})}/></label>}
+          {['reverse','exchange'].includes(r.kind)&&r.state==='approved'&&<label>Refund evidence reference<input maxLength={80} value={proof[r.id]||''} onChange={e=>setProof({...proof,[r.id]:e.target.value})}/></label>}
+          {r.kind!=='replay' && !(r.kind==='discount'&&r.state==='approved') && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id,collected:collected[r.id]||'0',reference:proof[r.id]?.trim()||undefined})}>{r.state==='approved'?'Post':'Approve'}</button>}
           <button onClick={()=>command('reject',{review:r.id})}>Reject</button></>}
       </details>)}</section>
       {till.role!=='cashier' && <section><h2>Business day</h2>{manager&&permits("close_day")&&<button disabled={!online || !!shift || !!queue.length} onClick={()=>command('close_day',{day:till.day})}>Close day · {till.day}</button>}
@@ -406,4 +432,20 @@ function ExchangeEstimate({value}:{value:Record<string,string>}){
     <p>Original credit LKR {value.original} · Replacement LKR {value.replacement} · Difference LKR {value.difference}</p>
     {value.collect!==undefined&&<p>Collect LKR {value.collect} · Refund cash LKR {value.refund_cash} · Electronic LKR {value.refund_electronic}</p>}
   </div>
+}
+
+function ExchangeReview({row}:{row:Till['reviews'][number]}){
+  type Item={sku:string;units:number}
+  const q=row.estimate as {original:string;replacement:string;refund_cash:string;refund_electronic:string;credit:string;collect:string;expires?:string;issued?:Item[];rewards?:Record<string,string>}
+  const items=(rows:Item[])=>rows.map(i=>i.units+' × '+i.sku).join(', ')
+  return <article>
+    <strong>Receipt {row.receipt}</strong>
+    <p>Case {row.id}</p>
+    <p>Return {items(row.payload.returns as Item[])} · {row.payload.restock?'Restock':'Quarantine'} · Original credit LKR {q.original}</p>
+    <p>Replacement {items(row.payload.replacements as Item[])||'None'} · LKR {q.replacement}</p>
+    <p>Collect LKR {q.collect} · Refund cash LKR {q.refund_cash} · Electronic LKR {q.refund_electronic} · Store credit LKR {q.credit}</p>
+    {row.state==='pending'&&<p>Approval reserves stock for 15 minutes. Hand over only after posting.</p>}
+    {row.state==='approved'&&q.expires&&<p>Post before {new Date(q.expires).toLocaleTimeString()} or reject and request again. {row.payload.credit?'Member must accept in Store credit.':''}</p>}
+    {row.state==='posted'&&<p>Issued {items(q.issued||[])||'None'} · {Object.entries(q.rewards||{}).map(([k,v])=>k+' '+v).join(' · ')}</p>}
+  </article>
 }

@@ -1,3 +1,4 @@
+import {StoreCredit} from './StoreCredit'
 import {Policies} from './StoreInformation'
 import type {Content} from './landing'
 import {OrderActivity} from '../orders/OrderCenter'
@@ -323,6 +324,7 @@ export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['det
       <details id="my-stars"><summary>{t('Saved items','සුරැකි අයිතම','சேமித்தவை')} · {s.saved.length}</summary>
         {s.saved.map(x=><div key={x.slug+':'+x.sku}><a href={url(x)}>{x.slug} · {x.sku}</a> <button disabled={s.busy} onClick={()=>s.toggle(x)}>{t('Remove','ඉවත් කරන්න','நீக்கு')}</button></div>)}
       </details>
+      <StoreCredit key={s.user} member={s.user} outlet={outlet}/>
       <details id="my-orders" open={s.orders.length>0}><summary>{t('Orders','ඇණවුම්','ஆர்டர்கள்')} · {s.orders.length}</summary>
         {s.orders.map(o=>{
           const state=o.state==='pending' && Date.parse(o.expires)<=Date.now()?'expired':o.state

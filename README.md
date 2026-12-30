@@ -2,9 +2,13 @@
 
 ## D08 · Refund settings
 
-Use the API build with backend 0.43.0 and schema 0034. Open Staff & approvals → Refund settings or `/admin.html?access&outlet=hq#refund-policy` for the assigned outlet. Enter a decision reason. A Business Owner can change the pre-pick refund options, delivery returns, POS window, reversals, exchange estimates, difference ceiling, inspection requirements, evidence requirement and approval limits. Another Business Owner or Super Admin must approve the displayed revision. Review the active values in Approved refund revisions. Load an earlier version and submit it again to restore its settings.
+Use the API build with backend 0.44.0 and migration 0035. Open Staff & approvals → Refund settings or `/admin.html?access&outlet=hq#refund-policy`. A Business Owner can enable reviewed POS exchanges and store credit independently. An independent administrator approves each revision. Earlier policies retain preview behavior until a new revision enables posting.
 
-For a full POS reversal or a delivery return, confirm sealed, safe and saleable condition only after inspection. Enter the evidence reference at posting in the register, delivery desk or finance desk when required. POS partial exchanges show net credit, replacement, collection or tender refund amounts for review only. The [frontend decision register](docs/FINAL-FRONTEND-OWNER-DECISIONS.md) keeps automatic replacements disabled.
+1. Sign into the register online and open a shift. Open the original receipt, select Exchange or return, choose quantities and an optional replacement. Confirm inspection before restocking. Otherwise goods enter quarantine.
+2. A different reviewer checks the original credit, replacement total, collection or refund split. Approval reserves replacement stock for 15 minutes. Reject and request again after expiry.
+3. Store credit requires the member linked to the original sale. That member opens Store credit in the storefront and accepts the specific amount. Staff can reject the request and submit a tender refund instead.
+4. Confirm any cash difference and evidence reference in Reviews. Post once before handover. Check the issued items, drawer, rewards and member credit. Subsequent returns use remaining units of the original receipt.
+5. To spend credit, the member authorizes the exact amount in Store credit. Look up the member under Member and points, select Store credit and enter that amount and the single-use code within 10 minutes. Pay any remainder in cash.
 
 ## D06 · Delivery and returns
 

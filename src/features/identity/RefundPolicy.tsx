@@ -2,12 +2,14 @@ import {useState} from 'react'
 import './refundPolicy.css'
 
 const options={
+  exchanges:'Enable reviewed POS exchanges and partial returns',
+  store_credit:'Allow member-approved store credit and spending',
   full:'Full remaining balance before picking',
   partial:'Partial invoice lines before picking',
   returned:'Refund inspected delivery returns',
   reverse:'Full POS receipt reversals',
-  same:'Same-item exchange estimates',
-  different:'Different-item exchange estimates',
+  same:'Same-item exchanges',
+  different:'Different-item exchanges',
   restock:'Allow restocking after sealed, safe and saleable checks',
   evidence:'Require an evidence reference at posting'
 }
@@ -51,7 +53,7 @@ export function RefundPolicy({panel,owner,me,disabled,save}:{panel:RefundPanel;o
       void save({action:'propose',version,rules:{...values,branch:fields.get('branch'),general:fields.get('general'),pos_days:Number(fields.get('days')),difference:fields.get('difference')||null}})
     }}>
       <h3>Refunds and exchanges</h3>
-      <p>Editing {draft?'v'+draft.version:'recommended defaults'}. Exchange estimates do not move cash or stock.</p>
+      <p>Editing {draft?'v'+draft.version:'recommended defaults'}. Approval reserves replacements for 15 minutes. Posting settles the difference and adjusts rewards. Credit needs member consent.</p>
       <div className="refundGrid">
         {flags.map(key=><label key={key}><input type="checkbox" name={key} defaultChecked={rules[key]}/>{options[key]}</label>)}
       </div>
