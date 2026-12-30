@@ -1,5 +1,11 @@
 # BIMKETHA frontend
 
+## D08 · Refund settings
+
+Use the API build with backend 0.43.0 and schema 0034. Open Staff & approvals → Refund settings or `/admin.html?access&outlet=hq#refund-policy` for the assigned outlet. Enter a decision reason. A Business Owner can change the pre-pick refund options, delivery returns, POS window, reversals, exchange estimates, difference ceiling, inspection requirements, evidence requirement and approval limits. Another Business Owner or Super Admin must approve the displayed revision. Review the active values in Approved refund revisions. Load an earlier version and submit it again to restore its settings.
+
+For a full POS reversal or a delivery return, confirm sealed, safe and saleable condition only after inspection. Enter the evidence reference at posting in the register, delivery desk or finance desk when required. POS partial exchanges show net credit, replacement, collection or tender refund amounts for review only. The [frontend decision register](docs/FINAL-FRONTEND-OWNER-DECISIONS.md) keeps automatic replacements disabled.
+
 ## D06 · Delivery and returns
 
 Use `npm run build:api` with backend 0.42.0. From Staff & approvals choose **Delivery & returns** or open `/operations.html?delivery&outlet=hq#delivery-policy`. Substitute the assigned outlet. Register enabled zones and couriers in Delivery settings first.

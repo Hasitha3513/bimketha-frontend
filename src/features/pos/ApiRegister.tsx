@@ -80,6 +80,7 @@ async function load():Promise<Data>{
 }
 
 function RegisterApp(){
+  const [proof,setProof]=useState<Record<string,string>>({})
   const [data,setData]=useState<Data>()
   const [busy,setBusy]=useState(true)
   const [message,say]=useState('Connecting…')
@@ -375,18 +376,21 @@ function RegisterApp(){
           {shift && <form onSubmit={e=>{
             e.preventDefault()
             const fields=new FormData(e.currentTarget)
-            void command('reverse',{shift:shift.id,receipt:r.id,reason:fields.get('reason'),restock:fields.has('restock')})
+            void command('reverse',{shift:shift.id,receipt:r.id,reason:fields.get('reason'),restock:fields.has('restock'),sealed:fields.has('sealed')})
           }}>
             <label>Reason<input name="reason" required maxLength={80}/></label>
             <label><input name="restock" type="checkbox"/>Restock inspected items</label>
+            <label><input name="sealed" type="checkbox"/>Verified sealed, safe and saleable</label>
             <button disabled={!online||!permits("request_reversal")}>Request full reversal</button>
           </form>}
         </details>)}
       </section>
       <section><h2>Reviews</h2>{till.reviews.filter(r=>r.kind!=='hold').map(r=><details key={r.id}><summary>{r.kind} · {r.state} · {r.reason}</summary>
-        <p>{JSON.stringify(r.payload)} {r.estimate ? JSON.stringify(r.estimate) : ''}</p>
+        <p>{JSON.stringify(r.payload)} {r.kind!=='partial'&&r.estimate ? JSON.stringify(r.estimate) : ''}</p>
+        {r.kind==='partial'&&!!r.estimate&&<ExchangeEstimate value={r.estimate as Record<string,string>}/>}
         {online && permits('review_pos_requests') && till.role!=='cashier' && r.actor!==user.id && (r.state==='pending' || r.state==='approved') && <>
-          {r.kind!=='replay' && !(r.kind==='discount'&&r.state==='approved') && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id})}>{r.state==='approved'?'Post':'Approve'}</button>}
+          {r.kind==='reverse'&&r.state==='approved'&&<label>Refund evidence reference<input maxLength={80} value={proof[r.id]||''} onChange={e=>setProof({...proof,[r.id]:e.target.value})}/></label>}
+          {r.kind!=='replay' && !(r.kind==='discount'&&r.state==='approved') && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id,reference:proof[r.id]?.trim()||undefined})}>{r.state==='approved'?'Post':'Approve'}</button>}
           <button onClick={()=>command('reject',{review:r.id})}>Reject</button></>}
       </details>)}</section>
       {till.role!=='cashier' && <section><h2>Business day</h2>{manager&&permits("close_day")&&<button disabled={!online || !!shift || !!queue.length} onClick={()=>command('close_day',{day:till.day})}>Close day · {till.day}</button>}
@@ -395,3 +399,11 @@ function RegisterApp(){
   </main>
 }
 createRoot(document.getElementById('root')!).render(params.has('display')?<Display id={params.get('display')!}/>:<RegisterApp/>)
+
+function ExchangeEstimate({value}:{value:Record<string,string>}){
+  return <div>
+    <b>Estimate only · No stock or payment posted</b>
+    <p>Original credit LKR {value.original} · Replacement LKR {value.replacement} · Difference LKR {value.difference}</p>
+    {value.collect!==undefined&&<p>Collect LKR {value.collect} · Refund cash LKR {value.refund_cash} · Electronic LKR {value.refund_electronic}</p>}
+  </div>
+}

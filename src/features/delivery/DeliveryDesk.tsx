@@ -96,7 +96,8 @@ export function DeliveryDesk({outlet}:{outlet:string}){
       const drawer=name==='settle_cod'||(name==='post'&&!!o.collector)
       return <form key={name+o.version} aria-label={title} onSubmit={e=>{
         const d=fields(e)
-        void save(id,{action:name,version:o.version,...d,...(name==='inspect'?{restock:d.restock==='yes'}:{})})
+        if(!d.reference)delete d.reference
+        void save(id,{action:name,version:o.version,...d,...(name==='inspect'?{restock:d.restock==='yes',sealed:d.sealed==='on'}:{})})
       }}>
         {name==='assign'&&<>
           <label>Courier<select required name="courier">{options.filter(x=>x.kind==='courier'&&x.enabled&&(!terms?.courier||terms.courier===x.code)).map(x=><option key={x.code} value={x.code}>{x.name} · {x.rate}</option>)}</select></label>
@@ -105,6 +106,8 @@ export function DeliveryDesk({outlet}:{outlet:string}){
         </>}
         {(handover||name==='receive'||name==='uncollected')&&<label>Proof reference<input name="proof" required maxLength={80}/></label>}
         {name==='inspect'&&<label>Stock decision<select required name="restock"><option value="">Choose</option><option value="yes">Restock</option><option value="no">Discard</option></select></label>}
+        {name==='inspect'&&<label><input name="sealed" type="checkbox"/>Verified sealed, safe and saleable</label>}
+        {name==='post'&&<label>Refund evidence reference<input name="reference" maxLength={80}/></label>}
         {o.cod&&(handover||name==='settle_cod')&&<label>Cash received LKR<input name="cash" required type="number" min=".01" step=".01"/></label>}
         {drawer&&<label>Open drawer<select name="shift" required>{shifts.map(s=><option key={s.id} value={s.id}>{s.device} · LKR {s.expected}</option>)}</select></label>}
         <label>Reason<input required name="reason" maxLength={80}/></label>

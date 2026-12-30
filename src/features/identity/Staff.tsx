@@ -1,3 +1,4 @@
+import {RefundPolicy,type RefundPanel} from './RefundPolicy'
 import {RolePanel,protectedRoles,label,type Matrix} from './RolePanel'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, type FormEvent } from 'react'
@@ -11,7 +12,7 @@ import '../records/operations.css'
 import {ScopeFields,Boundaries,readScope,type Staff} from './Boundaries'
 type Event={id:string;actor:string;target:string;action:string;reason:string;at:string}
 type Revision={id:string;author:string;version:number;content:string;reviewer:string|null;approved_by:string|null;deadline:string|null}
-type View={matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
+type View={refunds?:RefundPanel;matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
 const key=params.get('policy')||'access'
@@ -27,12 +28,12 @@ async function load():Promise<View>{
   const canPolicy=member.access?!!member.access.policies:['manager','editor','reviewer'].includes(member.role)
   const canAudit=member.access?!!member.access.audit:manager
   const canReview=member.access?!!member.access.identity:manager||member.role==='reviewer'
-  const [history,team,events,cases,matrix]=await Promise.all([
+  const [history,team,events,cases,matrix,refunds]=await Promise.all([
     canPolicy?request<Revision[]>(policy):[],manager?request<Staff[]>(base+'staff'):[],
     canAudit?request<Event[]>(base+'audit'):[],canReview?request<Ticket[]>(queue):[],
-    admin?request<Matrix>(base+'roles'):undefined
+    admin?request<Matrix>(base+'roles'):undefined,admin?request<RefundPanel>(base+'refund-policy'):undefined
   ])
-  return {user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
+  return {refunds,user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
 }
 function StaffAccess(){
   const [view,setView]=useState<View>()
@@ -86,6 +87,7 @@ function StaffAccess(){
         {view.assigned.length>1&&<section><h2>Active role</h2><p>Changes all sessions for this outlet.</p>
           {view.assigned.map(r=><button key={r} disabled={view.role===r} onClick={()=>save(base+'switch-role',{role:r})}>{label(r)}</button>)}</section>}
       </fieldset>
+      {view.refunds&&<RefundPolicy key={view.refunds.version+'-'+!!view.refunds.pending} panel={view.refunds} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'refund-policy',body)}/>}
       {view.matrix&&<RolePanel matrix={view.matrix} me={view.user.id} busy={busy} reason={reason} save={(path,data)=>save(base+path,data)}/>}
       <fieldset disabled={busy||!reason.trim()}>
         {manager&&<section><h2>Outlet access</h2>

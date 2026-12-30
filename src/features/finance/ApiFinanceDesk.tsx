@@ -23,6 +23,7 @@ export function FinanceDesk({outlet}:{outlet:string}){
   const [version,refresh]=useState(0)
   const [busy,wait]=useState(true)
   const [message,notify]=useState('')
+  const [proof,setProof]=useState<Record<string,string>>({})
   const [reason,explain]=useState('')
   useEffect(()=>{
     const controller=new AbortController()
@@ -56,7 +57,7 @@ export function FinanceDesk({outlet}:{outlet:string}){
       {data.payments.map(p=>{
         const refund=p.refund&&['approved','pending'].includes(p.refund.state)?p.refund:null
         const stage=refund?.state||p.state
-        const review=(action:string)=>send('payments/'+p.id+'/review',{action:action+(refund?'_refund':''),refund_id:refund?.id,reason})
+        const review=(action:string)=>send('payments/'+p.id+'/review',{action:action+(refund?'_refund':''),refund_id:refund?.id,reason,reference:refund&&action==='post'?proof[refund.id]?.trim()||undefined:undefined})
         return <article key={p.id}>
           <strong>{p.method} · {p.state} · {p.amount}</strong>
           <p>Order {p.order_id} · Payment {p.id}</p>
@@ -68,6 +69,7 @@ export function FinanceDesk({outlet}:{outlet:string}){
             <button disabled={disabled} onClick={()=>review('approve')}>Approve</button>
             <button disabled={disabled} onClick={()=>review('reject')}>Reject</button>
           </>}
+          {refund&&stage==='approved'&&<label>Refund evidence reference<input maxLength={80} value={proof[refund.id]||''} onChange={e=>setProof({...proof,[refund.id]:e.target.value})}/></label>}
           {stage==='approved'&&<button disabled={disabled} onClick={()=>review('post')}>Post</button>}
           {p.method==='transfer'&&data.reports.invoices[p.id]&&(data.reports.events.some(x=>x.target===p.id&&x.details.matched)?<p>Bank matched</p>:
             <form onSubmit={e=>{e.preventDefault();void command('match',p.id,Object.fromEntries(new FormData(e.currentTarget)))}}>
