@@ -5,7 +5,7 @@ import {logo} from '../../shared/brand'
 import '../pos/register.css'
 import './portal.css'
 
-type User={id:string;name:string;memberships:{outlet:string;role:string}[]}
+type User={id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
 type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
 type Desk={
@@ -38,7 +38,9 @@ function Portal(){
     }).catch(()=>say('Sign in with the correct account and reopen this page.')).finally(()=>setBusy(false))
   },[])
   if(!desk || !user)return <main><h1>Partners</h1><p role="status">{message}</p><a href={catalog}>Sign in at the catalog</a></main>
-  const role=user.memberships.find(m=>m.outlet===outlet)?.role
+  const membership=user.memberships.find(m=>m.outlet===outlet)
+  const rights=membership?.access
+  const role=rights?rights.partners:membership?.role
   const verified=desk.requests.filter(r=>r.kind==='apply'&&r.state==='posted'&&Number(r.snapshot.version)===(desk.agreements.find(a=>a.owner===r.owner&&a.kind===r.snapshot.kind)?.version||0))
   const selected=verified.find(r=>r.id===application)
   const agent=desk.agreements.find(a=>a.kind==='agent')

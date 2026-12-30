@@ -1,16 +1,17 @@
+import {RolePanel,protectedRoles,label,type Matrix} from './RolePanel'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, type FormEvent } from 'react'
-import { request } from '../../shared/api'
+import { request,ApiError } from '../../shared/api'
 import type { Profile } from './Login'
 import { problem } from './problem'
 import type { Ticket } from './Security'
 import '../pos/register.css'
 import '../records/operations.css'
 
-type Staff={id:string;account:string;role:string;name:string;expires:string}
+type Staff={assigned?:string[];id:string;account:string;role:string;name:string;expires:string}
 type Event={id:string;actor:string;target:string;action:string;reason:string;at:string}
 type Revision={id:string;author:string;version:number;content:string;reviewer:string|null;approved_by:string|null;deadline:string|null}
-type View={user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
+type View={matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
 const key=params.get('policy')||'access'
@@ -19,13 +20,19 @@ const policy=base+'policies/'+encodeURIComponent(key)
 const queue='auth/reviews/'+encodeURIComponent(outlet)
 async function load():Promise<View>{
   const user=await request<Profile>('auth/me')
-  const role=user.memberships.find(m=>m.outlet===outlet)?.role||''
-  const manager=role==='manager'
-  const [history,team,events,cases]=await Promise.all([
-    request<Revision[]>(policy),manager?request<Staff[]>(base+'staff'):[],
-    manager?request<Event[]>(base+'audit'):[],manager||role==='reviewer'?request<Ticket[]>(queue):[],
+  const member=user.memberships.find(m=>m.outlet===outlet)
+  if(!member)throw new ApiError(403)
+  const admin=protectedRoles.includes(member.role)
+  const manager=admin||member.role==='manager'
+  const canPolicy=member.access?!!member.access.policies:['manager','editor','reviewer'].includes(member.role)
+  const canAudit=member.access?!!member.access.audit:manager
+  const canReview=member.access?!!member.access.identity:manager||member.role==='reviewer'
+  const [history,team,events,cases,matrix]=await Promise.all([
+    canPolicy?request<Revision[]>(policy):[],manager?request<Staff[]>(base+'staff'):[],
+    canAudit?request<Event[]>(base+'audit'):[],canReview?request<Ticket[]>(queue):[],
+    admin?request<Matrix>(base+'roles'):undefined
   ])
-  return {user,role,team,events,history,cases}
+  return {user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
 }
 function StaffAccess(){
   const [view,setView]=useState<View>()
@@ -33,7 +40,10 @@ function StaffAccess(){
   const [message,show]=useState('Loading…')
   const [busy,wait]=useState(true)
   useEffect(()=>{load().then(v=>{setView(v);show('Ready')}).catch(e=>show(problem(e))).finally(()=>wait(false))},[])
-  const manager=view?.role==='manager'
+  const manager=view?.admin||view?.role==='manager'
+  const [primary,pick]=useState('cashier')
+  const access=view?.user.memberships.find(m=>m.outlet===outlet)?.access
+  const policyRole=access?access.policies:view?.role
   const latest=view?.history[0]
   async function save(path:string,data:object){
     if(!reason.trim()||busy)return
@@ -48,7 +58,9 @@ function StaffAccess(){
   }
   const form=(path:string,extra:object={})=>(e:FormEvent<HTMLFormElement>)=>{
     e.preventDefault()
-    const data=Object.fromEntries(new FormData(e.currentTarget))
+    const fields=new FormData(e.currentTarget)
+    const data=Object.fromEntries(fields)
+    if(path===base+'staff'&&view?.admin)extra={additional:fields.getAll('additional')}
     for(const field of ['deadline','expires'])if(data[field])data[field]=new Date(String(data[field])).toISOString()
     void save(path,{...data,...extra})
   }
@@ -63,32 +75,39 @@ function StaffAccess(){
         <label>Policy key<input name="policy" pattern="[a-zA-Z0-9_\-]{1,64}" required defaultValue={key}/></label><button>Open policy</button></form>
       <label>Decision reason<input value={reason} maxLength={80} onChange={e=>edit(e.target.value)} placeholder="Required for every change"/></label>
       <fieldset disabled={busy||!reason.trim()}>
+        {view.assigned.length>1&&<section><h2>Active role</h2><p>Changes all sessions for this outlet.</p>
+          {view.assigned.map(r=><button key={r} disabled={view.role===r} onClick={()=>save(base+'switch-role',{role:r})}>{label(r)}</button>)}</section>}
+      </fieldset>
+      {view.matrix&&<RolePanel matrix={view.matrix} me={view.user.id} busy={busy} reason={reason} save={(path,data)=>save(base+path,data)}/>}
+      <fieldset disabled={busy||!reason.trim()}>
         {manager&&<section><h2>Outlet access</h2>
           <form onSubmit={form(base+'staff')}>
             <label>Account UUID<input name="account" required/></label>
-            <label>Staff role<select name="role">{['cashier','reviewer','editor','warehouse','driver'].map(r=><option key={r}>{r}</option>)}</select></label>
+            <label>Staff role<select name="role" value={primary} onChange={e=>pick(e.target.value)}>{(view.matrix?.assignable??['cashier','reviewer','editor','warehouse','driver']).map(r=><option key={r} value={r}>{label(r)}</option>)}</select></label>
             <label>Grant expires<input type="datetime-local" name="expires" required/></label>
+             {view.matrix&&<details className="assignRoles" key={primary}><summary>Additional roles · same expiry</summary>
+            {view.matrix.assignable.filter(r=>r!==primary).map(r=><label key={r}><input type="checkbox" name="additional" value={r}/>{label(r)}</label>)}</details>}
             <button>Grant access</button></form>
-          {view.team.map(m=><p key={m.id}>{m.name} · {m.role} · {m.account} · {new Date(m.expires).toLocaleString()} {m.role!=='manager'&&
+          {view.team.map(m=><p key={m.id}>{m.name} · {(m.assigned||[m.role]).map(label).join(', ')} · {m.account} · {new Date(m.expires).toLocaleString()} {m.role!=='manager'&&!protectedRoles.includes(m.role)&&
             <button onClick={()=>save(base+'staff/'+m.id+'/revoke',{})}>Revoke {m.name}</button>}</p>)}</section>}
-        <section><h2>Policy · {key}</h2>
-          {(manager||view.role==='editor')&&<form key={latest?.id} onSubmit={form(policy,{version:latest?.version||0})}>
+        {view.canPolicy&&<section><h2>Policy · {key}</h2>
+          {(policyRole==='manager'||policyRole==='editor')&&<form key={latest?.id} onSubmit={form(policy,{version:latest?.version||0})}>
             <label>Policy text<textarea name="content" required maxLength={10000}/></label><button>Save revision</button></form>}
           {latest&&!latest.approved_by&&<>
-            {manager&&<form onSubmit={form(policy+'/'+latest.id+'/delegate')}>
-              <label>Delegate to<select name="reviewer" required>{view.team.filter(s=>s.role==='reviewer'&&s.account!==latest.author).map(m=><option key={m.id} value={m.account}>{m.name} · {m.account}</option>)}</select></label>
+            {policyRole==='manager'&&<form onSubmit={form(policy+'/'+latest.id+'/delegate')}>
+              <label>Delegate to<select name="reviewer" required>{view.team.filter(s=>['reviewer','independent_reviewer'].includes(s.role)&&s.account!==latest.author).map(m=><option key={m.id} value={m.account}>{m.name} · {m.account}</option>)}</select></label>
               <label>Decision deadline<input name="deadline" type="datetime-local" required/></label><button>Delegate review</button></form>}
-            {view.role!=='editor'&&latest.author!==view.user.id&&(!latest.reviewer||latest.reviewer===view.user.id)&&
+            {['manager','reviewer'].includes(policyRole||'')&&latest.author!==view.user.id&&(!latest.reviewer||latest.reviewer===view.user.id)&&
               <button onClick={()=>save(policy+'/'+latest.id+'/approve',{})}>Approve policy</button>}
           </>}
           {view.history.map(r=><p key={r.id}>v{r.version} · {r.content} · {r.approved_by?'Approved by '+r.approved_by:r.reviewer?'Assigned to '+r.reviewer+' until '+r.deadline:'Pending'}</p>)}
-        </section>
-        {view.role!=='editor'&&<section><h2>Identity &amp; privacy review</h2>
+        </section>}
+        {view.canReview&&<section><h2>Identity &amp; privacy review</h2>
           {view.cases.map(c=><p key={c.id}>{c.kind} · {c.account} · {c.reference} · {c.state}
-            {c.state==='pending'&&c.account!==view.user.id&&['approve','reject'].map(decision=>
+            {access?.identity!=='view'&&c.state==='pending'&&c.account!==view.user.id&&['approve','reject'].map(decision=>
               <button key={decision} onClick={()=>save(queue+'/'+c.id,{decision})}>{decision} request</button>)}</p>)}</section>}
       </fieldset>
-      {manager&&<section><h2>Outlet audit</h2>{view.events.map(e=><p key={e.id}>{new Date(e.at).toLocaleString()} · {e.action} · {e.actor} → {e.target} · {e.reason}</p>)}</section>}
+      {view.canAudit&&<section><h2>Outlet audit</h2>{view.events.map(e=><p key={e.id}>{new Date(e.at).toLocaleString()} · {e.action} · {e.actor} → {e.target} · {e.reason}</p>)}</section>}
     </>}
   </main>
 }

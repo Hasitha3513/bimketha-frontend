@@ -4,7 +4,7 @@ import { ApiError, request } from '../../shared/api'
 import { Security } from './Security'
 import './identity.css'
 
-export type Profile = {id:string; name:string; email:string; version:number; memberships:{outlet:string;role:string;expires:string}[]}
+export type Profile = {id:string; name:string; email:string; version:number; memberships:{outlet:string;role:string;assigned?:string[];access?:Record<string,string>;expires:string}[]}
 const locale = new URLSearchParams(location.search).get('locale')
 const t = (en:string,si:string,ta:string) => locale==='si'?si:locale==='ta'?ta:en
 const labels = {

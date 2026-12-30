@@ -113,6 +113,8 @@ function Operations(){
   const [conflict,setConflict]=useState(false)
   const [loading,setLoading]=useState(true)
   const [team,setTeam]=useState<Staff[]>([])
+  const [rights,setRights]=useState<Record<string,string>>({})
+  const [position,setPosition]=useState('')
   const [role,setRole]=useState('')
   const [me,setMe]=useState('')
   const [rows,setRows]=useState<Row[]>([])
@@ -139,6 +141,7 @@ function Operations(){
   const scenario=!!(spec?.assumptions||spec?.terms)
   const original=spec?.assumptions?rows.find(r=>r.id===source):undefined
   const manager=role==='manager'
+  const hr=rights.workforce==='manager'
   function switchCode(next:string){
     selectPeriod(undefined);setChecked('');setCode(next);setRows([]);setSource('');setSources([]);setEdit(undefined);setHistory([]);setReason('');setConflict(false);setMessage('Loading…');setLoading(true)
   }
@@ -155,12 +158,15 @@ function Operations(){
   useEffect(()=>{
     let current=true
     async function load(){
-      const profile=await request<{id:string;name:string;memberships:{outlet:string;role:string}[]}>('auth/me')
-      const access=profile.memberships.find(m=>m.outlet===outlet)?.role||''
-      const staff=['manager','reviewer'].includes(access)
+      const profile=await request<{id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}>('auth/me')
+      const member=profile.memberships.find(m=>m.outlet===outlet)
+      const position=member?.role||''
+      const access=member?.access ? member.access.records||'' : position
+      const staff=['manager','reviewer','view'].includes(access)
+      const listTeam=['manager','business_owner','super_admin'].includes(position)
       const [directory,mine,work,members,file]=await Promise.all([
         staff?request<Spec[]>(base+'workspaces'):[],request<Item[]>(base+'tickets'),
-        staff?request<Item[]>(base+'operations'):[], access==='manager'?request<Staff[]>(base+'staff'):[],access?request<Item[]>(base+'workforce/mine'):[]
+        (member?.access?member.access.workforce:staff)?request<Item[]>(base+'operations'):[], listTeam?request<Staff[]>(base+'staff'):[],position?request<Item[]>(base+'workforce/mine'):[]
       ])
       const active=directory.find(s=>s.code===code)
       const [records,links]=await Promise.all([
@@ -168,7 +174,9 @@ function Operations(){
         (active?.lookup||((active?.terms||active?.assumptions||active?.reference||active?.assistance||active?.registry==="Document")&&access==='manager'))?request<Source[]>(base+'workspaces/'+code+'/sources'):[]
       ])
       if(!current)return
-      setPeers(profile.memberships.filter(m=>m.role==="manager"&&m.outlet!==outlet).map(m=>m.outlet))
+      setRights(member?.access||{})
+      setPosition(position)
+      setPeers(profile.memberships.filter(m=>(m.access?m.access.records:m.role)==="manager"&&m.outlet!==outlet).map(m=>m.outlet))
       setActor(profile.name+" · "+access+" · "+profile.id);setPersonal(file);setMe(profile.id);setRole(access);setSpecs(directory);setTickets(mine);setItems(work)
       bind(undefined);setTeam(members);setRows(records);setSources(links)
       setMessage(m=>m==='Loading…'?'Ready':m)
@@ -222,28 +230,29 @@ function Operations(){
   if(params.has("finance"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><FinanceDesk outlet={outlet}/></main>
   if(params.has("orders"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><OrderCenter outlet={outlet}/></main>
   return <main className="operations">
-    <header><img src={logo} alt="Bimketha" width="52"/><div><b>Operations</b><small>Sandbox · {outlet} · {role||'Member'}</small></div>
+    <header><img src={logo} alt="Bimketha" width="52"/><div><b>Operations</b><small>Sandbox · {outlet} · {position||'Member'}</small></div>
       <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)}>Store & sign-in</a></span></header>
     <p role="status">{message}</p>
-    {["manager","reviewer"].includes(role)&&<p><a href={"/partners.html?staff=1&outlet="+encodeURIComponent(outlet)}>Partner operations</a></p>
-    }
-    {["manager","reviewer","cashier"].includes(role)&&<p><a href={"/admin.html?pos&outlet="+encodeURIComponent(outlet)}>Point of sale</a></p>}
-    {["manager","warehouse","reviewer","driver","cashier"].includes(role)&&<p><a href={"/operations.html?delivery&outlet="+encodeURIComponent(outlet)}>Delivery desk</a></p>}
-    {["manager","warehouse","reviewer"].includes(role)&&<p><a href={"/operations.html?supply&outlet="+encodeURIComponent(outlet)}>Supply desk</a></p>}
-    {import.meta.env.MODE==="api"&&["manager","editor"].includes(role)&&<p><a href={"/admin.html?catalog&outlet="+encodeURIComponent(outlet)}>Catalog editor</a></p>}
-    {import.meta.env.MODE==="api"&&["manager","editor","reviewer"].includes(role)&&<a href={"/admin.html?access&outlet="+encodeURIComponent(outlet)}>Staff &amp; approvals</a>}
+    {position&&<nav className="bar" aria-label="Outlet tools">
+      {rights.partners&&<a href={"/partners.html?staff=1&outlet="+encodeURIComponent(outlet)}>Partner operations</a>}
+      {rights.pos&&<a href={"/admin.html?pos&outlet="+encodeURIComponent(outlet)}>Point of sale</a>}
+      {rights.delivery&&<a href={"/operations.html?delivery&outlet="+encodeURIComponent(outlet)}>Delivery desk</a>}
+      {(rights.warehouse||rights.inventory||rights.packaging)&&<a href={"/operations.html?supply&outlet="+encodeURIComponent(outlet)}>Supply desk</a>}
+      {rights.catalog&&<a href={"/admin.html?catalog&outlet="+encodeURIComponent(outlet)}>Catalog editor</a>}
+      <a href={"/admin.html?access&outlet="+encodeURIComponent(outlet)}>Staff &amp; approvals</a>
+      {rights.orders&&<a href={"/operations.html?orders&outlet="+encodeURIComponent(outlet)}>Order command center</a>}
+      {rights.finance&&rights.finance!=='cashier'&&<a href={"/operations.html?finance&outlet="+encodeURIComponent(outlet)}>Finance desk</a>}
+      {rights.customers&&<a href={'/?account&memberStaff&outlet='+encodeURIComponent(outlet)}>Membership review</a>}
+      {rights.engagement&&<><a href={'/admin.html?studio&outlet='+encodeURIComponent(outlet)}>Content editor</a>
+      <a href={'/engagement.html?outlet='+encodeURIComponent(outlet)}>Campaigns, alerts &amp; period reports</a></>}
+    </nav>}
     {specs.length>0&&<>
       <h1>Workspace records</h1>
-      <p><a href={"/operations.html?orders&outlet="+encodeURIComponent(outlet)}>Order command center</a></p>
-      <p><a href={"/operations.html?finance&outlet="+encodeURIComponent(outlet)}>Finance desk</a></p>
-      {import.meta.env.MODE==='api'&&<a href={'/?account&memberStaff&outlet='+encodeURIComponent(outlet)}>Membership review</a>}
-      {import.meta.env.MODE==='api'&&<a href={'/admin.html?studio&outlet='+encodeURIComponent(outlet)}>Content editor</a>}
-      <p><a href={'/engagement.html?outlet='+encodeURIComponent(outlet)}>Campaigns, alerts &amp; period reports</a></p>
       <ModulePicker specs={specs} code={code} actor={actor} outlet={outlet} visit={visit} disabled={busy}/>
       {conflict&&<div className="conflict" role="alert">The current revision, source or state conflicts with this request. Your entries are still here. Copy any corrections before reloading.
         <button onClick={()=>{setEdit(undefined);setSource('');setConflict(false);setMessage('Loading…');reload(n=>n+1)}}>Reload latest revision</button></div>}
       <div className="bar"><button onClick={()=>reload(n=>n+1)}>Refresh</button>
-        {manager&&spec&&<a href={apiUrl(base+'records.csv?code='+code).href}>Export CSV</a>}
+        {rights.exports&&manager&&spec&&<a href={apiUrl(base+'records.csv?code='+code).href}>Export CSV</a>}
         <label>Action reason<input name="action_reason" value={reason} maxLength={80} onChange={e=>setReason(e.target.value)}/></label>
       </div>
     </>}
@@ -301,7 +310,7 @@ function Operations(){
           {spec.options.filter(k=>actionChoices[k]).map(k=><datalist key={k} id={'pick-'+actionChoices[k]}>
             {items.filter(i=>i.kind===actionChoices[k]).map(i=><option key={i.id} value={i.id}>{i.details.subject||i.details['Asset title']||i.reference} · {i.state} · v{i.version}</option>)}
           </datalist>)}
-          <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
+          <label>Assigned to<select name="owner" defaultValue={edit?.assignee||me}>{team.filter(t=>['manager','reviewer','business_owner','super_admin','independent_reviewer'].includes(t.role)).map(t=><option key={t.account} value={t.account}>{t.name} · {t.role}</option>)}</select></label>
           <label>Due date<input required type="date" name="due" defaultValue={edit?.due}/></label>
           <label>Evidence · {spec.proof}<input name="proof" readOnly={!!evidenceRef} defaultValue={evidenceRef??edit?.evidence}/></label>
           {source&&scenario&&<small>Check the worksheet after any change before saving.</small>}
@@ -358,9 +367,9 @@ function Operations(){
     {personal.length>0&&<section><h2>My employee file</h2>{personal.map(i=><details key={i.id}><summary>{i.kind} · {i.state}</summary><List values={{...i.details,Reference:i.reference,Amount:i.amount}}/></details>)}</section>}
     {manager&&<Dispatch key={refresh} base={base}/>}
     {me&&<section id="support"><h2>Support{manager?' & operations':''}</h2>
-      {manager&&<p><a href={apiUrl(base+'workforce.csv').href}>Export workforce CSV</a> · <button onClick={()=>visit('UX-06-009')}>Staff applications</button></p>}
+      {rights.exports&&manager&&<p><a href={apiUrl(base+'workforce.csv').href}>Export workforce CSV</a> · <button onClick={()=>visit('UX-06-009')}>Staff applications</button></p>}
       <form onSubmit={work} key={task+refresh}>
-        {manager&&<label>Task<select aria-label="Task" value={task} onChange={e=>setTask(e.target.value)}>{Object.keys(tasks).map(k=><option key={k}>{k}</option>)}</select></label>}
+        {(manager||rights.workforce==="manager")&&<label>Task<select aria-label="Task" value={task} onChange={e=>setTask(e.target.value)}>{Object.keys(tasks).filter(k=>k==='ticket'||(['invoice','bill'].includes(k)?manager:hr&&(k!=='payroll'||position==='manager'||rights.enter_payroll))).map(k=><option key={k}>{k}</option>)}</select></label>}
         {tasks[task].map(k=><label key={k}>{k}{k==='employee'?<select required name={k}>{items.filter(i=>i.kind==='employee'&&i.state==='active').map(i=><option key={i.id} value={i.id}>{i.reference}</option>)}</select>:
           k==='category'?<select name={k}><option>contract</option><option>certificate</option><option>notice</option></select>:
           <input required name={k} type={k==='day'?'date':k==='month'?'month':'text'}/>}</label>)}
@@ -380,8 +389,8 @@ function Operations(){
         <List values={{...Object.fromEntries(Object.entries(i.details).filter(([k])=>k!=='svg')),'Amount (LKR)':i.amount,Remaining:i.remaining}}/>
         <OutcomeActions item={i} manager={manager} me={me} reason={reason} send={data=>void run(base+'operations',{...command(reason),...data})}/>
         {(choices[i.kind]||[]).filter(a=>['approve','deny'].includes(a)?i.state==='pending'&&i.maker!==me:
-          manager&&i.state===({hire:'pending',exit:'active',post:'approved'} as Fields)[a]||
-          manager&&['present','absent'].includes(a)&&i.state==='planned').map(a=>
+          (['employee','payroll'].includes(i.kind)?hr:manager)&&i.state===({hire:'pending',exit:'active',post:'approved'} as Fields)[a]||
+          hr&&['present','absent'].includes(a)&&i.state==='planned').map(a=>
           <button key={a} disabled={!reason.trim()} onClick={()=>run(base+'operations',{...command(reason),action:a,item:i.id,version:i.version})}>{a}</button>)}
       </details>)}
     </section>}

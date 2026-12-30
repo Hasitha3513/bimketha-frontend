@@ -12,13 +12,15 @@ type Order={
   events:{version:number;at:string;actor:string;action:string;reason:string;proof:string|null}[]
 }
 async function read(outlet:string,base:string,signal:AbortSignal){
-  const me=await request<{id:string;memberships:{outlet:string;role:string}[]}>('auth/me',undefined,signal)
-  const role=me.memberships.find(m=>m.outlet===outlet)?.role
+  const me=await request<{id:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}>('auth/me',undefined,signal)
+  const membership=me.memberships.find(m=>m.outlet===outlet)
+  const rights=membership?.access
+  const role=rights?rights.delivery:membership?.role
   const manager=role==='manager',operator=manager||role==='warehouse'
   const get=<T,>(path:string)=>request<T>(base+path,undefined,signal)
   const [queue,options,people,till]=await Promise.all([
     get<Order[]>('delivery'),operator?get<Route[]>('delivery/options'):[],
-    manager?get<Person[]>('staff'):[],manager||role==='cashier'?get<{shifts:Shift[];day:string}>('pos'):undefined
+    manager&&['manager','business_owner','super_admin'].includes(membership?.role||'')?get<Person[]>('staff'):[],(rights?rights.pos:manager||role==='cashier')?get<{shifts:Shift[];day:string}>('pos'):undefined
   ])
   return {me:me.id,role,manager,operator,queue,options,drivers:people.filter(p=>['driver','warehouse'].includes(p.role)),
     shifts:till?.shifts.filter(s=>!s.closed&&s.cashier===me.id&&s.day===till.day)??[]}

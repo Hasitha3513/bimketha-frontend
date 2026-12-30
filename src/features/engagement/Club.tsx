@@ -9,7 +9,7 @@ import '../records/operations.css'
 import './club.css'
 
 type Row={id:string;created:string;version:number;kind:string;owner?:string;state:string;parent?:string;details:Record<string,unknown>}
-type User={id:string;memberships:{outlet:string;role:string}[]}
+type User={id:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Report={metrics:Record<string,string>;net:string;online:string;till:string;open_tasks:number}
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
@@ -44,7 +44,9 @@ function Club(){
   const [update,refresh]=useState(0)
   const [category,filter]=useState('all')
   const [query,search]=useState('')
-  const role=user?.memberships.find(m=>m.outlet===outlet)?.role
+  const membership=user?.memberships.find(m=>m.outlet===outlet)
+  const rights=membership?.access
+  const role=rights?rights.engagement:membership?.role
   const manager=role==='manager'
   const [reason,setReason]=useState('')
   const [asset,chooseAsset]=useState(defaults.media)
@@ -57,12 +59,12 @@ function Club(){
     let current=true
     async function load(){
       const u=await request<User>('auth/me').catch((e)=>{if(e.status!==401)throw e;return undefined})
-      const access=u?.memberships.some(m=>m.outlet===outlet&&['manager','reviewer'].includes(m.role))
+      const access=u?.memberships.some(m=>m.outlet===outlet&&['manager','reviewer'].includes(m.access?.engagement??m.role))
       const [content,personal,queue,stats]=await Promise.all([
         request<Row[]>(root+(query?'assistant?q='+encodeURIComponent(query)+'&':'published?')+'locale='+locale),
         u?request<Row[]>(root+'mine'):[],access?request<Row[]>(root+'staff'):[],access?request<Report>(root+'report'):undefined])
       if(!current)return
-      if(!access||!u?.memberships.some(m=>m.outlet===outlet&&m.role==='manager'))select(a=>admin.includes(a)?'plan':a)
+      if(!access||!u?.memberships.some(m=>m.outlet===outlet&&(m.access?.engagement??m.role)==='manager'))select(a=>admin.includes(a)?'plan':a)
       setUser(u);setLive(content);setMine(personal);setStaff(queue);setReport(stats)
       notice(m=>m==='Loading…'?'Ready':m)
     }

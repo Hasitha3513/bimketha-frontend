@@ -51,7 +51,7 @@ type Till = {lots:{product:string;sku:string;code:string;size_g:number;available
   postings:{kind:string;tender:string;shift:string;amount:string}[];role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
   reviews:{shift:string;id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
   closes:{day:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
-type Staff = {id:string;name:string}
+type Staff = {id:string;name:string;memberships?:{role:string;outlet:string;access:Record<string,string>}[]}
 type Ticket = {bill:Bill;offline:boolean}
 type Data = {user:Staff;till:Till;page:Page}
 const prefix=(user:string)=>'bimketha.pos.v1.'+[outlet,device,user].join('.')+'.'
@@ -104,6 +104,8 @@ function RegisterApp(){
   if(!data)return <main><h1>POS sandbox</h1><p role="status">{message}</p><a href={catalog}>Sign in at the catalog</a> · <a href={location.href}>Retry</a></main>
   const {user,till,page}=data
   const manager=till.role==='manager'
+  const membership=user.memberships?.find(m=>m.outlet===outlet)
+  const permits=(action:string)=>!membership||membership.role==='manager'||membership.role==='reviewer'||membership.access?.[action]==='allow'
   const shop=till.registers.find(r=>!r.device)
   const terminal=till.registers.find(r=>r.device===device)
   const active=shop?.active && terminal?.active
@@ -202,8 +204,8 @@ function RegisterApp(){
     <p role="status">{message}</p>
     <fieldset disabled={busy}>
       <div className="bar">
-        {manager && shop && <button disabled={!online} onClick={()=>command('configure',{name:shop.name,active:shop.active,version:shop.version,referrals:!shop.referrals})}>{shop.referrals?'Disable':'Enable'} agent estimates</button>}
-        {manager && [shop,terminal].map((r,i)=><button key={i} disabled={!online || (i===1 && !shop)} onClick={()=>command('configure',{name:r?.name||(i?device:outlet),device:i?device:null,version:r?.version||0,active:!r?.active})}>
+        {manager && permits("manage_register") && shop && <button disabled={!online} onClick={()=>command('configure',{name:shop.name,active:shop.active,version:shop.version,referrals:!shop.referrals})}>{shop.referrals?'Disable':'Enable'} agent estimates</button>}
+        {manager && permits("manage_register") && [shop,terminal].map((r,i)=><button key={i} disabled={!online || (i===1 && !shop)} onClick={()=>command('configure',{name:r?.name||(i?device:outlet),device:i?device:null,version:r?.version||0,active:!r?.active})}>
           {r?.active?'Suspend':'Enable'} {i?'terminal':'outlet'}</button>)}
         <button disabled={!online} onClick={()=>run(async()=> 'Updated')}>Refresh</button>
         <button disabled={!online || !queue.length} onClick={()=>run(async()=>{
@@ -286,7 +288,7 @@ function RegisterApp(){
             <select name="action" aria-label="Movement"><option value="cash_in">Cash in</option><option value="cash_out">Cash out</option></select>
             <label>Amount<input name="amount" type="number" step=".01" min=".01" required/></label>
             <label>Reason<input name="reason" required maxLength={80}/></label>
-            <button disabled={!active || !online}>Record movement</button>
+            <button disabled={!active || !online || !permits("cash_movements")}>Record movement</button>
           </form>
           {till.movements.filter(m=>m.shift===shift.id).map(m=><p key={m.at}>{m.action==='cash_in'?'In':'Out'} · LKR {m.amount} · {m.reason}</p>)}
         </details>
@@ -337,17 +339,17 @@ function RegisterApp(){
           }}>
             <label>Reason<input name="reason" required maxLength={80}/></label>
             <label><input name="restock" type="checkbox"/>Restock inspected items</label>
-            <button disabled={!online}>Request full reversal</button>
+            <button disabled={!online||!permits("request_reversal")}>Request full reversal</button>
           </form>}
         </details>)}
       </section>
       <section><h2>Reviews</h2>{till.reviews.filter(r=>r.kind!=='hold').map(r=><details key={r.id}><summary>{r.kind} · {r.state} · {r.reason}</summary>
         <p>{JSON.stringify(r.payload)} {r.estimate ? JSON.stringify(r.estimate) : ''}</p>
-        {online && till.role!=='cashier' && r.actor!==user.id && (r.state==='pending' || r.state==='approved') && <>
+        {online && permits('review_pos_requests') && till.role!=='cashier' && r.actor!==user.id && (r.state==='pending' || r.state==='approved') && <>
           {r.kind!=='replay' && !(r.kind==='discount'&&r.state==='approved') && <button onClick={()=>command(r.state==='approved'?'post':'approve',{review:r.id})}>{r.state==='approved'?'Post':'Approve'}</button>}
           <button onClick={()=>command('reject',{review:r.id})}>Reject</button></>}
       </details>)}</section>
-      {till.role!=='cashier' && <section><h2>Business day</h2>{manager&&<button disabled={!online || !!shift || !!queue.length} onClick={()=>command('close_day',{day:till.day})}>Close day · {till.day}</button>}
+      {till.role!=='cashier' && <section><h2>Business day</h2>{manager&&permits("close_day")&&<button disabled={!online || !!shift || !!queue.length} onClick={()=>command('close_day',{day:till.day})}>Close day · {till.day}</button>}
         {till.closes.map(c=><p key={c.day}>{c.day} · Sales {c.sales} · Refunds {c.refunds} · Variance {c.variance}<br/>Cash {c.net_cash} · Electronic {c.electronic} · Expected {c.expected} · Counted {c.counted}</p>)}</section>}
     </fieldset>
   </main>

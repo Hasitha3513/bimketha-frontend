@@ -6,7 +6,7 @@ type Warehouse={
   suppliers:{id:string;name:string;contact:string}[]
   bins:{code:string;capacity:number}[]
   pouches:number
-  purchases:{id:string;reference:string;supplier:string;slug:string;grams:number;remaining:number;returned_g:number;cost:string;code:string;bin:string;state:string;expiry:string;recalled:boolean}[]
+  purchases:{id:string;reference:string;supplier:string;slug:string;grams:number;remaining:number;returned_g:number;cost:string|null;code:string;bin:string;state:string;expiry:string;recalled:boolean}[]
 }
 type Batch={id:string;source:string;code:string;state:string;sku:string;size_g:number;units:number;used_g:number;waste:number;rejects:number;held:boolean;recalled:boolean;expiry:string}
 type Slot={batch:string;day:string;worker:string;machine:string;start_minute:number;end_minute:number;version:number}
@@ -31,14 +31,16 @@ const decisions:Record<string,string[]>={
 }
 
 async function load(outlet:string,base:string,signal:AbortSignal){
-  const me=await request<{id:string;memberships:{outlet:string;role:string}[]}>('auth/me',undefined,signal)
-  const role=me.memberships.find(m=>m.outlet===outlet)?.role
+  const me=await request<{id:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}>('auth/me',undefined,signal)
+  const membership=me.memberships.find(m=>m.outlet===outlet)
+  const rights=membership?.access
+  const role=rights?(rights.warehouse||rights.packaging||rights.inventory):membership?.role
   const read=<T,>(path:string)=>request<T>(base+path,undefined,signal)
   const [store,batches,slots,ledger,stock,team]=await Promise.all([
-    read<Warehouse>(warehouse),read<Batch[]>(packaging),read<Slot[]>(packaging+'/schedule'),
-    read<Ledger>(desk),read<Inventory>(inventory),role==='manager'?read<Worker[]>('staff'):[]
+    !rights||rights.warehouse?read<Warehouse>(warehouse):{bins:[],suppliers:[],purchases:[],pouches:0},!rights||rights.packaging?read<Batch[]>(packaging):[],!rights||rights.packaging?read<Slot[]>(packaging+'/schedule'):[],
+    !rights||rights.warehouse?read<Ledger>(desk):{history:[],balances:[]},!rights||rights.inventory?read<Inventory>(inventory):{stock:[],allocations:[],movements:[]},role==='manager'&&['manager','business_owner','super_admin'].includes(membership?.role||'')?read<Worker[]>('staff'):[]
   ])
-  return {store,batches,slots,ledger,stock,team,role,actor:me.id}
+  return {store,batches,slots,ledger,stock,team,role,rights,legacy:['manager','warehouse','reviewer'].includes(membership?.role||''),actor:me.id}
 }
 
 function labelImage(code:string){
@@ -65,6 +67,9 @@ export function SupplyDesk({outlet}:{outlet:string}){
   },[base,outlet,revision])
   function reload(){wait(true);update(n=>n+1)}
   function form(title:string,path:string,action:string,fields:Field[]=[],fixed:object={}){
+    const area=path.split('/')[0]
+    const gates:Record<string,string>={supplier:'place_purchase_orders',offer:'place_purchase_orders',order:'place_purchase_orders',award:'approve_goods',receive:'receive_goods',approve_receipt:'approve_goods',reject_receipt:'approve_goods',count:'adjust_counts',approve_count:'approve_counts',reject_count:'approve_counts',transfer:'transfer_stock',dispatch:'transfer_stock',accept:'transfer_stock',receive_transfer:'transfer_stock',cancel_transfer:'transfer_stock',discard_damage:'write_off',pack:'pack_goods',release:'release_batch',reject:'release_batch'}
+    if(data?.rights&&(!data.rights[area]||data.rights[area]==='view'||(!data.legacy&&gates[action]&&!data.rights[gates[action]])))return null
     async function submit(e:FormEvent<HTMLFormElement>){
       e.preventDefault()
       if(busy||!reason.trim())return
@@ -96,7 +101,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
   const operator=role==='manager'||role==='warehouse'
   const reviewer=role==='manager'||role==='reviewer'
   const bins:Choice[]=store.bins.map(b=>[b.code,b.code])
-  const workers:Choice[]=team.filter(w=>w.role==='warehouse').map(w=>[w.account,w.name+' · '+w.account.slice(0,8)])
+  const workers:Choice[]=team.filter(w=>['warehouse','storekeeper','packing_officer'].includes(w.role)).map(w=>[w.account,w.name+' · '+w.account.slice(0,8)])
   const supplier=(id:string)=>store.suppliers.find(s=>s.id===id)?.name
   const offers=ledger.history.filter(e=>e.action==='offer').sort((a,b)=>String(a.details.request).localeCompare(String(b.details.request))||Number(a.details.cost)-Number(b.details.cost))
   const label=ledger.history.find(e=>e.id===printId&&stock.stock.some(s=>s.batch===e.target&&!s.blocked))
@@ -118,7 +123,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
     {offers.map(o=>{
       const d=o.details
       const award=ledger.history.find(x=>x.action==='award'&&x.details.request===d.request)
-      return <article key={o.id}>{d.request} · {supplier(o.target)} · {d.reference} · {d.slug} · {d.grams} g · LKR {d.cost} · valid to {d.valid_until}
+      return <article key={o.id}>{d.request} · {supplier(o.target)} · {d.reference} · {d.slug} · {d.grams} g{d.cost!=null&&' · LKR '+d.cost} · valid to {d.valid_until}
         {award?<p>{award.details.offer===o.id?'Selected · '+award.details.reference:'Closed'}</p>:
           reviewer&&o.actor!==actor&&form('Issue PO',desk,'award',[['reference','PO number']],{offer:o.id})}
       </article>
@@ -127,7 +132,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
     {store.purchases.map(p=>{
       const order={order:p.id}
       return <article key={p.id}><strong>{p.reference} · {supplier(p.supplier)} · {p.slug} · {p.state}</strong>
-        <p>{p.code} {p.bin} {p.expiry} {p.recalled&&'Recalled'} · LKR {p.cost}</p>
+        <p>{p.code} {p.bin} {p.expiry} {p.recalled&&'Recalled'}{p.cost!=null&&' · LKR '+p.cost}</p>
         <p>Ordered {p.grams} g · Available input {p.remaining} g · Returned {p.returned_g} g</p>
         {operator&&p.state==='ordered'&&form('Receive lot',warehouse,'receive',[['code','Supplier lot'],['bin','Receiving bin',bins],['expiry','Expiry','date']],order)}
         {reviewer&&p.state==='inspection'&&<>{form('Accept receipt',warehouse,'approve_receipt',[],order)}{form('Reject receipt',warehouse,'reject_receipt',[],order)}</>}
@@ -155,7 +160,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
         <p>BOM · {b.size_g} g × {b.units+b.rejects} pouches + {b.waste} g waste = {b.used_g} g</p>
         <p>Good {b.units} · Rejected {b.rejects} · Yield {(100*b.size_g*b.units/b.used_g).toFixed(2)}%</p>
         {slot&&<p>{slot.machine} · {slot.worker} · {slot.day} · {slot.end_minute-slot.start_minute} min</p>}
-        {labour&&<p>Labour · {labour.details.minutes} min · LKR {labour.details.cost}</p>}
+        {labour&&<p>Labour · {labour.details.minutes} min{labour.details.cost!=null&&' · LKR '+labour.details.cost}</p>}
         {b.state==='reserved'&&operator&&<>
           {!b.recalled&&<>
             {role==='manager'&&!labour&&form('Schedule worker','packaging/schedule','',[['worker','Worker',workers],['machine','Machine'],['day','Work day','date'],['start_minute','Start minute','zero'],['end_minute','End minute','qty']],{...batch,version:slot?.version??0})}

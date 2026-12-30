@@ -1,5 +1,13 @@
 # BIMKETHA frontend
 
+## D10 · Roles and permissions
+
+Use `npm run build:api` with API 0.39.0 and migration 0033. Open Operations → Staff & approvals, or `/admin.html?access&outlet=hq`. The selected outlet needs two distinct, verified administrators provisioned by the backend operator. Existing managers retain staff access without automatic promotion.
+
+An owner or super admin selects a profile, changes its function in each area, checks individual actions, enters a reason and submits for review. A different administrator approves the pending revision. Use the approved revision list to prepare a rollback for independent review. Staff assigned several roles can select one at a time under Active role. Switching affects all sessions at that outlet. The API rechecks authorization for each protected operation.
+
+The paired backend includes `tests/browser_d10.mjs` and setup instructions in `resource/d10.md`. Use the API build for these checks. Demo staff selectors do not grant server access.
+
 ## Delivery and collection · 08.02–08.04
 
 Build with `npm run build:api` for API 0.26.0 and Alembic 0029. Open Operations → Delivery desk or `/operations.html?delivery&outlet=hq`. Managers configure courier costs, locality names, delivery fees and active order limits. For another collection desk, create a site at the destination using the source code and a link at the source using the destination code. Use Staff & approvals to grant driver access.
