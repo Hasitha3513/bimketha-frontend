@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { request } from '../catalog/published'
+import recommendations from './recommendations.json'
 import './commercial.css'
 
 type Sample = { base:string; refund:string; day:string }
@@ -67,7 +68,8 @@ function Policy({id,outlet}:{id:string;outlet:string}){
   const [reason,explain]=useState('')
   const [evidence,cite]=useState('')
   const [trial,display]=useState<Result>()
-  const [copy,edit]=useState<EventRow>()
+  const [copy,edit]=useState<Pick<EventRow,'id'|'plan'>>()
+  const [dirty,mark]=useState(false)
   const [mode,choose]=useState('disabled')
   const [scope,assign]=useState('all')
   const [retry,saveRetry]=useState<object>()
@@ -92,6 +94,7 @@ function Policy({id,outlet}:{id:string;outlet:string}){
         set(await request<Desk>(readURL))
         saveRetry(undefined)
         say('Saved · '+row.action)
+        if(row.action==='draft')mark(false)
       }
     }catch(error){
       const status=(error as {status?:number}).status
@@ -111,6 +114,17 @@ function Policy({id,outlet}:{id:string;outlet:string}){
   const manager=desk.role==='manager'
   const plan=copy?.plan
   const fields=desk.fields
+  function loadPlan(source:string,next:Plan){
+    if(dirty&&!window.confirm('Replace unsaved editor changes? Saved revisions will stay in history.'))return
+    edit({id:source+'-'+crypto.randomUUID(),plan:next})
+    choose(next.mode)
+    assign(next.scope)
+    mark(false)
+    display(undefined)
+    say('Editor ready · Check the terms and dates before saving.')
+  }
+  const preset:Partial<Plan>=recommendations[id as keyof typeof recommendations]
+  const supported=preset?.terms && fields.every(k=>preset.terms?.[k]) && desk.modes.includes(preset.mode??'guidance')
   function write(action:string,data:object){
     if(!reason.trim()){say('Enter a reason.');return}
     const review=!['draft','freeze'].includes(action)
@@ -169,14 +183,23 @@ function Policy({id,outlet}:{id:string;outlet:string}){
         {manager&&current.action==='approve'&&current.actor!==desk.actor&&button('apply','Apply to sandbox',current)}
         {manager&&['submit','approve'].includes(current.action)&&button('withdraw','Withdraw',current)}
       </section>}
+      {manager&&supported&&<section className="ownerReview">
+        <h3>Recommended starting terms</h3>
+        <p>{numeric?'Editable sample for calculations.':'Editable guidance only. Operational settings are managed separately.'} Loading a sample leaves saved history unchanged. Choose your own review dates.</p>
+        {id==='D10'&&<p><a href={'/admin.html?access&outlet='+encodeURIComponent(outlet)}>Manage roles and transaction limits</a></p>}
+        <button type="button" onClick={()=>loadPlan('preset',{
+          decision:id,name:desk.title+' · sandbox',reference:id+'-sample-v1',
+          starts:'',ends:'',scope:'all',mode:'guidance',terms:{},...preset
+        })}>Load recommended terms</button>
+      </section>}
       {manager&&<details open={!!copy||!current} key={copy?.id||'new'} className="editor">
         <summary>{copy?'Edit copy':'New revision'}</summary>
-        <form onSubmit={draft} onChange={()=>display(undefined)}>
+        <form onSubmit={draft} onChange={()=>{mark(true);display(undefined)}}>
           <label>Plan name<input name="name" required maxLength={80} defaultValue={plan?.name}/></label>
           <label>Reference<input name="reference" required maxLength={80} defaultValue={plan?.reference}/></label>
           <label>Starts<input type="date" required name="starts" defaultValue={plan?.starts}/></label>
           <label>Ends<input type="date" required name="ends" defaultValue={plan?.ends}/></label>
-          {fields.map(field=><label key={field}>{field}<textarea name={field} required maxLength={500} defaultValue={plan?.terms[field]}/></label>)}
+          {fields.map(field=><label key={field}>{field}<textarea aria-label={field} name={field} required maxLength={500} defaultValue={plan?.terms[field]}/></label>)}
           {numeric&&<>
             <label>Calculation mode<select value={mode} onChange={e=>choose(e.target.value)}>{desk.modes.map(m=><option key={m}>{m}</option>)}</select></label>
             <label>Assignment<select value={scope} onChange={e=>assign(e.target.value)}>{desk.scopes.map(s=><option key={s}>{s}</option>)}</select></label>
@@ -202,7 +225,7 @@ function Policy({id,outlet}:{id:string;outlet:string}){
         <p>{row.reason} · {row.evidence}</p>
         <pre>{JSON.stringify(row.plan,null,2)}</pre>
         {manager&&['draft','apply','restore'].includes(row.action)&&<>
-          <button onClick={()=>{edit(row);choose(row.plan.mode);assign(row.plan.scope);display(undefined)}}>Edit copy</button>
+          <button onClick={()=>{loadPlan(row.id,row.plan)}}>Edit copy</button>
           {button('restore','Restore as draft',row)}
         </>}
         {manager&&numeric&&row.action==='apply'&&<form onSubmit={e=>{
@@ -234,7 +257,7 @@ export function Commercial({outlet}:{outlet:string}){
     <header><a href={'?outlet='+encodeURIComponent(outlet)+'&staff=1'}>Outlet controls</a><span>{outlet} · Sandbox</span></header>
     <h1>Commercial policies</h1>
     <p>Simulation only. Live approvals are open. These terms cannot post payments or change checkout.</p>
-    <label>Policy decision<select value={id} onChange={e=>select(e.target.value)}>
+    <label>Policy decision<select aria-label="Policy decision" value={id} onChange={e=>select(e.target.value)}>
       {titles.map((title,i)=>{const code='D'+String(i+1).padStart(2,'0');return <option key={code} value={code}>{code} · {title}</option>})}
     </select></label>
     <Policy key={id} id={id} outlet={outlet}/>

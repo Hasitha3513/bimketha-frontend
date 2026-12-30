@@ -309,3 +309,9 @@ With API 0.38.0, open Device or provider evidence in Operations and check an ada
 The API build checks every emitted JavaScript chunk for the demo bootstrap, catalog defaults, browser catalog store and assumed inventory. Keep the demo build available for local fixtures. Run `npm run build:api` and `npm test` when changing either entry graph. This check covers named modules only. Product names used by the tea guide are display rules, not a price or inventory source. Use only synthetic files in Catalog imports. Prepare private catalog candidates outside both repositories.
 
 Run `node --import tsx scripts/demo-inventory.mjs` to list the demo products. This report deliberately has no import SKUs or opening quantities.
+
+### Editable D01–D14 recommendations
+
+In the API build, open Controls → Commercial policies with the Business Owner account for the selected outlet. Select a decision and choose **Load recommended terms**. Edit the sandbox example, give it a reference, start and end dates and a reason, then save a draft. Loading alone makes no API write. Use **History → Edit copy** to revise saved terms. Save before switching decisions. Independent review and application are separate steps.
+
+D01–D03 support sample calculations. D04–D14 record guidance. The D10 link opens the actual staff permission editor. Sample financial amounts, dates and rates do not authorize live payments, tax, refunds or stock changes. See [all starting terms](src/features/records/recommendations.json).
