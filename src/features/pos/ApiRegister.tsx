@@ -1,9 +1,11 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {request,type Page} from '../catalog/published'
 import {logo} from '../../shared/brand'
 import {referralCode} from './referral'
 import {Display,DisplayLink,Scanner,Training,type Item} from './ApiStation'
+import {OfflineSettings,type Panel,type OfflineWindow} from './OfflineSettings'
+import {deviceQueue,offlineBlock,type Ticket} from './offlineQueue'
 import './register.css'
 import './ticket.css'
 
@@ -15,7 +17,6 @@ const catalog = 'catalog.html?outlet='+encodeURIComponent(outlet)
 type Register = {referrals:boolean;device:string;active:boolean;name:string;version:number}
 type Shift = {counted:string|null;day:string;id:string;cashier:string;device:string;expected:string;version:number;closed:string|null}
 type Customer={id:string;name:string;available:string}
-type Bill = {agent?:string|null;buyer?:string|null;shift:string;device:string;items:Item[];cash:string;electronic:string;client_id:string;outlet_version:number;device_version:number}
 type Receipt = {method:string|null;points:string;saving:string;estimate?:string;id:string;total:string;cash:string;electronic:string;change:string;
   lines:(Item & {name:string;subtotal:string})[];device:string;at:string;offline:boolean;outlet:string}
 
@@ -47,21 +48,26 @@ function ReceiptCopy({sale}:{sale:Receipt}){
   </>
 }
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
-type Till = {lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
+type Till = {offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
   postings:{kind:string;tender:string;shift:string;amount:string}[];role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
   reviews:{shift:string;id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
   closes:{day:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
 type Staff = {id:string;name:string;memberships?:{role:string;outlet:string;access:Record<string,string>}[]}
-type Ticket = {bill:Bill;offline:boolean}
-type Data = {user:Staff;till:Till;page:Page}
-const prefix=(user:string)=>'bimketha.pos.v1.'+[outlet,device,user].join('.')+'.'
-const key=(user:string,bill:Bill)=>prefix(user)+bill.client_id
-function pending(user:string):Ticket[]{
-  return Object.keys(localStorage).filter(k=>k.startsWith(prefix(user))).map(k=>JSON.parse(localStorage.getItem(k)!) as Ticket)
+type Data = {user:Staff;till:Till;page:Page;loaded:number;clock:number}
+const {key,pending,save,lock}=deviceQueue(outlet,device)
+function AutoSync({enabled,sync}:{enabled:boolean;sync:()=>void}){
+  const attempted=useRef(false)
+  useEffect(()=>{
+    if(!enabled||attempted.current)return
+    const id=setTimeout(()=>{attempted.current=true;sync()},1000)
+    return ()=>clearTimeout(id)
+  },[enabled,sync])
+  return null
 }
 
 async function load():Promise<Data>{
   const user=await request<Staff>('auth/me')
+  const loaded=performance.now(),clock=Date.now()
   const till=await request<Till>(endpoint)
   const page=await request<Page>('products?outlet='+encodeURIComponent(outlet))
   let cursor=page.next_cursor
@@ -70,7 +76,7 @@ async function load():Promise<Data>{
     page.items.push(...next.items)
     cursor=next.next_cursor
   }
-  return {user,till,page}
+  return {user,till,page,loaded,clock}
 }
 
 function RegisterApp(){
@@ -96,8 +102,11 @@ function RegisterApp(){
     const syncStatus=()=>setOnline(navigator.onLine)
     window.addEventListener('online',syncStatus)
     window.addEventListener('offline',syncStatus)
-    load().then(d=>{if(live){setData(d);setQueue(pending(d.user.id));say('')}})
-      .catch(()=>{if(live)say('Sign in with an active outlet grant, then reopen the register.')})
+    load().then(async d=>{
+      const tickets=await pending(d.user.id)
+      if(live){setData(d);setQueue(tickets);say('')}
+    })
+      .catch(()=>{if(live)say('Check your outlet access and saved ticket storage. Preserve browser data and retry.')})
       .finally(()=>{if(live)setBusy(false)})
     return ()=>{live=false;window.removeEventListener('online',syncStatus);window.removeEventListener('offline',syncStatus)}
   },[])
@@ -110,6 +119,7 @@ function RegisterApp(){
   const terminal=till.registers.find(r=>r.device===device)
   const active=shop?.active && terminal?.active
   const shift=till.shifts.find(s=>s.device===device && !s.closed && s.cashier===user.id)
+  const windowState=till.offline_windows.find(w=>w.shift===shift?.id)
   const packs=page.items.flatMap(p=>p.packs.map(pack=>{
     const lots=till.lots.filter(l=>l.product===p.id&&l.sku===pack.sku&&l.size_g===pack.size*(pack.unit==='kg'?1000:1))
     return {...pack,name:p.name,slug:p.slug,revision:p.revision,lots,codes:lots.map(l=>l.code)}
@@ -137,7 +147,11 @@ function RegisterApp(){
       const status=(e as {status?:number}).status
       if(status===401||status===403)setData(undefined)
       say(status===409?'Conflict. Refresh the register and check the shift, prices and stock.':'Could not confirm. Check saved tickets and receipt history before retrying.')
-    }finally{setQueue(pending(user.id));setBusy(false)}
+    }finally{
+      try{setQueue(await pending(user.id))}
+      catch{say('Cannot read saved tickets. Preserve browser data and contact an administrator.');setData(undefined)}
+      setBusy(false)
+    }
   }
   const command=(action:string,fields:object,done?:()=>void)=>run(async()=>{
     const result=await request<{state:string}>(endpoint,{action,key:crypto.randomUUID(),reason:'Sandbox register',...fields})
@@ -157,6 +171,18 @@ function RegisterApp(){
     if(r.sale || r.review)localStorage.removeItem(key(user.id,bill))
     return r.sale?'Receipt '+r.sale.id+' · LKR '+r.sale.total+' · Change '+r.sale.change:r.status+' · '+r.reason
   }
+  function syncTickets(auto=false){
+    return run(async()=>await navigator.locks.request(lock,async()=>{
+      const results=[]
+      const current=await request<Staff>('auth/me')
+      if(current.id!==user.id)throw Error('Account changed')
+      for(const ticket of await pending(user.id)){
+        if(auto&&!ticket.offline)continue
+        results.push(await send(ticket))
+      }
+      return results.join(' · ')||'No tickets to sync'
+    }))
+  }
   function clear(){
     setItems([]);setRef('');setBuyer('');setCash('');setElectronic('');identify(undefined);redeem('');spend('');apply('');payBy('card')
   }
@@ -164,15 +190,24 @@ function RegisterApp(){
     return run(async()=>{
       if(!shift || !terminal || !shop || !items.length)throw Error()
       const offline=!navigator.onLine
-      if(offline && (member||approval||points||redemption))return 'Offline sales are cash only without rewards or discounts.'
+      if(offline && (Number(electronic)>0||approval||Number(points)||redemption))return 'Offline sales are cash only without redemption or discounts.'
       if(Number(electronic)>0&&method==='decline')return 'Payment declined · No sale posted'
-      if(offline && (Number(electronic)>0 || total>25000 || pending(user.id).length>=10))return 'Offline limit · 10 cash tickets, LKR 25,000 each.'
+      if(offline && member&&!windowState?.rules.earn)return 'Remove the member to continue. Offline earning is disabled.'
       const agent=referralCode(ref)
       if((ref.trim() || buyer.trim()) && !agent)return 'Enter one valid agent code or QR URL'
       if(buyer.trim() && !referralCode(buyer))return 'Invalid buyer ID'
       const bill={member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
       const ticket={bill,offline}
-      localStorage.setItem(key(user.id,bill),JSON.stringify(ticket))
+      const block=await navigator.locks.request(lock,async()=>{
+        if(offline){
+          const tickets=await pending()
+          const elapsed=Math.max(performance.now()-data!.loaded,Date.now()-data!.clock)
+          const blocked=offlineBlock(windowState,elapsed,tickets,items,packs)
+          if(blocked)return blocked
+        }
+        await save(user.id,ticket)
+      })
+      if(block)return block
       clear()
       return offline?'Cash ticket saved · awaiting sync':send(ticket)
     })
@@ -201,18 +236,23 @@ function RegisterApp(){
     </div>
     {!active&&<p>Outlet or terminal unavailable. Ask a manager to enable this register.</p>}
     <p>Test transactions only. Offline tickets remain on this device until sync.</p>
+    {windowState&&<p>{windowState.rules.enabled?
+      'Offline cash · LKR '+windowState.rules.receipt+' per ticket · '+windowState.used+'/'+windowState.rules.tickets+' synced · LKR '+windowState.spent+' of '+windowState.rules.total+' · Valid until '+new Date(windowState.expires).toLocaleString()
+      :'Offline sales disabled'}</p>}
+    {online&&queue.some(t=>t.offline)&&<AutoSync enabled={!busy&&!!windowState?.rules.auto_sync} sync={()=>void syncTickets(true)}/>}
     <p role="status">{message}</p>
     <fieldset disabled={busy}>
+      {!!till.offline_policies.length&&<fieldset disabled={!online}>
+        <OfflineSettings key={till.offline_policies.map(p=>p.device+p.version+!!p.pending).join('/')}
+          roles={till.offline_roles} panels={till.offline_policies} actor={user.id} owner={membership?.role==='business_owner'} command={command}/>
+      </fieldset>}
       <div className="bar">
         {manager && permits("manage_register") && shop && <button disabled={!online} onClick={()=>command('configure',{name:shop.name,active:shop.active,version:shop.version,referrals:!shop.referrals})}>{shop.referrals?'Disable':'Enable'} agent estimates</button>}
         {manager && permits("manage_register") && [shop,terminal].map((r,i)=><button key={i} disabled={!online || (i===1 && !shop)} onClick={()=>command('configure',{name:r?.name||(i?device:outlet),device:i?device:null,version:r?.version||0,active:!r?.active})}>
           {r?.active?'Suspend':'Enable'} {i?'terminal':'outlet'}</button>)}
         <button disabled={!online} onClick={()=>run(async()=> 'Updated')}>Refresh</button>
-        <button disabled={!online || !queue.length} onClick={()=>run(async()=>{
-          const results=[]
-          for(const ticket of pending(user.id))results.push(await send(ticket))
-          return results.join(' · ')
-        })}>Sync saved tickets</button>
+        <button disabled={!online || !queue.length} onClick={()=>syncTickets()}>Sync saved tickets</button>
+        {shift&&<button disabled={!online||!!queue.length||!windowState?.rules.enabled} onClick={()=>command('renew_offline',{shift:shift.id})}>Renew offline access</button>}
       </div>
       {!shift && till.role!=='reviewer' && <form onSubmit={e=>{e.preventDefault();void command('open',{device,opening:new FormData(e.currentTarget).get('opening')})}}>
         <label>Opening cash<input name="opening" type="number" defaultValue="0" min="0" step=".01" required/></label>
