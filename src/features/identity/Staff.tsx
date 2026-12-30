@@ -8,7 +8,7 @@ import type { Ticket } from './Security'
 import '../pos/register.css'
 import '../records/operations.css'
 
-type Staff={assigned?:string[];id:string;account:string;role:string;name:string;expires:string}
+import {ScopeFields,Boundaries,readScope,type Staff} from './Boundaries'
 type Event={id:string;actor:string;target:string;action:string;reason:string;at:string}
 type Revision={id:string;author:string;version:number;content:string;reviewer:string|null;approved_by:string|null;deadline:string|null}
 type View={matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
@@ -40,6 +40,12 @@ function StaffAccess(){
   const [message,show]=useState('Loading…')
   const [busy,wait]=useState(true)
   useEffect(()=>{load().then(v=>{setView(v);show('Ready')}).catch(e=>show(problem(e))).finally(()=>wait(false))},[])
+  const deadline=view?.team.find(m=>m.account===view.user.id)?.sensitive_until
+  useEffect(()=>{
+    if(!deadline||new Date(deadline).getTime()<=Date.now())return
+    const id=setTimeout(()=>location.reload(),new Date(deadline).getTime()-Date.now())
+    return ()=>clearTimeout(id)
+  },[deadline])
   const manager=view?.admin||view?.role==='manager'
   const [primary,pick]=useState('cashier')
   const access=view?.user.memberships.find(m=>m.outlet===outlet)?.access
@@ -59,8 +65,8 @@ function StaffAccess(){
   const form=(path:string,extra:object={})=>(e:FormEvent<HTMLFormElement>)=>{
     e.preventDefault()
     const fields=new FormData(e.currentTarget)
+    if(path===base+'staff'&&view?.admin)extra={additional:fields.getAll('additional'),scope:readScope(fields)}
     const data=Object.fromEntries(fields)
-    if(path===base+'staff'&&view?.admin)extra={additional:fields.getAll('additional')}
     for(const field of ['deadline','expires'])if(data[field])data[field]=new Date(String(data[field])).toISOString()
     void save(path,{...data,...extra})
   }
@@ -87,9 +93,11 @@ function StaffAccess(){
             <label>Grant expires<input type="datetime-local" name="expires" required/></label>
              {view.matrix&&<details className="assignRoles" key={primary}><summary>Additional roles · same expiry</summary>
             {view.matrix.assignable.filter(r=>r!==primary).map(r=><label key={r}><input type="checkbox" name="additional" value={r}/>{label(r)}</label>)}</details>}
+            {view.matrix&&<ScopeFields/>}
             <button>Grant access</button></form>
-          {view.team.map(m=><p key={m.id}>{m.name} · {(m.assigned||[m.role]).map(label).join(', ')} · {m.account} · {new Date(m.expires).toLocaleString()} {m.role!=='manager'&&!protectedRoles.includes(m.role)&&
-            <button onClick={()=>save(base+'staff/'+m.id+'/revoke',{})}>Revoke {m.name}</button>}</p>)}</section>}
+          {view.team.map(m=><article key={m.id}><p>{m.name} · {(m.assigned||[m.role]).map(label).join(', ')} · {m.account} · {new Date(m.expires).toLocaleString()} {m.role!=='manager'&&!protectedRoles.includes(m.role)&&
+            <button onClick={()=>save(base+'staff/'+m.id+'/revoke',{})}>Revoke {m.name}</button>}</p>
+            {view.admin&&<Boundaries staff={m} owner={view.role==="business_owner"} save={data=>void save(base+"staff/"+m.id+"/boundaries",data)}/>}</article>)}</section>}
         {view.canPolicy&&<section><h2>Policy · {key}</h2>
           {(policyRole==='manager'||policyRole==='editor')&&<form key={latest?.id} onSubmit={form(policy,{version:latest?.version||0})}>
             <label>Policy text<textarea name="content" required maxLength={10000}/></label><button>Save revision</button></form>}

@@ -2,9 +2,11 @@
 
 ## D10 · Roles and permissions
 
-Use `npm run build:api` with API 0.39.0 and migration 0033. Open Operations → Staff & approvals, or `/admin.html?access&outlet=hq`. The selected outlet needs two distinct, verified administrators provisioned by the backend operator. Existing managers retain staff access without automatic promotion.
+Use `npm run build:api` with API 0.40.0 and migration 0034. Open Operations → Staff & approvals, or `/admin.html?access&outlet=hq`. The selected outlet needs two distinct, verified administrators provisioned by the backend operator. Existing managers retain staff access without automatic promotion.
 
 An owner or super admin selects a profile, changes its function in each area, checks individual actions, enters a reason and submits for review. A different administrator approves the pending revision. Use the approved revision list to prepare a rollback for independent review. Staff assigned several roles can select one at a time under Active role. Switching affects all sessions at that outlet. The API rechecks authorization for each protected operation.
+
+Set seven per-transaction limits under Approval limits. Zero blocks approval, Unlimited removes the amount cap. The feature permission and independent approval rules still apply. Under Outlet access, enter a decision reason to change a staff member’s shift window, POS device or storage bins. Empty fields leave that dimension unrestricted. A bin list disables outlet-wide workflows including POS. Only the Business Owner can unlock sensitive Super Admin access for up to 60 minutes or lock it early. Reload after another administrator changes access.
 
 The paired backend includes `tests/browser_d10.mjs` and setup instructions in `resource/d10.md`. Use the API build for these checks. Demo staff selectors do not grant server access.
 

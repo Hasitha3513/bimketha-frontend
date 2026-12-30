@@ -9,3 +9,8 @@
 .operations .assignRoles label{display:inline-flex;align-items:center;gap:6px;padding:6px}
 .assignRoles input{width:auto;margin:0}
 .roles .actionGrid input{width:auto;margin:0 6px 0 0}.roles .actionGrid label{justify-content:flex-start}.roles .actionGrid small{width:100%;margin-left:24px}
+.roles .limit{padding:5px;background:#f1f5ed;border-radius:10px}
+.roles .limit label{justify-content:flex-start}
+.roles .limit input[type=checkbox]{width:auto;margin:0 6px}
+.operations .assignRoles label:has(input:not([type=checkbox])){display:block;min-width:0}
+.operations article{padding:12px 0;border-top:1px solid #d7dacf}
