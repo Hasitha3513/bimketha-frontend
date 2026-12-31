@@ -19,8 +19,10 @@ function Summary({row}:{row:Revision}){
 export function SettlementPolicy({panel,owner,me,disabled,save}:{panel:SettlementPanel;owner:boolean;me:string;disabled:boolean;save:(body:object)=>Promise<void>}){
   const {history,pending,version}=panel
   const active=history[0]
-  const [source,load]=useState<Revision|null>(pending??active??null)
-  const r=source?.proposal.rules??panel.defaults
+  const [source,load]=useState<Revision|'owner'|null>(pending??active??null)
+  const r=source==='owner'
+    ? {...panel.defaults,cash:"daily",agent:"weekly",franchise:"weekly",fees:false,credits:true,dispute_days:7,escalate:"9999.99"}
+    : source?.proposal.rules??panel.defaults
   const cycle=(key:'cash'|'agent'|'franchise',title:string)=><label>{title}
     <select name={key} defaultValue={r[key]}><option value="daily">Daily</option><option value="weekly">Weekly</option>
       {key!=='cash'&&<option value="monthly">Monthly</option>}</select></label>
@@ -31,13 +33,14 @@ export function SettlementPolicy({panel,owner,me,disabled,save}:{panel:Settlemen
     {pending&&<section><h3>Awaiting settlement review</h3><Summary row={pending}/>
       {pending.author!==me&&<button disabled={disabled} onClick={()=>save({action:'approve',revision:pending.id})}>Approve settlement revision {pending.version}</button>}
     </section>}
-    {owner&&<form key={source?.id??'defaults'} onSubmit={event=>{
+    {owner&&<p><button type="button" disabled={disabled} onClick={()=>load('owner')}>Load owner selections</button> Replaces unsaved fields for review. The server escalates amounts above the entered value. LKR 9,999.99 requires Owner review from LKR 10,000.00.</p>}
+    {owner&&<form key={source==='owner'?'owner':source?.id??'defaults'} onSubmit={event=>{
       event.preventDefault()
       const data=new FormData(event.currentTarget)
       const rules={...Object.fromEntries(data),fees:data.has('fees'),credits:data.has('credits'),dispute_days:Number(data.get('dispute_days'))}
       void save({version,action:'propose',rules})
     }}>
-      <h3>New revision · {source?'Based on v'+source.version:'Recommended settings'}</h3>
+      <h3>New revision · {source==='owner'?'Owner selections':source?'Based on v'+source.version:'Recommended settings'}</h3>
       <div className="refundGrid">
         {cycle('cash','Cash and COD reconciliation')}
         {cycle('agent','Agent statements')}

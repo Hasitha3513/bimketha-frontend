@@ -25,8 +25,10 @@ function Summary({row}:{row:Revision}){
 export function PayoutPolicy({panel,owner,me,disabled,save}:{panel:PayoutPanel;owner:boolean;me:string;disabled:boolean;save:(body:object)=>Promise<void>}){
   const {history,pending,version}=panel
   const active=history[0]
-  const [source,load]=useState<Revision|null>(pending??active??null)
-  const r=source?.proposal.rules??panel.defaults
+  const [source,load]=useState<Revision|'owner'|null>(pending??active??null)
+  const r=source==='owner'
+    ? {...( (pending??active)?.proposal.rules??panel.defaults ),days:7,weekday:4,minimum:"1000",maximum:"25000",review_days:7}
+    : source?.proposal.rules??panel.defaults
   return <details className="refundPolicy" id="payout-policy" open={location.hash==='#payout-policy'}>
     <summary>Commission payout settings · {active?'Active v'+active.version:'Existing rules'}{pending?' · Awaiting review':''}</summary>
     <p>Enter a Decision reason above. Another administrator must approve. A new version requires open withdrawals to be rejected and requested again.</p>
@@ -35,13 +37,14 @@ export function PayoutPolicy({panel,owner,me,disabled,save}:{panel:PayoutPanel;o
     {pending&&<section><h3>Awaiting payout policy review</h3><Summary row={pending}/>
       {pending.author!==me&&<button disabled={disabled} onClick={()=>save({action:'approve',revision:pending.id})}>Approve payout revision {pending.version}</button>}
     </section>}
-    {owner&&<form key={source?.id??'defaults'} onSubmit={event=>{
+    {owner&&<p><button type="button" disabled={disabled} onClick={()=>load('owner')}>Load owner selections</button> Replaces unsaved fields for review. Check the payout switch before submitting.</p>}
+    {owner&&<form key={source==='owner'?'owner':source?.id??'defaults'} onSubmit={event=>{
       event.preventDefault()
       const data=new FormData(event.currentTarget)
       const rules={enabled:data.has('enabled'),minimum:data.get('minimum'),maximum:data.get('maximum'),days:Number(data.get('days')),weekday:Number(data.get('weekday')),review_days:Number(data.get('review_days'))}
       void save({version,action:'propose',rules})
     }}>
-      <h3>New revision · {source?'Based on v'+source.version:'Recommended settings'}</h3>
+      <h3>New revision · {source==='owner'?'Owner selections':source?'Based on v'+source.version:'Recommended settings'}</h3>
       <div className="refundGrid">
         <label><input type="checkbox" name="enabled" defaultChecked={r.enabled}/>Allow commission payouts</label>
         <label>Transfer day<select name="weekday" defaultValue={r.weekday}>{weekdays.map((day,i)=><option key={day} value={i}>{day}</option>)}</select></label>
