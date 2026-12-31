@@ -1,3 +1,4 @@
+import {TaxLine,type Breakdown} from './TaxLine'
 import {StoreCredit} from './StoreCredit'
 import {Policies} from './StoreInformation'
 import type {Content} from './landing'
@@ -11,11 +12,11 @@ type Item = Ref & {units: number}
 type Cart = {version: number; items: Item[]}
 type Address = {id: string; version: number; recipient: string; phone: string; address: string}
 type Quote = {version:number;options?:Options;coupon?:string;saving?:string;id: string; outlet: string; expires: string; total: string; address: Address | null
-  lines: (Item & {name: string; price: string; subtotal: string})[]}
+  lines: (Item & {name: string; price: string; subtotal: string;breakdown?:Breakdown})[]}
 type Site = {outlet:string;name:string;location?:string}
 type Zones={configured:boolean;choices:{tariff?:import('../delivery/DeliveryPolicy').Tariff|null;name:string;code:string;rate:string}[]}
 type Delivery = {order_id:string; version:number; stage:string; desk:string|null; site:Site|null; tracking:string|null; events:{stage:string;at:string}[]}
-type Payment = {adjustments:{id:string;amount:string;line:number;units:number}[];id:string; order_id:string; method:string; state:string; refund:null|{state:string}}
+type Payment = {adjustments:{tax_credit?:string;id:string;amount:string;line:number;units:number}[];id:string; order_id:string; method:string; state:string; refund:null|{state:string;tax_credit?:string}}
 type Order = {id: string; state: 'cod'|'pending'|'expired'|'cancelled'|'paid'|'refunded'; quote: Quote; expires: string}
 const params = new URLSearchParams(location.search)
 const designer=import.meta.env.MODE==='api'&&params.get('discover')==='designer'&&!params.has('product')&&!params.has('account')
@@ -221,7 +222,7 @@ function Summary({quote,site}:{quote:Quote;site?:Site|null}){
   const terms=opts?.delivery_terms
   const gift=opts?.selected.gift
   return <div>
-    {quote.lines.map(x=><p key={x.slug+':'+x.sku}>{x.name} · {x.sku} · {x.units} × {x.price} = LKR {x.subtotal}</p>)}
+    {quote.lines.map(x=><p key={x.slug+':'+x.sku}>{x.name} · {x.sku} · {x.units} × {x.price} = LKR {x.subtotal}<TaxLine part={x.breakdown}/></p>)}
     <p>{quote.address ? quote.address.recipient+' · '+quote.address.address : t('Collection','ලබා ගැනීම','நேரில் பெறுதல்')} · {opts?.site_name || site?.name || quote.outlet}</p>
     {gift&&<div className="giftSummary">
       <p>{gift.quantity} × {gift.kind} · {gift.box} · {gift.ribbon} · {gift.card} · LKR {opts?.packaging}</p>
@@ -236,7 +237,7 @@ function Summary({quote,site}:{quote:Quote;site?:Site|null}){
       <p>{terms.wording}</p>
     </div>}
     {quote.coupon && <p>{quote.coupon} · − LKR {quote.saving}</p>}
-    <strong>{t('Subtotal','එකතුව','கூட்டுத்தொகை')} · LKR {quote.total}</strong>
+    <strong>{quote.lines[0]?.breakdown?'Total':t('Subtotal','එකතුව','கூட்டுத்தொகை')} · LKR {quote.total}</strong>
   </div>
 }
 
@@ -394,7 +395,8 @@ function TestPayment({shop,order,state,payment,quote}:{quote:Quote;shop:Shopping
     })}>{t('View test invoice','පරීක්ෂණ ඉන්වොයිසිය බලන්න','சோதனை விலைப்பட்டியல்')}</button>
     {invoice && <div><p>{t('Test invoice','පරීක්ෂණ ඉන්වොයිසිය','சோதனை விலைப்பட்டியல்')} · {invoice.id}</p><Summary quote={invoice.snapshot} site={delivery?.site}/></div>}
     {delivery && (state==='paid' || delivery.stage==='refunded') && <DeliveryStatus shop={shop} delivery={delivery} terms={quote.options?.delivery_terms}/>}
-    {payment.adjustments.map(a=><p key={a.id}>Credited · {quote.lines[a.line].sku} × {a.units} · LKR {a.amount}</p>)}
+    {payment.refund?.state==="refunded"&&payment.refund.tax_credit&&<p>Tax credit · LKR {payment.refund.tax_credit}</p>}
+    {payment.adjustments.map(a=><p key={a.id}>Credited · {quote.lines[a.line].sku} × {a.units} · LKR {a.amount}{a.tax_credit&&" · Tax credit "+a.tax_credit}</p>)}
     {state==='paid' && delivery?.stage==='queued' && (payment.refund && !['partial','rejected'].includes(payment.refund.state)
       ? <p>{t('Refund requested','මුදල් ආපසු ඉල්ලා ඇත','திருப்பித் தரக் கோரப்பட்டது')}</p>
       : <form onSubmit={e=>{

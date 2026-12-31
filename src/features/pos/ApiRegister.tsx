@@ -1,3 +1,5 @@
+import {TaxLine,type Breakdown} from '../catalog/TaxLine'
+import {preview,type Terms as TaxTerms} from './tax'
 import {Conditions,type Terms} from '../identity/LoyaltyPolicy'
 import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -19,7 +21,7 @@ type Register = {referrals:boolean;device:string;active:boolean;name:string;vers
 type Shift = {counted:string|null;day:string;id:string;cashier:string;device:string;expected:string;version:number;closed:string|null}
 type Customer={id:string;name:string;available:string}
 type Receipt = {method:string|null;points:string;saving:string;estimate?:string;id:string;total:string;cash:string;electronic:string;change:string;
-  lines:(Item & {name:string;subtotal:string})[];device:string;at:string;offline:boolean;outlet:string}
+  lines:(Item & {name:string;subtotal:string;breakdown?:Breakdown})[];device:string;at:string;offline:boolean;outlet:string}
 
 function ReceiptCopy({sale}:{sale:Receipt}){
   const [printed,setPrinted]=useState(false)
@@ -39,7 +41,7 @@ function ReceiptCopy({sale}:{sale:Receipt}){
       <p>{sale.at}</p>
       <hr/>
       {sale.lines.map(line=><p key={line.slug+'/'+line.sku}>{line.name} · {line.sku}<br/>
-        {line.units} × {line.price} = {line.subtotal}</p>)}
+        {line.units} × {line.price} = {line.subtotal}<TaxLine part={line.breakdown}/></p>)}
       <hr/>
       <p>Discount {sale.saving} · Points {sale.points}</p><p>{sale.method?.toUpperCase()}</p>
       <strong>Total LKR {sale.total}</strong>
@@ -49,7 +51,7 @@ function ReceiptCopy({sale}:{sale:Receipt}){
   </>
 }
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
-type Till = {loyalty?:Terms&{version:number};exchanges:boolean;store_credit:boolean;offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
+type Till = {tax?:TaxTerms;loyalty?:Terms&{version:number};exchanges:boolean;store_credit:boolean;offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
   postings:{kind:string;tender:string;shift:string;amount:string}[];role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
   reviews:{shift:string;id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
   closes:{day:string;store_credit:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
@@ -133,7 +135,9 @@ function RegisterApp(){
   const approval=approvals.find(r=>r.id===discount)
   const saving=Number(approval?.payload.amount||0)
   const gross=items.reduce((v,i)=>v+Math.round(Number(i.price)*100)*i.units,0)/100
-  const total=Number((gross-saving-Number(points)*Number(till.loyalty?.rules.value??1)).toFixed(2))
+  const baseTotal=Number((gross-saving-Number(points)*Number(till.loyalty?.rules.value??1)).toFixed(2))
+  const taxes=till.tax?preview(till.tax,items,new Map(page.items.map(p=>[p.slug,p.category.slug])),baseTotal):undefined
+  const total=taxes?.due??baseTotal
   const stale=items.some(i=>!packs.some(p=>p.slug===i.slug&&p.sku===i.sku&&p.revision===i.revision&&p.price===i.price&&p.available>=i.units))
   const change=Number(cash)+Number(electronic)-total
   async function run(fn:()=>Promise<string>){
@@ -194,6 +198,7 @@ function RegisterApp(){
     return run(async()=>{
       if(!shift || !terminal || !shop || !items.length)throw Error()
       const offline=!navigator.onLine
+      if(till.tax&&(offline||!taxes))return 'Check tax coverage and reconnect before charging.'
       if(offline && (Number(electronic)>0||approval||Number(points)||redemption))return 'Offline sales are cash only without redemption or discounts.'
       if(Number(electronic)>0&&method==='decline')return 'Payment declined · No sale posted'
       if(offline && member&&!windowState?.rules.earn)return 'Remove the member to continue. Offline earning is disabled.'
@@ -201,7 +206,7 @@ function RegisterApp(){
       if((ref.trim() || buyer.trim()) && !agent)return 'Enter one valid agent code or QR URL'
       if(buyer.trim() && !referralCode(buyer))return 'Invalid buyer ID'
       if(method==='store_credit'&&(!till.store_credit||!online||!member||!permit.trim()||Number(electronic)<=0))return 'Select the member and enter their authorized credit amount and code.'
-      const bill={loyalty_version:Number(points)?till.loyalty?.version:undefined,credit_permit:method==='store_credit'?permit.trim():undefined,member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
+      const bill={tax_version:till.tax?.version,tax_total:taxes?.due.toFixed(2),loyalty_version:Number(points)?till.loyalty?.version:undefined,credit_permit:method==='store_credit'?permit.trim():undefined,member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
       const ticket={bill,offline}
       const block=await navigator.locks.request(lock,async()=>{
         if(offline){
@@ -312,6 +317,7 @@ function RegisterApp(){
             {approvals.map(r=><button key={r.id} disabled={!online||!active} onClick={()=>{clear();setItems(r.payload.items as Item[]);apply(r.id)}}>Load approved bill · LKR {String(r.payload.amount)} off</button>)}
           </details>
           {(saving>0||Number(points)>0)&&<p>Gross {gross.toFixed(2)} · Discount {saving} · Points {points||0}</p>}
+          {till.tax&&<p>{taxes?'Tax '+till.tax.mode+' · LKR '+taxes.tax.toFixed(2)+' · v'+till.tax.version:'Missing tax rule. Check the product schedule.'} · Online required</p>}
           <h2>LKR {total.toFixed(2)}</h2>
           <form onSubmit={e=>{e.preventDefault();void charge()}}>
             {shop?.referrals && <>
@@ -323,7 +329,7 @@ function RegisterApp(){
             {method==='store_credit'&&<label>One-use credit code<input value={permit} onChange={e=>setPermit(e.target.value)} autoComplete="off"/></label>}
             <label>{method==='store_credit'?'Store credit amount':'Electronic'}<input type="number" min="0" step=".01" value={electronic} onChange={e=>setElectronic(e.target.value)} disabled={!online}/></label>
             <p>{change<0?'Due':'Change'} · {Math.abs(change).toFixed(2)}</p>
-            <button className="solid" disabled={!active || stale || total<=0 || !!redemption.trim()!==!!Number(points) || Number(points)<0 || change< -0.001 || Number(electronic)>total || queue.some(q=>!q.offline)}>{online?'Charge test sale':'Save offline cash'}</button>
+            <button className="solid" disabled={!active || stale || (!!till.tax&&(!online||!taxes)) || total<=0 || !!redemption.trim()!==!!Number(points) || Number(points)<0 || change< -0.001 || Number(electronic)>total || queue.some(q=>!q.offline)}>{online?'Charge test sale':'Save offline cash'}</button>
           </form>
         </section></div>
         <details><summary>Cash in or out</summary>
@@ -438,12 +444,13 @@ function ExchangeEstimate({value}:{value:Record<string,string>}){
 
 function ExchangeReview({row}:{row:Till['reviews'][number]}){
   type Item={sku:string;units:number}
-  const q=row.estimate as {original:string;replacement:string;refund_cash:string;refund_electronic:string;credit:string;collect:string;expires?:string;issued?:Item[];rewards?:Record<string,string>}
+  const q=row.estimate as {tax_credit?:string;original:string;replacement:string;refund_cash:string;refund_electronic:string;credit:string;collect:string;expires?:string;issued?:Item[];rewards?:Record<string,string>}
   const items=(rows:Item[])=>rows.map(i=>i.units+' × '+i.sku).join(', ')
   return <article>
     <strong>Receipt {row.receipt}</strong>
     <p>Case {row.id}</p>
     <p>Return {items(row.payload.returns as Item[])} · {row.payload.restock?'Restock':'Quarantine'} · Original credit LKR {q.original}</p>
+    {q.tax_credit&&<p>Tax credit · LKR {q.tax_credit}</p>}
     <p>Replacement {items(row.payload.replacements as Item[])||'None'} · LKR {q.replacement}</p>
     <p>Collect LKR {q.collect} · Refund cash LKR {q.refund_cash} · Electronic LKR {q.refund_electronic} · Store credit LKR {q.credit}</p>
     {row.state==='pending'&&<p>Approval reserves stock for 15 minutes. Hand over only after posting.</p>}

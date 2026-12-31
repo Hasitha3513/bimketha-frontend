@@ -365,3 +365,7 @@ Use Operations → Settlement review to reconcile completed cash and COD periods
 Use the API build with backend 0.48.0 and migration 0039. Open Staff & approvals → Commission payout settings as Business Owner. Propose the clearing delay, transfer weekday, minimum, weekly cap, hold review interval and pause switch. A different administrator approves the policy.
 
 Finance uses Operations → Commission payout review. Use synthetic PAYEE- references, never bank details. An agent requests a withdrawal under Rewards and partners. Finance checks it, a different authorized manager approves and Finance records the simulated bank transfer on the allowed day. Reject stale reservations before resubmitting. Review post-payment returns before preparing the next statement. No real payment is initiated.
+
+### D03 sandbox tax
+
+Open **Staff & approvals → Tax settings**. The owner proposes an outlet schedule and another administrator approves. Tax starts disabled. Use sample evidence only. Taxed carts require a matching merchandise rule and an online register. Quotes, invoices, POS receipts and refunds show the amounts from their saved revision. This build does not issue statutory invoices or file taxes.
