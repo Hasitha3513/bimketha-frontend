@@ -373,3 +373,7 @@ Open **Staff & approvals → Tax settings**. The owner proposes an outlet schedu
 ### D02 sandbox royalties
 
 Under **Staff & approvals → Franchise royalty settings**, the owner links the current franchise agreement, enters a signed reference and proposes the terms. A different administrator reviews the proposal. **Operations → Franchise royalty review** handles completed monthly statements, credit offsets and payment records. Finance prepares and posts each entry with separate Business Owner approval. The franchise portal displays posted balances and credits. These screens use test references and initiate no transfers.
+
+### D01 sandbox agent bonuses
+
+Open **Staff & approvals → Agent bonus settings** to propose a target, fixed amount, cap, return window, due day and channels. A second administrator approves. **Operations → Agent bonus review** handles Finance review, Business Owner approval and posting. Agents can check their own monthly sales, holds, award and adjustments in Partners. Posting affects the ledger. Withdrawals still use the outlet payout process.

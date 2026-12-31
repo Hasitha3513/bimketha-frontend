@@ -1,4 +1,5 @@
 import {RoyaltySummary,type Ledger} from './RoyaltySummary'
+import {BonusProgress,type Month} from './BonusProgress'
 import {CommissionBalance,type Balance} from './CommissionBalance'
 import type {Cycles} from '../identity/SettlementPolicy'
 import {LoyaltySummary,type Programme} from './LoyaltySummary'
@@ -12,7 +13,7 @@ import './portal.css'
 type User={id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
 type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
-type Desk={royalty?:Ledger;payout?:Balance;cycles?:Cycles;loyalty?:Programme;
+type Desk={monthly_bonus:boolean;bonus_months:Month[];royalty?:Ledger;payout?:Balance;cycles?:Cycles;loyalty?:Programme;
   sales:{order:string;partner:string;total:string;benefit:string;created:string;state:string}[]
   available:string;pending:string;points:string
   agreements:Contract[];requests:Proposal[]
@@ -96,6 +97,7 @@ function Portal(){
       {desk.loyalty&&<LoyaltySummary data={desk.loyalty}/>}
       {Number(desk.points)>0 && (!desk.loyalty?.active||desk.loyalty.active.rules.redeem&&!desk.loyalty.review) && <form onSubmit={submit('redeem')}>{desk.loyalty?.active?<label>Points to reserve<input type="number" name="amount" min={desk.loyalty.active.rules.minimum} max={desk.points} step="1" required/></label>:amount}{reason}<button>Redeem points</button></form>}
       {desk.royalty&&<RoyaltySummary data={desk.royalty}/>}
+      {!!desk.bonus_months?.length&&<section><h3>Monthly agent bonuses</h3>{desk.bonus_months.map(m=><BonusProgress key={m.month} row={m}/>)}</section>}
       {desk.payout&&<CommissionBalance data={desk.payout}/>}
       {(desk.payout?Number(desk.payout.requestable)>=Number(desk.payout.rules.minimum):Number(desk.available)>0)&&<form aria-label="Request withdrawal" onSubmit={submit('withdraw')}>
         {desk.payout?<label>Amount<input required name="amount" type="number" min={desk.payout.rules.minimum} max={desk.payout.requestable} step=".01"/></label>:amount}
@@ -219,7 +221,7 @@ function Portal(){
     </section>)}
     <section><h2>Ledger</h2>{!desk.entries.length && <p>No activity yet.</p>}{desk.entries.map(e=><div className="entry" key={e.id}>
       <b>{text(e.kind)} · {e.amount}</b><small>{new Date(e.created).toLocaleString()} · {e.source}</small>
-      {manager&&e.kind==='commission'&&!desk.entries.some(x=>x.source===e.source&&['bonus','commission_reversal'].includes(x.kind))&&<form onSubmit={submit('bonus',{commission:e.id})}>{amount}{reason}<button>Propose sandbox bonus</button></form>}
+      {manager&&!desk.monthly_bonus&&e.kind==='commission'&&!desk.entries.some(x=>x.source===e.source&&['bonus','commission_reversal'].includes(x.kind))&&<form onSubmit={submit('bonus',{commission:e.id})}>{amount}{reason}<button>Propose sandbox bonus</button></form>}
       </div>)}</section>
     </fieldset>
   </main>

@@ -1,3 +1,4 @@
+import {BonusReview} from "../finance/BonusReview"
 import {RoyaltyReview} from "../finance/RoyaltyReview"
 import {PayoutReview} from "../finance/PayoutReview"
 import {SettlementReview} from "../finance/SettlementReview"
@@ -230,6 +231,7 @@ function Operations(){
   }
   if(params.has("delivery"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><DeliveryDesk outlet={outlet}/></main>
   if(params.has("supply"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><SupplyDesk outlet={outlet}/></main>
+  if(params.has("bonuses"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><BonusReview outlet={outlet}/></main>
   if(params.has("royalties"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><RoyaltyReview outlet={outlet}/></main>
   if(params.has("payouts"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><PayoutReview outlet={outlet}/></main>
   if(params.has("settlements"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><SettlementReview outlet={outlet}/></main>
@@ -240,6 +242,7 @@ function Operations(){
       <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)}>Store & sign-in</a></span></header>
     <p role="status">{message}</p>
     {position&&<nav className="bar" aria-label="Outlet tools">
+      {(rights.partners==="manager"||rights.finance==="manager")&&<a href={"/operations.html?bonuses&outlet="+encodeURIComponent(outlet)}>Agent bonus review</a>}
       {(rights.partners==="manager"||rights.finance==="manager")&&<a href={"/operations.html?royalties&outlet="+encodeURIComponent(outlet)}>Franchise royalty review</a>}
       {(rights.partners==="manager"||rights.finance==="manager")&&<a href={"/operations.html?payouts&outlet="+encodeURIComponent(outlet)}>Commission payout review</a>}
       {(rights.partners==="manager"||rights.finance==="manager")&&<a href={"/operations.html?settlements&outlet="+encodeURIComponent(outlet)}>Settlement review</a>}
