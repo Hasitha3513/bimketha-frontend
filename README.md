@@ -377,3 +377,9 @@ Under **Staff & approvals → Franchise royalty settings**, the owner links the 
 ### D01 sandbox agent bonuses
 
 Open **Staff & approvals → Agent bonus settings** to propose a target, fixed amount, cap, return window, due day and channels. A second administrator approves. **Operations → Agent bonus review** handles Finance review, Business Owner approval and posting. Agents can check their own monthly sales, holds, award and adjustments in Partners. Posting affects the ledger. Withdrawals still use the outlet payout process.
+
+### D12 collection
+
+In the API build, open Staff & approvals at `/admin.html?access&outlet=hq#collection-policy`. A Business Owner enters a decision reason and proposes local and cross-outlet pickup, capacity, delegate authorization and timing. A different authorized administrator approves. Existing pickup orders keep their original rules.
+
+On the dispatch board, pick and pack the order. For another outlet, send it and record receipt at that desk. When ready, the customer opens Bag → Orders and requests a one-time pickup code. For delegated pickup, share the chosen non-personal reference with the collector separately. Refresh dispatch after code issuance. Enter the code, the matching delegate reference if applicable and a separate proof reference. Never put a code into evidence or notes. Expired orders require review and inspection.

@@ -1,3 +1,4 @@
+import {PickupPass,type Pickup} from '../delivery/PickupPass'
 import {TaxLine,type Breakdown} from './TaxLine'
 import {StoreCredit} from './StoreCredit'
 import {Policies} from './StoreInformation'
@@ -15,7 +16,7 @@ type Quote = {version:number;options?:Options;coupon?:string;saving?:string;id: 
   lines: (Item & {name: string; price: string; subtotal: string;breakdown?:Breakdown})[]}
 type Site = {outlet:string;name:string;location?:string}
 type Zones={configured:boolean;choices:{tariff?:import('../delivery/DeliveryPolicy').Tariff|null;name:string;code:string;rate:string}[]}
-type Delivery = {order_id:string; version:number; stage:string; desk:string|null; site:Site|null; tracking:string|null; events:{stage:string;at:string}[]}
+type Delivery = {pickup?:Pickup|null;order_id:string; version:number; stage:string; desk:string|null; site:Site|null; tracking:string|null; events:{stage:string;at:string}[]}
 type Payment = {adjustments:{tax_credit?:string;id:string;amount:string;line:number;units:number}[];id:string; order_id:string; method:string; state:string; refund:null|{state:string;tax_credit?:string}}
 type Order = {id: string; state: 'cod'|'pending'|'expired'|'cancelled'|'paid'|'refunded'; quote: Quote; expires: string}
 const params = new URLSearchParams(location.search)
@@ -35,6 +36,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
   const [saved,setSaved] = useState<Ref[]>([])
   const [addresses,setAddresses] = useState<Address[]>([])
   const [deliveries,setDeliveries] = useState<Delivery[]>([])
+  const [localPickup,setLocalPickup]=useState(true)
   const [sites,setSites] = useState<Site[]>([])
   const [payments,setPayments] = useState<Payment[]>([])
   const [orders,setOrders] = useState<Order[]>([])
@@ -104,7 +106,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
         : await request<Cart>('cart'+query)
       if (!active) return
       if (guest) sessionStorage.removeItem(storage)
-      const [stars,book,history,transactions,routes,locations] = await Promise.all([request<Ref[]>('saved'+query),request<Address[]>('addresses'),request<Order[]>('orders'),request<Payment[]>('payments'),request<Delivery[]>('deliveries'),request<Site[]>('collection-sites'+query)])
+      const [stars,book,history,transactions,routes,locations,localAvailable] = await Promise.all([request<Ref[]>('saved'+query),request<Address[]>('addresses'),request<Order[]>('orders'),request<Payment[]>('payments'),request<Delivery[]>('deliveries'),request<Site[]>('collection-sites'+query),request<boolean>('local-pickup'+query)])
       if (active) {
         const giftId=params.get('gift')
         if(giftId&&cart.items.length){
@@ -122,6 +124,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
         setPayments(transactions)
         setDeliveries(routes)
         setSites(locations)
+        setLocalPickup(localAvailable)
       }
     }
     if (user!==undefined) load().then(()=>{if(active) setReady(true)})
@@ -160,7 +163,7 @@ export function useShopping(user:string|undefined,refresh:()=>void) {
     return run(async()=>setSaved(await request<Ref[]>('saved',{outlet,slug:row.slug,sku:row.sku,saved:!saved.some(x=>matches(x,row))})))
   }
   const site=sites.find(item=>'site:'+item.outlet===address)
-  return {cod,slot,changeCod:(v:boolean)=>{setCod(v);setQuote(undefined)},changeSlot:(v:string)=>{setSlot(v);setQuote(undefined)},
+  return {localPickup,cod,slot,changeCod:(v:boolean)=>{setCod(v);setQuote(undefined)},changeSlot:(v:string)=>{setSlot(v);setQuote(undefined)},
     zone,zones,chooseZone:(code:string)=>{setCod(false);setSlot('');pickZone(code);setQuote(undefined)},gift,design:(value?:Gift)=>{setQuote(undefined);setGift(value)},coupon,changeCoupon:(value:string)=>{setCoupon(value);setQuote(undefined)},bag,user,saved,addresses,orders,payments,deliveries,sites,site,address,quote,busy,ready,error,run,update,toggle,
     count:(row:Ref)=>bag.items.find(x=>matches(x,row))?.units||0,
     starred:(row:Ref)=>saved.some(x=>matches(x,row)),
@@ -280,7 +283,7 @@ export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['det
       {!s.user ? <p>{t('Sign in to check out.','ඇණවුම සඳහා පිවිසෙන්න.','ஆர்டர் செய்ய உள்நுழைக.')}</p> :
         <>
         <select disabled={s.busy} aria-label={t('Delivery address','ලිපිනය','முகவரி')} value={s.address} onChange={e=>s.choose(e.target.value)}>
-          <option value="">{t('Collection','ලබා ගැනීම','நேரில் பெறுதல்')}</option>
+          <option disabled={!s.localPickup} value="">{!s.localPickup?'Local pickup unavailable':t('Collection','ලබා ගැනීම','நேரில் பெறுதல்')}</option>
           {s.addresses.map(a=><option key={a.id} value={a.id}>{a.recipient} · {a.address}</option>)}
           {s.sites.map(site=><option key={site.outlet} value={'site:'+site.outlet}>{t('Collect at','ලබා ගන්න','பெறுமிடம்')} · {site.name} {site.location}</option>)}
         </select>
@@ -311,7 +314,7 @@ export function CustomerBag({shop:s,pages=[]}:{shop:Shopping;pages?:Content['det
           {tariff.slots.length>0&&<label>Delivery time<select value={s.slot} onChange={e=>s.changeSlot(e.target.value)}><option value="">Choose a time</option>{tariff.slots.map(v=><option key={v}>{v}</option>)}</select></label>}
           {tariff.cod&&<label><input type="checkbox" checked={s.cod} onChange={e=>s.changeCod(e.target.checked)}/>Cash on delivery</label>}
         </fieldset>}
-        {s.bag.items.length>0 && <button disabled={s.busy||!!selected&&!!tariff?.slots.length&&!s.slot||!!selected&&(!s.zones||s.zones.configured&&!s.zone)||!!s.gift&&(!s.gift.recipient.trim()||!Number.isInteger(s.gift.quantity)||s.gift.quantity<1||s.gift.quantity>Math.min(999,s.bag.items.reduce((n,i)=>n+i.units,0)))} onClick={s.review}>{t('Review order','ඇණවුම බලන්න','ஆர்டரைப் பார்க்கவும்')}</button>}
+        {s.bag.items.length>0 && <button disabled={s.busy||(!s.address&&!s.localPickup)||!!selected&&!!tariff?.slots.length&&!s.slot||!!selected&&(!s.zones||s.zones.configured&&!s.zone)||!!s.gift&&(!s.gift.recipient.trim()||!Number.isInteger(s.gift.quantity)||s.gift.quantity<1||s.gift.quantity>Math.min(999,s.bag.items.reduce((n,i)=>n+i.units,0)))} onClick={s.review}>{t('Review order','ඇණවුම බලන්න','ஆர்டரைப் பார்க்கவும்')}</button>}
         {s.quote && <>
           <p>Bag v{s.quote.version} · Stock at review {s.quote.lines.map((line,i)=>line.sku+' × '+s.quote?.options?.availability[i]).join(', ')}</p>
           <Summary quote={s.quote} site={s.site}/>
@@ -423,6 +426,9 @@ const stages:Record<string,string> = {
   queued:t('Awaiting picking','භාණ්ඩ සූදානම් කිරීමට නියමිතයි','தயாரிப்புக்காகக் காத்திருக்கிறது'),
   picked:t('Picked','භාණ්ඩ තෝරා ඇත','தேர்ந்தெடுக்கப்பட்டது'),
   packed:t('Packed','ඇසුරුම් කර ඇත','பொதியிடப்பட்டது'),
+  pickup_transit:t('On the way to collection desk','ලබාගැනීමේ ස්ථානය වෙත යමින්','பெறுமிடத்திற்குச் செல்கிறது'),
+  pickup_return:t('Returning to store','වෙළඳසැලට ආපසු යවමින්','கடைக்குத் திரும்புகிறது'),
+  pickup_issue:t('Collection under review','පරීක්ෂා කරමින්','சரிபார்ப்பில் உள்ளது'),
   ready:t('Ready for collection','ලබා ගැනීමට සූදානම්','பெறத் தயார்'),
   dispatched:t('In transit','ප්‍රවාහනය වෙමින් පවතී','பயணத்தில்'),
   delivered:t('Handed over','භාර දී ඇත','ஒப்படைக்கப்பட்டது'),
@@ -440,6 +446,7 @@ function DeliveryStatus({shop,delivery:d,terms}:{shop:Shopping;delivery:Delivery
   const cancel=terms?.cancellations&&['queued','picked','packed'].includes(d.stage)
   return <>
     <p>{d.tracking || t('Order status','ඇණවුමේ තත්ත්වය','ஆர்டர் நிலை')} · <strong>{stages[d.stage]}</strong></p>
+    {d.pickup&&d.stage==="ready"&&<PickupPass key={d.order_id+d.version} pickup={d.pickup} order={d.order_id} version={d.version}/>}
     {d.events.length>0 && <details>
       <summary>{t('Track order','ඇණවුමේ ප්‍රගතිය','ஆர்டர் நிலை')}</summary>
       <ol>{d.events.map((e,i)=><li key={i}>{stages[e.stage]} · {new Date(e.at).toLocaleString()}</li>)}</ol>

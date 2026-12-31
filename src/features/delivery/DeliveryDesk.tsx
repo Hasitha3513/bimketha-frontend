@@ -1,3 +1,4 @@
+import type {Pickup} from './PickupPass'
 import {DeliveryPolicy,type Panel} from './DeliveryPolicy'
 import type {DeliveryTerms} from '../orders/checkoutOptions'
 import {useEffect,useState,type FormEvent} from 'react'
@@ -7,6 +8,7 @@ type Route={id:string;kind:string;code:string;name:string;rate:string;enabled:bo
 type Person={account:string;name:string;role:string}
 type Shift={id:string;cashier:string;device:string;closed:string|null;expected:string;day:string}
 type Order={
+  pickup?:Pickup|null
   order_id:string;version:number;stage:string;driver:string|null;tracking:string|null;desk:string|null
   site:Route|null;courier:Route|null;cod:boolean;collector:string|null;settlement:string|null;restock:boolean|null
   quote:{outlet:string;total:string;address:null|{recipient:string;address:string;phone:string};options?:{delivery_terms?:DeliveryTerms|null;selected:{slot?:string};zone_name?:string;delivery_fee:string}}
@@ -90,6 +92,7 @@ export function DeliveryDesk({outlet}:{outlet:string}){
     const {stage,order_id:id,quote:q}=o
     const terms=q.options?.delivery_terms
     const source=q.outlet===outlet
+    const p=o.pickup
     const address=q.address
     function action(name:string,title:string){
       const handover=['deliver','collect'].includes(name)
@@ -104,7 +107,11 @@ export function DeliveryDesk({outlet}:{outlet:string}){
           {manager&&<label>Driver<select name="driver" required><option value={me}>Myself</option>{drivers.map(d=><option key={d.account} value={d.account}>{d.name} · {d.role} · {d.account.slice(0,8)}</option>)}</select></label>}
           <label>Tracking ID<input required name="tracking" maxLength={80}/></label>
         </>}
-        {(handover||name==='receive'||name==='uncollected')&&<label>Proof reference<input name="proof" required maxLength={80}/></label>}
+        {name==='collect'&&p&&<>
+          <label>Pickup code<input name="pickup_code" required pattern="[0-9a-f]{16}" autoComplete="off"/></label>
+          {p.delegated&&<label>Delegate reference<input name="delegate" required maxLength={80}/></label>}
+        </>}
+        {(handover||['receive','uncollected','send_pickup','accept_pickup','return_pickup','pickup_damage','pickup_missing','resolve_pickup'].includes(name))&&<label>Proof reference<input name="proof" required maxLength={80}/></label>}
         {name==='inspect'&&<label>Stock decision<select required name="restock"><option value="">Choose</option><option value="yes">Restock</option><option value="no">Discard</option></select></label>}
         {name==='inspect'&&<label><input name="sealed" type="checkbox"/>Verified sealed, safe and saleable</label>}
         {name==='post'&&<label>Refund evidence reference<input name="reference" maxLength={80}/></label>}
@@ -121,18 +128,29 @@ export function DeliveryDesk({outlet}:{outlet:string}){
       {o.cod&&<p>COD · {o.settlement?'Settled to '+o.settlement:o.collector?'Cash with '+o.collector:stage==='cancelled'?'No cash due':'Due on handover'}</p>}
       {o.courier&&<p>{o.courier.name} · {o.tracking} · Driver {o.driver}</p>}
       {o.lots.map(l=><p key={l.code}>{l.code} · {l.sku} × {l.units} · {l.state}</p>)}
+      {p&&<p>Pickup v{p.revision} · Custody {p.custodian} · {p.hours} h hold
+        {stage==='ready'&&p.deadline&&<> · {p.expired?'Expired':'Until'} {new Date(p.deadline).toLocaleString()} · {p.issued?'Code issued':'Awaiting customer code'}</>}</p>}
+      {p&&operator&&<>
+        {source&&stage==='packed'&&o.desk!==outlet&&action('send_pickup','Send to collection desk')}
+        {o.desk===outlet&&stage==='pickup_transit'&&action('accept_pickup','Accept at desk')}
+        {!source&&o.desk===outlet&&stage==='ready'&&p.expired&&action('return_pickup','Return to source')}
+        {p.custodian===outlet&&['ready','pickup_transit','pickup_return'].includes(stage)&&<>
+          {action('pickup_damage','Report damage')}{action('pickup_missing','Report missing')}
+        </>}
+        {source&&manager&&stage==='pickup_issue'&&o.events.at(-1)?.actor!==me&&action('resolve_pickup','Confirm recovery for inspection')}
+      </>}
       {source&&operator&&<>
         {!o.desk&&(manager||!o.driver||o.driver===me)&&['queued','picked','packed','failed'].includes(stage)&&action('assign','Assign route')}
         {stage==='queued'&&action('pick','Pick')}
-        {['picked','packed','ready'].includes(stage)&&action('unpick','Undo pick')}
+        {(!p||stage!=='ready')&&['picked','packed','ready'].includes(stage)&&action('unpick','Undo pick')}
         {stage==='picked'&&action('pack','Pack')}
         {stage==='packed'&&o.courier&&action('dispatch','Dispatch')}
-        {stage==='ready'&&action('uncollected','Receive uncollected order')}
+        {(stage==='pickup_return'||stage==='ready'&&(!p||p.expired&&o.desk===outlet))&&action('uncollected','Receive uncollected order')}
         {stage==='failed'&&(!terms||o.events.filter(e=>e.action==='fail').length<terms.attempts)&&action('retry','Retry route')}
         {['failed','authorized'].includes(stage)&&action('receive','Receive return')}
         {['held','inspected','approved'].includes(stage)&&action('inspect','Inspect return')}
       </>}
-      {stage==='ready'&&o.desk===outlet&&(operator||cashier)&&action('collect','Collect')}
+      {stage==='ready'&&o.desk===outlet&&(!p||p.issued&&!p.expired)&&(operator||cashier)&&action('collect','Collect')}
       {source&&o.driver===me&&stage==='dispatched'&&<>
         {action('checkpoint','Record checkpoint')}{action('deliver','Deliver')}{action('fail','Report failure')}
       </>}
