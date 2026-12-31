@@ -1,3 +1,4 @@
+import type {Requirements} from '../identity/ProvenancePolicy'
 import {useState,useEffect,type FormEvent} from 'react'
 import {request,apiUrl,ApiError} from '../../shared/api'
 import {createQR} from '../passport/qr'
@@ -8,7 +9,8 @@ type Warehouse={
   pouches:number
   purchases:{id:string;reference:string;supplier:string;slug:string;grams:number;remaining:number;returned_g:number;cost:string|null;code:string;bin:string;state:string;expiry:string;recalled:boolean}[]
 }
-type Batch={id:string;source:string;code:string;state:string;sku:string;size_g:number;units:number;used_g:number;waste:number;rejects:number;held:boolean;recalled:boolean;expiry:string}
+type Proof={version:number;approved_version?:number;origin:string;manufactured:string;supplier_record:string;category:string;origin_rights:string;certificate?:string;certificate_rights?:string;qc?:string;reviewer?:string}
+type Batch={provenance?:Proof;affected:{reference:string;kind:string;units:number;state:string}[];id:string;source:string;code:string;state:string;sku:string;size_g:number;units:number;used_g:number;waste:number;rejects:number;held:boolean;recalled:boolean;expiry:string}
 type Slot={batch:string;day:string;worker:string;machine:string;start_minute:number;end_minute:number;version:number}
 type Ledger={
   history:{id:string;actor:string;target:string;at:string;action:string;details:Record<string,string|number>}[]
@@ -36,11 +38,12 @@ async function load(outlet:string,base:string,signal:AbortSignal){
   const rights=membership?.access
   const role=rights?(rights.warehouse||rights.packaging||rights.inventory):membership?.role
   const read=<T,>(path:string)=>request<T>(base+path,undefined,signal)
-  const [store,batches,slots,ledger,stock,team]=await Promise.all([
+  const [store,batches,slots,ledger,stock,team,rules]=await Promise.all([
     !rights||rights.warehouse?read<Warehouse>(warehouse):{bins:[],suppliers:[],purchases:[],pouches:0},!rights||rights.packaging?read<Batch[]>(packaging):[],!rights||rights.packaging?read<Slot[]>(packaging+'/schedule'):[],
-    !rights||rights.warehouse?read<Ledger>(desk):{history:[],balances:[]},!rights||rights.inventory?read<Inventory>(inventory):{stock:[],allocations:[],movements:[]},role==='manager'&&['manager','business_owner','super_admin'].includes(membership?.role||'')?read<Worker[]>('staff'):[]
+    !rights||rights.warehouse?read<Ledger>(desk):{history:[],balances:[]},!rights||rights.inventory?read<Inventory>(inventory):{stock:[],allocations:[],movements:[]},role==='manager'&&['manager','business_owner','super_admin'].includes(membership?.role||'')?read<Worker[]>('staff'):[],
+    !rights||rights.packaging?read<Requirements|null>(packaging+'/requirements'):null
   ])
-  return {store,batches,slots,ledger,stock,team,role,rights,legacy:['manager','warehouse','reviewer'].includes(membership?.role||''),actor:me.id}
+  return {rules,store,batches,slots,ledger,stock,team,role,rights,legacy:['manager','warehouse','reviewer'].includes(membership?.role||''),actor:me.id}
 }
 
 function labelImage(code:string){
@@ -75,9 +78,16 @@ export function SupplyDesk({outlet}:{outlet:string}){
       if(busy||!reason.trim())return
       const values=new FormData(e.currentTarget)
       const body=Object.fromEntries(fields.map(([k,,type])=>[k,type==='qty'||type==='zero'?Number(values.get(k)):values.get(k)]))
+      const evidence:Record<string,unknown>={}
+      if(action==='pack'&&data?.rules){
+        for(const key of ['category','manufactured','origin','origin_rights','supplier_record','certificate','certificate_rights']){
+          if(body[key])evidence[key]=body[key]
+          delete body[key]
+        }
+      }
       wait(true)
       try{
-        const result=await request<{state:string;id:string}>(base+path,{...body,...fixed,key:crypto.randomUUID(),reason,...(action?{action}:{})})
+        const result=await request<{state:string;id:string}>(base+path,{...body,...(action==='pack'&&data?.rules?{evidence}:{}),...fixed,key:crypto.randomUUID(),reason,...(action?{action}:{})})
         say(title+' · '+result.state)
         print(action==='label'?result.id:'')
         explain('')
@@ -100,6 +110,13 @@ export function SupplyDesk({outlet}:{outlet:string}){
   const {store,batches,slots,ledger,stock,team,role,actor}=data
   const operator=role==='manager'||role==='warehouse'
   const reviewer=role==='manager'||role==='reviewer'
+  const rules=data.rules
+  const evidence:Field[]=rules?[
+    ['category','Run category',rules.samples?[['retail','Retail'],['sample','Sample · no sale']]:[['retail','Retail']]],
+    ['manufactured','Manufacturing date','date'],['origin','Public origin'],['supplier_record','Verified supplier record reference'],
+    ['origin_rights','Origin evidence and rights reference']
+  ]:[['code','Finished lot']]
+  if(rules?.certificate)evidence.push(['certificate','Certificate reference'],['certificate_rights','Certificate rights reference'])
   const bins:Choice[]=store.bins.map(b=>[b.code,b.code])
   const workers:Choice[]=team.filter(w=>['warehouse','storekeeper','packing_officer'].includes(w.role)).map(w=>[w.account,w.name+' · '+w.account.slice(0,8)])
   const supplier=(id:string)=>store.suppliers.find(s=>s.id===id)?.name
@@ -107,6 +124,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
   const label=ledger.history.find(e=>e.id===printId&&stock.stock.some(s=>s.batch===e.target&&!s.blocked))
   const image=label?labelImage(String(label.details.code)):""
   return <section className="supplyDesk">{header}
+    {rules&&<p>Batch references are assigned automatically. Minimum shelf life {rules.minimum_days} days. {rules.release?'Independent QC required.':'New releases paused.'} Record evidence references only. Never enter private information in the public origin.</p>}
     <nav>{['Receiving','Packaging','Inventory','History'].map(n=><a href={'#'+n} key={n}>{n}</a>)}</nav>
     <h2 id="Receiving">Receiving</h2>
     <p>{store.bins.map(b=>b.code+' · '+b.capacity+' g').join(' / ')||'No bins'}</p>
@@ -141,7 +159,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
           {reviewer&&form('Recall source',warehouse,'recall_source',[],order)}
           {operator&&<>
             {form('Move lot','warehouse/relocate','',[['destination_bin','Move to',bins.filter(([code])=>code!==p.bin)]],{...order,source_bin:p.bin})}
-            {form('Reserve pack run',packaging,'pack',[['code','Finished lot'],['sku','Pack SKU'],qty,['rejects','Rejected packs','zero'],['waste','Waste (g)','zero']],order)}
+            {form('Reserve pack run',packaging,'pack',[...evidence,['sku','Pack SKU'],qty,['rejects','Rejected packs','zero'],['waste','Waste (g)','zero']],order)}
           </>}
         </>}
       </article>
@@ -154,9 +172,19 @@ export function SupplyDesk({outlet}:{outlet:string}){
       const source=store.purchases.find(p=>p.id===b.source)
       const slot=slots.find(s=>s.batch===b.id)
       const labour=ledger.history.find(x=>x.target===b.id&&x.action==='labour')
-      const run=(action:string)=>form(action.replaceAll('_',' '),packaging,action,[],batch)
+      const run=(action:string)=>form(action.replaceAll('_',' '),packaging,action,b.provenance&&['release','reject'].includes(action)?[['inspection',action==='release'?'QC pass and supplier verification reference':'Failed inspection reference']]:[],batch)
       return <article key={b.id}><strong>{source?.code} → {b.code} · {b.sku} · {b.state}</strong>
         <p>Expiry {b.expiry} {b.held&&' · Held'} {b.recalled&&' · Recalled'}</p>
+        {b.provenance&&<div>
+          <p>{b.provenance.category} · {b.provenance.origin} · Manufactured {b.provenance.manufactured} · Policy v{b.provenance.version}</p>
+          <p>Supplier verification · {b.provenance.supplier_record} · Origin rights · {b.provenance.origin_rights}</p>
+          {b.provenance.certificate&&<p>Certificate {b.provenance.certificate} · Rights {b.provenance.certificate_rights}</p>}
+          {b.provenance.qc&&<p>Inspection {b.provenance.qc} · Reviewer {b.provenance.reviewer} · v{b.provenance.approved_version}</p>}
+        </div>}
+        {b.affected?.length>0&&<details><summary>Trace orders, receipts and transfers ({b.affected.length})</summary>
+          {b.affected.map((a,i)=><p key={i}>{a.kind} · {a.reference} · {a.units} units · {a.state}</p>)}
+        </details>}
+        {rules&&!b.provenance&&['reserved','review'].includes(b.state)&&<p>Missing provenance. Cancel or reject and prepare a documented run.</p>}
         <p>BOM · {b.size_g} g × {b.units+b.rejects} pouches + {b.waste} g waste = {b.used_g} g</p>
         <p>Good {b.units} · Rejected {b.rejects} · Yield {(100*b.size_g*b.units/b.used_g).toFixed(2)}%</p>
         {slot&&<p>{slot.machine} · {slot.worker} · {slot.day} · {slot.end_minute-slot.start_minute} min</p>}
@@ -169,7 +197,7 @@ export function SupplyDesk({outlet}:{outlet:string}){
           </>}
           {!labour&&run('cancel_pack')}
         </>}
-        {reviewer&&(b.state==='review'||(b.recalled&&b.state==='reserved'&&labour))&&<>{!b.recalled&&run('release')}{run('reject')}</>}
+        {reviewer&&(b.state==='review'||(b.recalled&&b.state==='reserved'&&labour))&&<>{!b.recalled&&(!rules||rules.release&&b.provenance?.category==='retail')&&run('release')}{run('reject')}</>}
         {b.state==='released'&&<>
           <a href={apiUrl('passport/'+b.code).href}>Public passport</a>
           {!b.recalled&&<>

@@ -71,7 +71,7 @@ function Card({item,shop}: {item: Product;shop:Shopping}) {
 }
 
 type Trace = {
-  code: string; source: string; sku: string; size_g: number; expiry: string
+  code: string; origin?: string; product?:string; manufactured?:string; sku: string; size_g: number; expiry?: string
   blocked: boolean; recalled: boolean
 }
 
@@ -106,8 +106,10 @@ function Passport() {
         : lot.blocked ? t('Blocked','අත්හිටුවා ඇත','தடுக்கப்பட்டது')
         : t('Released','නිකුත් කර ඇත','விடுவிக்கப்பட்டது')}</strong>
       <p>{lot.code} · {lot.sku} · {lot.size_g} g</p>
-      <p>{t('Source lot','මුල් කාණ්ඩය','மூலத் தொகுதி')} · {lot.source}</p>
-      <p>{t('Expiry','කල් ඉකුත් වීම','காலாவதி')} · {lot.expiry}</p>
+      {lot.product&&<p>{t('Product','නිෂ්පාදනය','தயாரிப்பு')} · {lot.product}</p>}
+      {lot.origin&&<p>{t('Origin','සම්භවය','தோற்றம்')} · {lot.origin}</p>}
+      {lot.manufactured&&<p>{t('Manufactured','නිෂ්පාදිත දිනය','தயாரித்த தேதி')} · {lot.manufactured}</p>}
+      {lot.expiry&&<p>{t('Expiry','කල් ඉකුත් වීම','காலாவதி')} · {lot.expiry}</p>}
     </div>}
   </details>
 }
