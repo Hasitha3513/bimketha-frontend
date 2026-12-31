@@ -353,3 +353,9 @@ My account and Rewards and partners show approved terms and expiry warnings. Res
 Use the API build with backend 0.46.0 and migration 0037. Under Staff & approvals → Batch provenance the Business Owner can propose new controls for the selected outlet. Enter a reason and request independent review. Confirm the active version before packing.
 
 In the Supply desk select an accepted supplier lot, enter the manufacturing date, public origin and private evidence references, and reserve the run. Attach certificate and rights references when required. A different reviewer verifies the source and records an inspection reference before release. Sample lots remain outside retail stock. Review linked orders, receipts and transfers on the batch. Use the finished batch reference for storefront lookup. Public QR responses omit supplier lot codes and supporting evidence. The batch reference embeds the production date even when date fields are hidden.
+
+## D05 · Settlement controls
+
+Pair the API build with backend 0.47.0 and migration 0038. Open Staff & approvals → Settlement settings for the selected outlet. A Business Owner proposes cycles, reviewed fee and credit permissions, the dispute window and the escalation threshold. A different administrator approves.
+
+Use Operations → Settlement review to reconcile completed cash and COD periods and investigate disputes. Enter signed net movements in LKR and attach a reason or evidence reference. A different reviewer confirms each period. In Partner operations, prepare the oldest completed statement, review and post it. Partners can dispute an eligible posted statement in Rewards and partners. Correct posted periods with linked adjustments. All transfers remain sandbox ledger entries.

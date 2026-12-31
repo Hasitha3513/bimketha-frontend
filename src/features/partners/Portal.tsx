@@ -1,3 +1,4 @@
+import type {Cycles} from '../identity/SettlementPolicy'
 import {LoyaltySummary,type Programme} from './LoyaltySummary'
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -9,12 +10,12 @@ import './portal.css'
 type User={id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
 type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
-type Desk={loyalty?:Programme;
+type Desk={cycles?:Cycles;loyalty?:Programme;
   sales:{order:string;partner:string;total:string;benefit:string;created:string;state:string}[]
   available:string;pending:string;points:string
   agreements:Contract[];requests:Proposal[]
   entries:{id:string;owner:string;kind:string;amount:string;source:string;created:string}[]
-  settlements:{statement:string;original:string;adjustment:string;net:string}[]
+  settlements:{statement:string;deadline?:string;unresolved:string;original:string;adjustment:string;net:string}[]
   credit:{owner:string;remaining:string;outstanding:string;committed:string;aging:{invoice:string;outstanding:string;days_overdue:number;due:string}[]}[]
 }
 const params=new URLSearchParams(location.search)
@@ -79,6 +80,12 @@ function Portal(){
     <p>Account ID · {user.id}</p>
     <small>Test data only. Amounts are in LKR. No external payouts or tax charges.</small>
     <p role="status">{message}</p>
+    {desk.cycles&&<section>
+      <h2>Settlement schedule</h2>
+      <p>Agent · {desk.cycles.agent} / Franchise · {desk.cycles.franchise} / Cash and COD · {desk.cycles.cash}</p>
+      <p>Statements cover completed periods in Sri Lanka. Disputes are separate from available payments. New statements allow {desk.cycles.dispute_days} days to dispute from posting.</p>
+      {manager&&<a href={'/operations.html?settlements&outlet='+encodeURIComponent(outlet)}>Settlement review</a>}
+    </section>}
     <fieldset disabled={busy}>
     {!staff && <>
       <div className="balances">{[['Points',desk.points],['Available commission',desk.available],['Pending commission',desk.pending]].map(([label,value])=>
@@ -164,8 +171,13 @@ function Portal(){
       {!desk.requests.length && <p>No requests yet.</p>}
       {desk.requests.map(r=><details key={r.id}><summary>{text(r.kind)} · {text(r.state)} · {r.amount}</summary>
         <p>{r.id} · {r.owner}</p>
-        <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key').map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
-        {staff && r.maker!==user.id && r.owner!==user.id && ['pending','approved'].includes(r.state) && <form onSubmit={submit(r.state==='pending'?'approve':'post',{request:r.id})}>{reason}
+        {r.kind==='statement'&&r.snapshot.through&&<>
+          <p>{r.snapshot.cycle} through {r.snapshot.through} · Opening {r.snapshot.opening} · Closing {r.snapshot.closing} · Unresolved at preparation {r.snapshot.unresolved}</p>
+          {(r.snapshot.lines as unknown as {type:string;amount:string;source:string;date:string}[]).map((line,i)=><p key={i}>{line.date} · {text(line.type)} · LKR {line.amount} · {line.source}</p>)}
+        </>}
+        <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key'&&!(r.kind==='statement'&&r.snapshot.through&&['entries','lines','opening','closing','unresolved','through','cycle'].includes(k))).map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
+        {staff&&r.kind==='dispute'&&r.snapshot.escalate&&r.state==='pending'&&<p>Finance investigation and independent decision required in Settlement review.</p>}
+        {staff && !(r.kind==='dispute'&&r.snapshot.escalate) && r.maker!==user.id && r.owner!==user.id && ['pending','approved'].includes(r.state) && <form onSubmit={submit(r.state==='pending'?'approve':'post',{request:r.id})}>{reason}
           {desk.loyalty?.active&&r.kind==='redeem'&&r.state==='approved'?<span>Use this reservation at a connected register.</span>:<button>{r.state==='pending'?'Approve':'Post'}</button>}<button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
         {r.parent&&<p>Linked request · {r.parent}</p>}
         {!staff&&agent&&r.kind==='lead'&&r.snapshot.territory===agent.territory&&<>
@@ -183,10 +195,20 @@ function Portal(){
         {manager && r.kind==='commit' && r.state==='posted' && <div className="bar"><button onClick={()=>send('invoice',{commitment:r.id})}>Prepare invoice</button><button onClick={()=>send('cancel',{commitment:r.id})}>Propose cancellation</button></div>}
         {manager && r.kind==='invoice' && r.state==='posted' && <form onSubmit={submit('payment',{invoice:r.id})}>{amount}{reason}<button>Allocate payment</button></form>}
         {!staff && r.kind==='assist' && r.state==='posted' && <a href={catalog+'&'+new URLSearchParams({ref:r.snapshot.ref,assist:r.id,product:r.snapshot.slug,sku:r.snapshot.sku})}>Review assisted order · Add {r.snapshot.units} units</a>}
-        {!staff && r.kind==='statement' && r.snapshot.kind==='franchise' && r.state==='posted' && <form onSubmit={submit('dispute',{statement:r.id})}>{amount}{reason}<button>Dispute fee</button></form>}
+        {!staff && r.kind==='statement' && !r.snapshot.through && r.snapshot.kind==='franchise' && r.state==='posted' && <form onSubmit={submit('dispute',{statement:r.id})}>{amount}{reason}<button>Dispute fee</button></form>}
       </details>)}
     </section>
-    {desk.settlements.map(s=><section key={s.statement}><h2>Statement · {s.net}</h2><p>{s.statement} · Original {s.original} · Adjustment {s.adjustment}</p></section>)}
+    {desk.settlements.map(s=><section key={s.statement}>
+      <h2>Statement · {s.net}</h2><p>{s.statement} · Original {s.original} · Adjustment {s.adjustment}</p>
+      {s.deadline&&<>
+        <p>Dispute deadline · {new Date(s.deadline).toLocaleString()} · Unresolved LKR {s.unresolved}</p>
+        {!staff&&Date.now()<=Date.parse(s.deadline)&&<form aria-label="Dispute statement" onSubmit={submit('dispute',{statement:s.statement})}>{amount}{reason}<button>Dispute statement</button></form>}
+      </>}
+      {manager&&desk.cycles&&(desk.cycles.fees||desk.cycles.credits)&&<form aria-label="Linked adjustment" onSubmit={submit('adjust',{statement:s.statement})}>
+        <label>Adjustment<select required name="kind">{desk.cycles.credits&&<option value="credit">Credit</option>}{desk.cycles.fees&&<option value="fee">Fee</option>}</select></label>
+        {amount}{reason}<button>Propose linked adjustment</button>
+      </form>}
+    </section>)}
     <section><h2>Ledger</h2>{!desk.entries.length && <p>No activity yet.</p>}{desk.entries.map(e=><div className="entry" key={e.id}>
       <b>{text(e.kind)} · {e.amount}</b><small>{new Date(e.created).toLocaleString()} · {e.source}</small>
       {manager&&e.kind==='commission'&&!desk.entries.some(x=>x.source===e.source&&['bonus','commission_reversal'].includes(x.kind))&&<form onSubmit={submit('bonus',{commission:e.id})}>{amount}{reason}<button>Propose sandbox bonus</button></form>}
