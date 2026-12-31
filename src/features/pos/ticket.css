@@ -1,9 +1,29 @@
 .api-ticket{display:none}
+.receipt-settings{max-width:100%;flex:0 1 18rem}
+.receipt-settings[open]{flex-basis:100%;padding:12px;background:white;border-radius:10px}
+.receipt-settings label{display:block;max-width:19rem}
+@media screen{
+  .ticket-preview[data-preview="true"] .api-ticket{display:block;max-width:100%;background:white;color:black;padding:12px;overflow-wrap:anywhere;font:14px/1.4 monospace}
+}
 @media print{
   @page{margin:3mm}
+  @page sheetA{size:A4 portrait;margin:13mm}
+  @page sheetUS{size:letter portrait;margin:13mm}
+  body[data-paper]{margin:0;background:white;color:black}
+  body[data-paper="A4"]{page:sheetA}
+  body[data-paper="Letter"]{page:sheetUS}
+  .ticket-path>:not(.ticket-path):not(.api-ticket[data-print]){display:none!important}
+  body[data-paper] .ticket-path{display:block!important;border:0;padding:0;margin:0;background:white}
+  body[data-paper="58 mm"] .api-ticket[data-print]{max-width:48mm;font-size:9pt}
+  body[data-paper="80 mm"] .api-ticket[data-print]{max-width:72mm}
+  body:is([data-paper="A4"],[data-paper="Letter"]) .api-ticket[data-print]{max-width:170mm;font-size:11pt}
+  .api-ticket[data-print] p{overflow-wrap:anywhere;white-space:normal}
+  .api-ticket[data-print] strong{break-inside:avoid;display:block}
+
   body:has(.api-ticket[data-print]){margin:0;background:white;color:black}
   body:has(.api-ticket[data-print]) :not(:has(.api-ticket[data-print]),.api-ticket[data-print],.api-ticket[data-print] *){display:none!important}
   body:has(.api-ticket[data-print]) :has(.api-ticket[data-print]){display:block!important;margin:0;padding:0;border:0;background:white}
-  .api-ticket[data-print]{display:block;width:100%;max-width:72mm;overflow-wrap:anywhere;font:10pt/1.35 monospace}
+  .api-ticket[data-print]{display:block;width:100%;max-width:72mm;overflow-wrap:anywhere;font:10pt/1.35 monospace;color:black}
+  .ticket-preview .api-ticket[data-print]{display:block!important}
   .api-ticket p{margin:1mm 0;break-inside:avoid}
 }

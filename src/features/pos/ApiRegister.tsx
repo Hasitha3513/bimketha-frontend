@@ -11,6 +11,7 @@ import {OfflineSettings,type Panel,type OfflineWindow} from './OfflineSettings'
 import {deviceQueue,offlineBlock,type Ticket} from './offlineQueue'
 import './register.css'
 import './ticket.css'
+import {PaperChoice,printTicket} from './PaperChoice'
 
 const params = new URLSearchParams(location.search)
 const outlet = params.get('outlet') || 'hq'
@@ -25,15 +26,40 @@ type Receipt = {method:string|null;points:string;saving:string;estimate?:string;
 
 function ReceiptCopy({sale}:{sale:Receipt}){
   const [printed,setPrinted]=useState(false)
-  function printCopy(button:HTMLButtonElement){
-    const copy=button.nextElementSibling
+  const [preview,setPreview]=useState(false)
+  const [warning,warn]=useState('')
+  const ticket=useRef<HTMLElement>(null)
+  function printCopy(){
+    const copy=ticket.current
     if(!copy)return
-    copy.setAttribute('data-print','selected')
-    try { window.print();setPrinted(true) } finally { copy.removeAttribute('data-print') }
+    warn('')
+    try{
+      printTicket(copy)
+      setPrinted(true)
+    }catch{
+      setPreview(true)
+      warn('Printing unavailable. Save the selected receipt as text or try a browser with print support.')
+    }
+  }
+  function saveCopy(){
+    const copy=ticket.current
+    if(!copy)return
+    try{
+      const file=new Blob([copy.innerText+'\n'],{type:'text/plain;charset=utf-8'})
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(file)
+      a.download='receipt-'+sale.id+'.txt'
+      try{a.click()}finally{window.setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+    }catch{
+      warn('Saving is unavailable. Copy only the receipt shown below.')
+    }
   }
   return <>
-    <button type="button" onClick={event=>printCopy(event.currentTarget)}>{printed?'Reprint receipt':'Print receipt'}</button>
-    <article className="api-ticket">
+    <button type="button" onClick={printCopy}>{printed?'Reprint receipt':'Print receipt'}</button>
+    <button type="button" aria-expanded={preview} onClick={()=>setPreview(!preview)}>{preview?'Hide receipt preview':'Receipt preview'}</button>
+    <div className="ticket-preview" data-preview={preview}>
+    {preview&&<button type="button" onClick={saveCopy}>Save receipt text</button>}
+    <article className="api-ticket" ref={ticket}>
       <strong>BIMKETHA · SANDBOX</strong>
       <p>Receipt copy · {sale.offline?'Synced offline sale':'Online sale'}</p>
       <p>{sale.outlet} / {sale.device}</p>
@@ -47,7 +73,8 @@ function ReceiptCopy({sale}:{sale:Receipt}){
       <strong>Total LKR {sale.total}</strong>
       <p>Net cash {sale.cash}</p><p>{sale.method==='store_credit'?'Store credit':'Electronic'} {sale.electronic}</p><p>Change {sale.change}</p>
       <p>Test only · No tax invoice</p>
-    </article>
+    </article></div>
+    {warning&&<p role="alert">{warning}</p>}
   </>
 }
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
@@ -242,6 +269,7 @@ function RegisterApp(){
         <button disabled={busy||!online||!!items.length}>Switch register</button>
       </form>
       <button disabled={busy||!!items.length} onClick={()=>practice(true)}>Training mode</button>
+      <PaperChoice/>
       {shift&&<DisplayLink id={shift.id} items={items} total={total}/>}
     </div>
     {!active&&<p>Outlet or terminal unavailable. Ask a manager to enable this register.</p>}

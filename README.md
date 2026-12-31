@@ -393,3 +393,13 @@ Open Staff & approvals at `/admin.html?access&outlet=hq#referral-policy`. Choose
 Open Staff & approvals → Wholesale settings at `/admin.html?access&outlet=hq#wholesale-policy`. Select the outlet. The Business Owner proposes terms and a different administrator approves. In Wholesale credit review at `#wholesale-review`, Finance enters an evidence reference and decision reason. The Business Owner independently approves or declines the request. A zero account limit suspends new credit.
 
 A buyer signs in to `/partners.html?outlet=hq` to check balances, request a quote and place an order. For a prepaid sale, Finance verifies a full receipt against the posted quote before the Owner approves it. Use the prepaid option on that quote. Review invoice reminders in Trade credit. Staff prepare invoices and allocate payments to the original invoice ID. Use synthetic references during testing.
+
+### Register hardware profiles
+
+Use the API register in a secure browser. Open **Receipt paper** to choose Auto, 58 mm, 80 mm, A4 or Letter. Match the paper in the driver. Use 100% scale and disable browser headers and footers. The setting is per browser profile. Restricted storage keeps the selection until reload. Thermal rolls use up to 48 mm or 72 mm of text. Check long IDs, totals and paper feed with your printer.
+
+Open the sale in History. Preview, print, reprint and Save receipt text use the selected receipt. The text download is available from preview. Keep the file private. Verify physical output before handing it over.
+
+Use a USB or Bluetooth scanner in keyboard mode. In Training mode focus Scan SKU or batch. Try one SKU, a batch code and a web URL with a single batch parameter. Enter is the usual suffix. Tick Scanner ends with Tab for Tab-suffixed readers. Shift+Tab still navigates. For a reader without a suffix, use Add scan.
+
+Open Customer display in a second window on the same browser profile and origin. Move it to the buyer screen. A five-second signal refreshes the basket. After 20 seconds without an update the display clears stale totals. A separate network tablet, serial pole display, raw ESC/POS printer, cash drawer or payment terminal may require a driver or vendor integration. Confirm actual hardware and paper output before live use.
