@@ -1,0 +1,7 @@
+.deliveryDesk .d06{padding:14px;background:#f5f6eb;border:1px solid #ced8ce;border-radius:12px;margin:14px 0;overflow-wrap:anywhere}
+.deliveryDesk .d06 summary{font-weight:600;cursor:pointer}
+.deliveryDesk .d06 form,.deliveryDesk .d06 label{display:block;min-width:0}
+.deliveryDesk .d06 .d06grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px;margin:12px 0;align-items:end}
+.deliveryDesk .d06 textarea{display:block;width:100%;min-height:80px;padding:10px;border-radius:8px;font:inherit;margin-bottom:10px}
+.deliveryDesk .d06 button{margin:8px 4px 0 0}
+.deliveryDesk .d06 fieldset[hidden]{display:none}

@@ -10,7 +10,7 @@ BIMKETHA-FINAL-CLOSURE approves D01–D03 as [configurable local demonstrations]
 |D05|Independent settlement and adjustment decisions, including delegation constraints.|
 |D06|Prior guidance drafts retained and stale save denied. No customer terms published.|
 |D07|Lot linkage and recall coverage applies to sample evidence only.|
-|D08|Partial difference preview and independent review without automatic replacement. Full receipt reversals retained.|
+|D08|The API build supports independently approved replacement posting, reward adjustments and customer-authorized store credit. Older policies retain estimate review.|
 |D09|Existing point, referral and 5% commission examples remain distinct from bonus previews.|
 |D10|Assigned outlet, cashier restriction and expired grant cases retained.|
 |D11|Offline cash-only limits and once-only reconciliation retained.|
@@ -33,7 +33,7 @@ All 14 production decisions remain open. D02 covers both sides of one revision.
 |D05|Independent statement review|Confirm settlement cycle, deductions and dispute authority.|
 |D06|Separate unpublished delivery and refund guidance|Approve service areas, timing, charges, cancellation and return criteria and final customer copy.|
 |D07|Current approved copy and fictional lots|Supply verified batch details and provenance rights before replacing demonstrations.|
-|D08|Partial estimate review only, full reversal retained|Approve tender allocation, discounts, rewards, restock, differences and approval threshold.|
+|D08|Opt-in exchange posting and store credit in sandbox, full reversal retained|Approve tender allocation, discounts, rewards, restock, differences and approval threshold.|
 |D09|One point per eligible 100, referral 50 at 1,000, agent 5%, tiers 250 and 1,000|Confirm exclusions, expiry, clawbacks and prospective changes.|
 |D10|Existing local role and outlet presets|Approve permissions, separation of duties and delegation periods.|
 |D11|Cash only, at most 25,000 per sale and ten pending receipts, no offline discount or redemption|Confirm exposure and exception process.|

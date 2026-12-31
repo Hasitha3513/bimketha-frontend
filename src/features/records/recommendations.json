@@ -1,0 +1,91 @@
+{
+  "D01": {
+    "mode":"monthly_target", "threshold":"100000", "fixed":"2000", "cap":"2000",
+    "terms":{
+      "Eligible sales":"Per agent and calendar month, count paid, fulfilled product sales after discounts, excluding tax, shipping, cancellations and refunds. Use the editable target, fixed bonus and cap above. Finance reviews before owner approval.",
+      "Return window":"Wait seven days after delivery and hold disputed sales. Pay cleared bonuses by the 15th of the next month.",
+      "Reversals":"Recalculate after returns. Record any difference as a linked adjustment on the next statement with independent review."
+    }
+  },
+  "D02": {
+    "mode":"percent", "rate":"5",
+    "terms":{
+      "Turnover basis":"Use the rate above on monthly paid and fulfilled franchise product sales after discounts. No registration fee, fixed monthly fee or tiers in this example. Require a signed franchise agreement before use.",
+      "Exclusions and refunds":"Exclude taxes, delivery charges, cancelled orders and refunded value. Credit late returns on the next statement.",
+      "Settlement and offsets":"Issue statements monthly, due by the 10th of the following month. Carry unpaid balances as receivables. Only offset documented credits approved separately by finance and the owner."
+    }
+  },
+  "D03": {
+    "mode":"disabled",
+    "terms":{
+      "Jurisdiction":"Sri Lanka review placeholder. Keep calculation disabled pending verification of registration, jurisdiction, rates and effective dates by the accountant and owner.",
+      "Taxable items and exemptions":"Require a verified category and product schedule, supporting references for exemptions and a decision on inclusive or exclusive prices. Do not assume zero tax.",
+      "Disclosure and returns":"Review invoice breakdown, rounding and credit note treatment before use. Link refunds to the original invoice and its approved tax revision."
+    }
+  },
+  "D04":{"terms":{
+    "Clearing delay":"Clear commissions seven days after paid delivery. Process verified bank transfers weekly on Friday. Minimum LKR 1,000 and maximum LKR 50,000 per partner per week. Carry the balance forward.",
+    "Holds":"Hold disputed, unverified or returned sales separately. Review holds weekly and record the release reason.",
+    "Payout approval":"Finance checks cleared balance and verified payee. A different authorized manager approves. No self-approval or automatic payout.",
+    "Reversals":"Reverse the affected commission against the original sale. After payout, record a reviewed adjustment on the next statement."
+  }},
+  "D05":{"terms":{
+    "Cycle":"Reconcile cash and COD daily by outlet. Settle agents weekly and franchise accounts monthly after independent reconciliation.",
+    "Deductions":"Itemize approved fees, refunds, previous balances and credits. Carry unresolved amounts forward separately. Correct posted periods with linked adjustments.",
+    "Dispute authority":"Accept disputes within seven days of statement delivery. Finance investigates, an independent manager resolves and the owner reviews escalations. Release undisputed amounts."
+  }},
+  "D06":{"terms":{
+    "Service areas":"Zone-based islandwide delivery. Support all 25 districts by province, district, city and postal code. Enable only verified routes by branch, franchise, courier or own fleet. Start with 20 active orders per zone. COD only on selected routes up to LKR 25,000.",
+    "Timing and charges":"Test LKR first kg / extra started kg / working days: local 250/75/1–2, district 300/100/1–2, province 350/100/2–3, other 450/150/2–4, remote 550/200/3–5. Use one zone. Over 30 kg requires a quote. Free standard shipping from LKR 10,000 after discounts. COD fee LKR 100 separately.",
+    "Cancellation":"Allow customer cancellation before packing. Require manager review during packing. After dispatch use returns. Allow two delivery attempts, then return for inspection. Review any failed delivery charge individually.",
+    "Returns":"Standard requests within seven days of delivery. Encourage damage reports within 48 hours. Review opened food safety or quality complaints separately. Seller covers wrong or damaged goods. Inspect and independently approve disposition. Preserve applicable consumer rights.",
+    "Customer copy":"Show delivery price and estimated arrival before payment. Send tracking updates and use OTP or delivery proof. Offer free return or replacement for wrong items. Review Sinhala, Tamil and English wording before publication. Keep original order pricing."
+  }},
+  "D07":{"terms":{
+    "Batch reference":"Use outlet, production date and sequence as the batch reference. Record supplier lot, origin, manufacturing and expiry dates, packing run and traceable quantities.",
+    "Verification":"Keep sample lots separate. Require verified supplier records, quality inspection and independent release. Quarantine failed or recalled lots and trace affected orders.",
+    "Provenance rights":"Publish only approved product, origin, dates, batch and recall status through QR. Keep private supplier records restricted. Require evidence and rights for certificates and origin claims."
+  }},
+  "D08":{"terms":{
+    "Tender allocation":"Flexible full or partial refunds, same-item replacement and different-item exchange. Reference the POS receipt or online order. Return to original tenders proportionally up to the remaining paid amount, with rounding balanced on the last tender. Store credit only with customer consent. Settle COD before cash refund.",
+    "Discounts and rewards":"Use the actual net paid price after allocating discounts per line. Restore redeemed points proportionally and reverse earned points, referrals, commission and bonus impact once. Link each adjustment to the original transaction.",
+    "Restock":"Use D06 eligibility. Inspect returns before posting. Restock only sealed, safe, saleable items with valid lot and expiry. Quarantine damaged, opened or uncertain goods for separate disposition. Never automatically restock a refund.",
+    "Differences":"Show the original net credit and replacement total before confirmation. Collect a shortfall or refund the surplus. Reserve replacements before handover. Seller covers errors and damage. No duplicate refund or exchange on retry.",
+    "Approval threshold":"Require an independent reviewer with refund permission under D10. Default per case in LKR: Branch Manager up to 10,000, General Manager up to 50,000, Business Owner above. Check related returns together. No self-approval. Record reason, evidence and payment reference. Online processing only."
+  }},
+  "D09":{"terms":{
+    "Eligibility and exclusions":"One point per whole LKR 100 of eligible net product spend on paid fulfilled retail orders. Exclude delivery, tax, wholesale, cancelled items and redeemed value. One point = LKR 1. Minimum 100 points to redeem, maximum 20% of eligible spend. Silver at 250 earned points and Gold at 1,000 per year. Birthday offers off initially.",
+    "Expiry":"Expire unused points after 12 months with 30 days notice. Use oldest points first. Offline earning requires successful sync. Redeem online only.",
+    "Clawbacks":"Reverse points on returned value and restore redeemed points proportionally. Review negative balances before further redemption.",
+    "Prospective changes":"Apply new rules to future sales only. Keep the earning revision on existing balances and communicate changes before activation."
+  }},
+  "D10":{"terms":{
+    "Permissions":"Keep Business Owner and Super Admin separate. Use the 20 role profiles in Staff & approvals for actual permissions and seven transaction limits. Restrict grants by outlet, register, shift and storage bins as required.",
+    "Separation of duties":"A different administrator reviews role changes. Require independent transaction approvals, a reason and version history. A monetary limit alone never grants permission.",
+    "Delegation period":"Standard eight-hour session. Only the Business Owner may unlock sensitive Super Admin access for 1–60 minutes, subject to earlier grant expiry or revocation. No self-extension."
+  }},
+  "D11":{"terms":{
+    "Tender restrictions":"Controlled offline POS on approved outlets and registered devices with an active shift. Cash only. No offline discount, redemption, refund or exchange. Award eligible points only after successful sync.",
+    "Receipt limit":"LKR 25,000 per receipt. Limit sales to the last verified stock less pending sales.",
+    "Queue limit":"Stop at 10 pending tickets, LKR 100,000 combined per device or four hours offline, whichever comes first. Protect local receipts across sign-ins and retries.",
+    "Exception process":"Sync automatically on reconnection with manual retry and duplicate protection. Recheck permissions, price and stock. Independent manager reviews conflicts. Only preauthorized time-limited exceptions with an audit trail. Never bypass tender or identity checks."
+  }},
+  "D12":{"terms":{
+    "Stock location":"Reserve once against the source outlet. Use HQ by default and only approved pickup links with capacity. Require prepayment for cross-outlet collection.",
+    "Uncollected goods":"Hold ready orders for 48 hours. Remind at 24 hours. After expiry review uncollected goods, reverse commitments and route prepaid refunds through D08.",
+    "Liability":"Record custody at dispatch, receipt and handover. The current custodian is responsible until the next signed transfer. Escalate damaged or missing goods.",
+    "Release timing":"Verify order and single-use code at collection. Require prior authorization for third parties. Release once after payment verification. Return uncollected stock only after inspection."
+  }},
+  "D13":{"terms":{
+    "Online and offline eligibility":"Accept a verified referral code or QR online and at POS. Treat offline attribution as pending until sync. Reward the first eligible order per new referred buyer only.",
+    "Commission basis":"For net eligible spend from LKR 1,000, award 50 points to a customer referrer or 5% to a registered agent. Use one attribution per sale, excluding tax, shipping, refunds and discounts. Keep D01 bonuses separate.",
+    "Self referral":"Block self-referral and duplicate claims. Flag suspicious linked accounts for independent review before credit.",
+    "Clearance":"Clear seven days after paid delivery. Hold disputes and reverse rewards proportionally on returns. Route agent withdrawals through D04."
+  }},
+  "D14":{"terms":{
+    "Credit terms":"Prepayment by default. Only verified wholesale accounts with an approved agreement may receive credit. Start at zero. Suggested first approved ceiling LKR 50,000 per customer, net 14 days. Allow partial payments against identified invoices.",
+    "Aging":"Remind three days before due date and on the due date. Track overdue balances in 1–30, 31–60, 61–90 and over 90 day buckets. Review weekly.",
+    "Enforcement":"Include open orders and unpaid invoices without double counting. Block new credit when overdue or over the limit. Allow prepaid orders. Escalate overdue accounts to finance.",
+    "Overrides":"Finance proposes and the owner independently approves one order with a reason, amount and 24-hour expiry. Require separate evidence and approval for write-offs. Preserve payment and adjustment history."
+  }}
+}

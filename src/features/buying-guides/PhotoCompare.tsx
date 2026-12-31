@@ -1,4 +1,3 @@
-import { remember } from '../catalog/navigation'
 import { useRef, useState, useEffect } from 'react'
 import { ChevronDown, Columns2, X, ZoomIn } from 'lucide-react'
 import { words } from './model'
@@ -35,11 +34,11 @@ function Source({ item }: { item: Example }) {
   </div>
 }
 
-export function PhotoCompare(props: Props) {
+export function PhotoCompare(props: Props & { savedPair?: number[]; remember: (data: {pair:number[]}) => void }) {
   const { examples, lang, tea } = props
   const say = words(lang)
   const [pair, select] = useState<number[]>(() => {
-    const pair = history.state?.pair
+    const pair = props.savedPair ?? history.state?.pair
     return Array.isArray(pair) && pair.length === 2 && pair[0] !== pair[1] &&
       pair.every(i => Number.isInteger(i) && examples[i]) ? pair : startingPair(props)
   })
@@ -52,7 +51,7 @@ export function PhotoCompare(props: Props) {
     const next = pair.slice()
     if (next[1 - side] === index) next[1 - side] = next[side]
     next[side] = index
-    remember({pair:next})
+    props.remember({pair:next})
     select(next)
   }
   const close = say(['Close photo', 'ඡායාරූපය වසන්න', 'படத்தை மூடுக'])

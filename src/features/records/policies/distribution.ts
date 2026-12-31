@@ -5,6 +5,7 @@ import {
   different,
   formula,
   limit,
+  remainder,
   match,
   multiply,
   positive,
@@ -26,7 +27,7 @@ export const distribution: Record<string, Policy> = {
   // Quotation requests
   'UX-10-005': multiply('Quantity', 'Quoted rate', 'Proposed quote total'),
   // Credit accounts
-  'UX-10-006': limit('Credit facility', 'Outstanding invoices', 'Remaining facility'),
+  'UX-10-006': remainder('Credit facility', 'Outstanding invoices', 'Remaining facility'),
   // Distributor territories
   'UX-10-007': different('Assigned region', 'Conflicting region', 'Territory available'),
   // Distributor orders

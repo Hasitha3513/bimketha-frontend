@@ -1,0 +1,14 @@
+.memberDesk {margin:24px 0;padding:clamp(16px,3vw,36px);background:#f6f5ea;border:1px solid var(--line);border-radius:22px;overflow-wrap:anywhere}
+.memberDesk fieldset {padding:0;border:0;min-width:0}
+.memberDesk details,.memberCase {padding:16px 0;border-top:1px solid var(--line)}
+.memberDesk summary {cursor:pointer;font-weight:600}
+.memberDesk a {text-decoration:underline;margin-right:10px}
+.memberDesk small,.memberTotals strong {display:block}
+.memberDesk form {margin-block:12px}
+.memberDesk input:not([type=checkbox]),.memberDesk select {display:block;margin-top:4px;box-sizing:border-box}
+.memberDesk label {max-width:100%}
+.memberTotals {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));margin:20px 0}
+.memberTotals div {padding:18px;background:#fff;border-radius:14px}
+.memberTotals strong {font-size:1.35rem}
+.quoteInbox [data-quote]{border-top:1px solid var(--line);margin-top:14px;padding:14px 0;overflow-wrap:anywhere}
+.quoteInbox small{display:block;margin-bottom:10px}

@@ -1,3 +1,4 @@
+import { apiBoundary } from './scripts/api-boundary.ts'
 import { packaging } from './scripts/packaging.ts'
 import { cpSync, existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -7,10 +8,24 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [
     react(),
+    apiBoundary(),
+    {
+      name: 'api-entry',
+      apply: (_, env) => env.mode === 'api',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          if (!html.includes('/src/main.tsx')) return html
+          return html.replace('/src/main.tsx', '/src/api-entry.ts')
+            .replace(/<link rel="stylesheet" href="\/src\/features\/[^"]+">/g, '')
+        },
+      },
+    },
     packaging(),
     {
       name: 'catalog-preview-status',
       configurePreviewServer(server) {
+        if(server.config.build.outDir.endsWith('dist-api'))return
         const dir = resolve(server.config.build.outDir)
         server.middlewares.use((req,res,next) => {
           const path = req.url?.split('?')[0] || '/'
@@ -39,6 +54,6 @@ export default defineConfig({
   },
   build: {
     copyPublicDir: false,
-    rollupOptions: { input: { shop: 'index.html', admin: 'admin.html', offline: 'offline.html' } },
+    rollupOptions: { input: { shop: 'index.html', controls: 'controls.html', catalog: 'catalog.html', pos: 'pos.html', partners: 'partners.html', operations: 'operations.html', engagement: 'engagement.html', admin: 'admin.html', offline: 'offline.html' } },
   },
 })

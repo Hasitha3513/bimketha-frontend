@@ -1,0 +1,7 @@
+.published .identity{max-width:100%;min-width:0;overflow-wrap:anywhere}
+.identity summary{cursor:pointer;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+.identity details[open]{width:min(660px,88vw);padding:18px;border-radius:14px;background:#f6f5ef}
+.identity fieldset{min-width:0;border:none;padding:0}
+.identity :is(form,p,h3){margin-block:12px}
+.identity label{display:grid;gap:5px;max-width:100%;min-width:0}
+.identity [role=alert]{color:#8f3722}

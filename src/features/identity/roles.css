@@ -1,0 +1,16 @@
+.roles .roleHeading,.roles .rights label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px}
+.roles .roleHeading span,.roles small{color:#526956;font-size:.84rem}
+.roles .rights{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin:18px 0}
+.roles .rights label{min-width:0;background:#f1f5ed;border-radius:10px;padding:10px 12px}
+.roles .rights select{margin:3px 0 0;max-width:100%}
+.roles .rights .changed,.roles .pending{background:#fff0cf;box-shadow:inset 3px 0 #b58021}
+.roles .pending{padding:14px;margin:12px 0}
+.operations .assignRoles{flex-basis:100%}
+.operations .assignRoles label{display:inline-flex;align-items:center;gap:6px;padding:6px}
+.assignRoles input{width:auto;margin:0}
+.roles .actionGrid input{width:auto;margin:0 6px 0 0}.roles .actionGrid label{justify-content:flex-start}.roles .actionGrid small{width:100%;margin-left:24px}
+.roles .limit{padding:5px;background:#f1f5ed;border-radius:10px}
+.roles .limit label{justify-content:flex-start}
+.roles .limit input[type=checkbox]{width:auto;margin:0 6px}
+.operations .assignRoles label:has(input:not([type=checkbox])){display:block;min-width:0}
+.operations article{padding:12px 0;border-top:1px solid #d7dacf}

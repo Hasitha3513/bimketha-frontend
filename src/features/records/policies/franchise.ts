@@ -26,6 +26,7 @@ import {
   stock,
   threshold,
   transfer,
+  units,
   verify,
 } from './checks.ts'
 export const franchise: Record<string, Policy> = {
@@ -72,7 +73,8 @@ export const franchise: Record<string, Policy> = {
   // Goods received
   'UX-06-017': stock('Ordered quantity', 'Received quantity', 'Units still due'),
   // Outlet inventory
-  'UX-06-018': stock('Physical count', 'Reserved units', 'Free outlet stock'),
+  'UX-06-018': formula([units('Physical count'), units('Reserved units')], (x, y) =>
+    result('Free outlet stock', x - y, 'units', y <= x, 'Reserved units exceeds Physical count')),
   // Batch & expiry
   'UX-06-019': expires('Expiry date', 'Remaining shelf life'),
   // Stock adjustments

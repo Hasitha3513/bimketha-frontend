@@ -15,6 +15,7 @@ const overrides = {
   '07-002': { Terminal: 'T1', 'Paired terminal': 'T1' },
   '07-005': { 'Scanned code': 'X1', 'SKU barcode': 'X1' },
   '07-006': { 'Membership ID': 'M1', 'Scanned member': 'M1' },
+  '07-010': { 'Manager PIN': '' },
   '07-014': { 'Bill total': '30' },
   '07-017': { 'Authorization reference': 'AUTH', 'Capture reference': 'AUTH' },
   '07-028': { Pickup: 'Desk', 'Collection reference': 'Desk' },
