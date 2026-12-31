@@ -359,3 +359,9 @@ In the Supply desk select an accepted supplier lot, enter the manufacturing date
 Pair the API build with backend 0.47.0 and migration 0038. Open Staff & approvals → Settlement settings for the selected outlet. A Business Owner proposes cycles, reviewed fee and credit permissions, the dispute window and the escalation threshold. A different administrator approves.
 
 Use Operations → Settlement review to reconcile completed cash and COD periods and investigate disputes. Enter signed net movements in LKR and attach a reason or evidence reference. A different reviewer confirms each period. In Partner operations, prepare the oldest completed statement, review and post it. Partners can dispute an eligible posted statement in Rewards and partners. Correct posted periods with linked adjustments. All transfers remain sandbox ledger entries.
+
+## D04 · Commission payouts
+
+Use the API build with backend 0.48.0 and migration 0039. Open Staff & approvals → Commission payout settings as Business Owner. Propose the clearing delay, transfer weekday, minimum, weekly cap, hold review interval and pause switch. A different administrator approves the policy.
+
+Finance uses Operations → Commission payout review. Use synthetic PAYEE- references, never bank details. An agent requests a withdrawal under Rewards and partners. Finance checks it, a different authorized manager approves and Finance records the simulated bank transfer on the allowed day. Reject stale reservations before resubmitting. Review post-payment returns before preparing the next statement. No real payment is initiated.

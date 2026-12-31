@@ -1,3 +1,4 @@
+import {CommissionBalance,type Balance} from './CommissionBalance'
 import type {Cycles} from '../identity/SettlementPolicy'
 import {LoyaltySummary,type Programme} from './LoyaltySummary'
 import {useEffect,useState,type FormEvent} from 'react'
@@ -10,7 +11,7 @@ import './portal.css'
 type User={id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
 type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
-type Desk={cycles?:Cycles;loyalty?:Programme;
+type Desk={payout?:Balance;cycles?:Cycles;loyalty?:Programme;
   sales:{order:string;partner:string;total:string;benefit:string;created:string;state:string}[]
   available:string;pending:string;points:string
   agreements:Contract[];requests:Proposal[]
@@ -77,6 +78,7 @@ function Portal(){
       <button onClick={()=>location.reload()}>Refresh</button>
     </header>
     <h1>{staff?'Partner operations':'Rewards and partners'}</h1>
+    {manager&&<a href={'/operations.html?payouts&outlet='+encodeURIComponent(outlet)}>Commission payout review</a>}
     <p>Account ID · {user.id}</p>
     <small>Test data only. Amounts are in LKR. No external payouts or tax charges.</small>
     <p role="status">{message}</p>
@@ -92,7 +94,10 @@ function Portal(){
         <section key={label}><small>{label}</small><h2>{value}</h2></section>)}</div>
       {desk.loyalty&&<LoyaltySummary data={desk.loyalty}/>}
       {Number(desk.points)>0 && (!desk.loyalty?.active||desk.loyalty.active.rules.redeem&&!desk.loyalty.review) && <form onSubmit={submit('redeem')}>{desk.loyalty?.active?<label>Points to reserve<input type="number" name="amount" min={desk.loyalty.active.rules.minimum} max={desk.points} step="1" required/></label>:amount}{reason}<button>Redeem points</button></form>}
-      {Number(desk.available)>0 && <form onSubmit={submit('withdraw')}>{amount}{reason}<button>Request withdrawal</button></form>}
+      {desk.payout&&<CommissionBalance data={desk.payout}/>}
+      {(desk.payout?Number(desk.payout.requestable)>=Number(desk.payout.rules.minimum):Number(desk.available)>0)&&<form aria-label="Request withdrawal" onSubmit={submit('withdraw')}>
+        {desk.payout?<label>Amount<input required name="amount" type="number" min={desk.payout.rules.minimum} max={desk.payout.requestable} step=".01"/></label>:amount}
+        {reason}<button>Request withdrawal</button></form>}
     </>}
     {!staff&&<section><details><summary>Apply or renew</summary>
       <small>Use a synthetic evidence reference only. Approval is separate from activation.</small>
@@ -175,10 +180,11 @@ function Portal(){
           <p>{r.snapshot.cycle} through {r.snapshot.through} · Opening {r.snapshot.opening} · Closing {r.snapshot.closing} · Unresolved at preparation {r.snapshot.unresolved}</p>
           {(r.snapshot.lines as unknown as {type:string;amount:string;source:string;date:string}[]).map((line,i)=><p key={i}>{line.date} · {text(line.type)} · LKR {line.amount} · {line.source}</p>)}
         </>}
-        <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key'&&!(r.kind==='statement'&&r.snapshot.through&&['entries','lines','opening','closing','unresolved','through','cycle'].includes(k))).map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
+        <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key'&&k!=='verification'&&!(r.kind==='statement'&&r.snapshot.through&&['entries','lines','opening','closing','unresolved','through','cycle'].includes(k))).map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
         {staff&&r.kind==='dispute'&&r.snapshot.escalate&&r.state==='pending'&&<p>Finance investigation and independent decision required in Settlement review.</p>}
+        {staff&&r.kind==='withdraw'&&r.snapshot.payout_version&&<p>Use Commission payout review for finance checks and transfers.</p>}
         {staff && !(r.kind==='dispute'&&r.snapshot.escalate) && r.maker!==user.id && r.owner!==user.id && ['pending','approved'].includes(r.state) && <form onSubmit={submit(r.state==='pending'?'approve':'post',{request:r.id})}>{reason}
-          {desk.loyalty?.active&&r.kind==='redeem'&&r.state==='approved'?<span>Use this reservation at a connected register.</span>:<button>{r.state==='pending'?'Approve':'Post'}</button>}<button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
+          {r.kind==='withdraw'&&r.snapshot.payout_version&&r.state==='approved'?<span>Awaiting finance transfer</span>:desk.loyalty?.active&&r.kind==='redeem'&&r.state==='approved'?<span>Use this reservation at a connected register.</span>:<button>{r.state==='pending'?'Approve':'Post'}</button>}<button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
         {r.parent&&<p>Linked request · {r.parent}</p>}
         {!staff&&agent&&r.kind==='lead'&&r.snapshot.territory===agent.territory&&<>
           <form onSubmit={submit('follow',{lead:r.id})}>

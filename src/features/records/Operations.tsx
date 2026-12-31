@@ -1,3 +1,4 @@
+import {PayoutReview} from "../finance/PayoutReview"
 import {SettlementReview} from "../finance/SettlementReview"
 import {ObservationLookup} from './ObservationLookup'
 import {SimulationPolicy} from './SimulationPolicy'
@@ -228,6 +229,7 @@ function Operations(){
   }
   if(params.has("delivery"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><DeliveryDesk outlet={outlet}/></main>
   if(params.has("supply"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><SupplyDesk outlet={outlet}/></main>
+  if(params.has("payouts"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><PayoutReview outlet={outlet}/></main>
   if(params.has("settlements"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><SettlementReview outlet={outlet}/></main>
   if(params.has("finance"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><FinanceDesk outlet={outlet}/></main>
   if(params.has("orders"))return <main className="operations"><a href={"/operations.html?outlet="+encodeURIComponent(outlet)}>Operations</a><OrderCenter outlet={outlet}/></main>
@@ -236,6 +238,7 @@ function Operations(){
       <span><a href={'/catalog.html?outlet='+encodeURIComponent(outlet)}>Store & sign-in</a></span></header>
     <p role="status">{message}</p>
     {position&&<nav className="bar" aria-label="Outlet tools">
+      {(rights.partners==="manager"||rights.finance==="manager")&&<a href={"/operations.html?payouts&outlet="+encodeURIComponent(outlet)}>Commission payout review</a>}
       {(rights.partners==="manager"||rights.finance==="manager")&&<a href={"/operations.html?settlements&outlet="+encodeURIComponent(outlet)}>Settlement review</a>}
       {rights.partners&&<a href={"/partners.html?staff=1&outlet="+encodeURIComponent(outlet)}>Partner operations</a>}
       {rights.pos&&<a href={"/admin.html?pos&outlet="+encodeURIComponent(outlet)}>Point of sale</a>}

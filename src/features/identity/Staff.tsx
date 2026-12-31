@@ -1,3 +1,4 @@
+import {PayoutPolicy,type PayoutPanel} from './PayoutPolicy'
 import {SettlementPolicy,type SettlementPanel} from './SettlementPolicy'
 import {ProvenancePolicy,type ProvenancePanel} from './ProvenancePolicy'
 import {LoyaltyPolicy,type LoyaltyPanel} from './LoyaltyPolicy'
@@ -15,7 +16,7 @@ import '../records/operations.css'
 import {ScopeFields,Boundaries,readScope,type Staff} from './Boundaries'
 type Event={id:string;actor:string;target:string;action:string;reason:string;at:string}
 type Revision={id:string;author:string;version:number;content:string;reviewer:string|null;approved_by:string|null;deadline:string|null}
-type View={settlement?:SettlementPanel;provenance?:ProvenancePanel;loyalty?:LoyaltyPanel;refunds?:RefundPanel;matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
+type View={payout?:PayoutPanel;settlement?:SettlementPanel;provenance?:ProvenancePanel;loyalty?:LoyaltyPanel;refunds?:RefundPanel;matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
 const key=params.get('policy')||'access'
@@ -31,12 +32,12 @@ async function load():Promise<View>{
   const canPolicy=member.access?!!member.access.policies:['manager','editor','reviewer'].includes(member.role)
   const canAudit=member.access?!!member.access.audit:manager
   const canReview=member.access?!!member.access.identity:manager||member.role==='reviewer'
-  const [history,team,events,cases,matrix,refunds,loyalty,provenance,settlement]=await Promise.all([
+  const [history,team,events,cases,matrix,refunds,loyalty,provenance,settlement,payout]=await Promise.all([
     canPolicy?request<Revision[]>(policy):[],manager?request<Staff[]>(base+'staff'):[],
     canAudit?request<Event[]>(base+'audit'):[],canReview?request<Ticket[]>(queue):[],
-    admin?request<Matrix>(base+'roles'):undefined,admin?request<RefundPanel>(base+'refund-policy'):undefined,admin?request<LoyaltyPanel>(base+'loyalty-policy'):undefined,admin?request<ProvenancePanel>(base+'provenance-policy'):undefined,admin?request<SettlementPanel>(base+'settlement-policy'):undefined
+    admin?request<Matrix>(base+'roles'):undefined,admin?request<RefundPanel>(base+'refund-policy'):undefined,admin?request<LoyaltyPanel>(base+'loyalty-policy'):undefined,admin?request<ProvenancePanel>(base+'provenance-policy'):undefined,admin?request<SettlementPanel>(base+'settlement-policy'):undefined,admin?request<PayoutPanel>(base+'payout-policy'):undefined
   ])
-  return {settlement,provenance,loyalty,refunds,user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
+  return {payout,settlement,provenance,loyalty,refunds,user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
 }
 function StaffAccess(){
   const [view,setView]=useState<View>()
@@ -90,6 +91,7 @@ function StaffAccess(){
         {view.assigned.length>1&&<section><h2>Active role</h2><p>Changes all sessions for this outlet.</p>
           {view.assigned.map(r=><button key={r} disabled={view.role===r} onClick={()=>save(base+'switch-role',{role:r})}>{label(r)}</button>)}</section>}
       </fieldset>
+      {view.payout&&<PayoutPolicy key={"payout"+view.payout.version+'-'+!!view.payout.pending} panel={view.payout} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'payout-policy',body)}/>}
       {view.settlement&&<SettlementPolicy key={"settlement"+view.settlement.version+'-'+!!view.settlement.pending} panel={view.settlement} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'settlement-policy',body)}/>}
       {view.provenance&&<ProvenancePolicy key={"provenance"+view.provenance.version+'-'+!!view.provenance.pending} panel={view.provenance} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'provenance-policy',body)}/>}
       {view.loyalty&&<LoyaltyPolicy key={"loyalty"+view.loyalty.version+'-'+!!view.loyalty.pending} panel={view.loyalty} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'loyalty-policy',body)}/>}
