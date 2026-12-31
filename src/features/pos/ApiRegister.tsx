@@ -1,3 +1,4 @@
+import {Conditions,type Terms} from '../identity/LoyaltyPolicy'
 import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {request,type Page} from '../catalog/published'
@@ -48,7 +49,7 @@ function ReceiptCopy({sale}:{sale:Receipt}){
   </>
 }
 type Result = {status:string;sale?:Receipt;reason?:string;review?:string}
-type Till = {exchanges:boolean;store_credit:boolean;offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
+type Till = {loyalty?:Terms&{version:number};exchanges:boolean;store_credit:boolean;offline_roles:string[];offline_windows:OfflineWindow[];offline_policies:Panel[];lots:{product:string;sku:string;code:string;size_g:number;available:number;expiry:string}[]
   postings:{kind:string;tender:string;shift:string;amount:string}[];role:string;movements:{shift:string;action:string;amount:string;reason:string;at:string}[];registers:Register[];shifts:Shift[];day:string;receipts:Receipt[]
   reviews:{shift:string;id:string;kind:string;state:string;reason:string;actor:string;receipt:string|null;payload:Record<string,unknown>;estimate:unknown}[]
   closes:{day:string;store_credit:string;expected:string;counted:string;net_cash:string;electronic:string;sales:string;refunds:string;variance:string}[]}
@@ -132,7 +133,7 @@ function RegisterApp(){
   const approval=approvals.find(r=>r.id===discount)
   const saving=Number(approval?.payload.amount||0)
   const gross=items.reduce((v,i)=>v+Math.round(Number(i.price)*100)*i.units,0)/100
-  const total=gross-saving-Number(points)
+  const total=Number((gross-saving-Number(points)*Number(till.loyalty?.rules.value??1)).toFixed(2))
   const stale=items.some(i=>!packs.some(p=>p.slug===i.slug&&p.sku===i.sku&&p.revision===i.revision&&p.price===i.price&&p.available>=i.units))
   const change=Number(cash)+Number(electronic)-total
   async function run(fn:()=>Promise<string>){
@@ -200,7 +201,7 @@ function RegisterApp(){
       if((ref.trim() || buyer.trim()) && !agent)return 'Enter one valid agent code or QR URL'
       if(buyer.trim() && !referralCode(buyer))return 'Invalid buyer ID'
       if(method==='store_credit'&&(!till.store_credit||!online||!member||!permit.trim()||Number(electronic)<=0))return 'Select the member and enter their authorized credit amount and code.'
-      const bill={credit_permit:method==='store_credit'?permit.trim():undefined,member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
+      const bill={loyalty_version:Number(points)?till.loyalty?.version:undefined,credit_permit:method==='store_credit'?permit.trim():undefined,member:member?.id,points:points||'0',redemption:redemption.trim()||null,discount:approval?.id,saving:String(saving),method:Number(electronic)>0?method:null,agent,buyer:referralCode(buyer),shift:shift.id,device,items,cash:cash||'0',electronic:electronic||'0',client_id:crypto.randomUUID(),outlet_version:shop.version,device_version:terminal.version}
       const ticket={bill,offline}
       const block=await navigator.locks.request(lock,async()=>{
         if(offline){
@@ -281,6 +282,7 @@ function RegisterApp(){
             <button disabled={!online} onClick={()=>command('discard',{review:r.id})}>Discard hold</button>
           </div>)}
           <details><summary>Member and points</summary>
+            {till.loyalty&&<Conditions terms={till.loyalty}/>}
             {!member?<form onSubmit={e=>{
               e.preventDefault()
               const id=String(new FormData(e.currentTarget).get('id')).trim()

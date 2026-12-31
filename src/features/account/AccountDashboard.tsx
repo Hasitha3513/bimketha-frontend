@@ -1,3 +1,4 @@
+import {LoyaltySummary,type Programme} from '../partners/LoyaltySummary'
 import {QuoteInbox} from './QuoteInbox'
 import {useEffect,useState,type FormEvent} from 'react'
 import {request} from '../../shared/api'
@@ -7,7 +8,7 @@ import './dashboard.css'
 type Interests={history:boolean;alerts:boolean;offers:boolean;version:number;recent:string[];suggestions:string[];watches:string[];notices:string[]}
 type Entry={id:string;target:string|null;action:string;created:string;amount:string}
 type Instrument={id:string;kind:string;expires:string;balance:string;expired:string;entries:Entry[];version:number}
-type Desk={points:string;tier:string;loyalty:string;referral:string;totals:Record<string,string>;instruments:Instrument[]
+type Desk={programme?:Programme;birthday_offer?:string;birthday_month_day?:string;points:string;tier:string;loyalty:string;referral:string;totals:Record<string,string>;instruments:Instrument[]
  cases:{id:string;action:string;description:string;state:string;owner:string;mine:boolean;reviewer:boolean}[]}
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
@@ -83,6 +84,16 @@ export function AccountDashboard({shop}:{shop:Shopping}){
         <div className="memberTotals"><div><strong>{desk.tier}</strong> · {desk.points} available points
         <small>Loyalty {desk.loyalty} · Referral {desk.referral}</small></div>
         {Object.entries(desk.totals).map(([k,v])=><div key={k}>{labels[k]}<strong>LKR {v}</strong></div>)}</div>
+        {desk.programme&&<LoyaltySummary data={desk.programme}/>}
+        {desk.birthday_offer&&<p>{desk.birthday_offer}</p>}
+        {(desk.programme?.active?.rules.birthday||desk.birthday_month_day)&&<details><summary>Birthday offers</summary>
+          <form key={desk.birthday_month_day||'off'} onSubmit={submit('birthday')}>
+            <label>Birthday (MM-DD)<input required name="month_day" pattern="[0-9]{2}-[0-9]{2}" placeholder="05-20" defaultValue={desk.birthday_month_day||''}/></label>
+            <p>Show the offer in My account on this day. Changes remain in account history.</p>
+            <button>Save birthday</button>
+            {desk.birthday_month_day&&<button type="button" onClick={()=>save({action:'birthday',month_day:null})}>Stop birthday offers</button>}
+          </form>
+        </details>}
         <details><summary>Privacy &amp; product alerts</summary>
           <form key={prefs.version} onSubmit={e=>{
             e.preventDefault()

@@ -1,3 +1,4 @@
+import {LoyaltySummary,type Programme} from './LoyaltySummary'
 import {useEffect,useState,type FormEvent} from 'react'
 import {createRoot} from 'react-dom/client'
 import {request} from '../catalog/published'
@@ -8,7 +9,7 @@ import './portal.css'
 type User={id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
 type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
-type Desk={
+type Desk={loyalty?:Programme;
   sales:{order:string;partner:string;total:string;benefit:string;created:string;state:string}[]
   available:string;pending:string;points:string
   agreements:Contract[];requests:Proposal[]
@@ -82,7 +83,8 @@ function Portal(){
     {!staff && <>
       <div className="balances">{[['Points',desk.points],['Available commission',desk.available],['Pending commission',desk.pending]].map(([label,value])=>
         <section key={label}><small>{label}</small><h2>{value}</h2></section>)}</div>
-      {Number(desk.points)>0 && <form onSubmit={submit('redeem')}>{amount}{reason}<button>Redeem points</button></form>}
+      {desk.loyalty&&<LoyaltySummary data={desk.loyalty}/>}
+      {Number(desk.points)>0 && (!desk.loyalty?.active||desk.loyalty.active.rules.redeem&&!desk.loyalty.review) && <form onSubmit={submit('redeem')}>{desk.loyalty?.active?<label>Points to reserve<input type="number" name="amount" min={desk.loyalty.active.rules.minimum} max={desk.points} step="1" required/></label>:amount}{reason}<button>Redeem points</button></form>}
       {Number(desk.available)>0 && <form onSubmit={submit('withdraw')}>{amount}{reason}<button>Request withdrawal</button></form>}
     </>}
     {!staff&&<section><details><summary>Apply or renew</summary>
@@ -164,7 +166,7 @@ function Portal(){
         <p>{r.id} · {r.owner}</p>
         <dl>{Object.entries(r.snapshot).filter(([k])=>k!=='key').map(([k,v])=><div key={k}><dt>{text(k)}</dt><dd>{typeof v==='object'?JSON.stringify(v):String(v)}</dd></div>)}</dl>
         {staff && r.maker!==user.id && r.owner!==user.id && ['pending','approved'].includes(r.state) && <form onSubmit={submit(r.state==='pending'?'approve':'post',{request:r.id})}>{reason}
-          <button>{r.state==='pending'?'Approve':'Post'}</button><button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
+          {desk.loyalty?.active&&r.kind==='redeem'&&r.state==='approved'?<span>Use this reservation at a connected register.</span>:<button>{r.state==='pending'?'Approve':'Post'}</button>}<button type="button" onClick={()=>send('reject',{request:r.id,reason:'Declined in staff review'})}>Reject</button></form>}
         {r.parent&&<p>Linked request · {r.parent}</p>}
         {!staff&&agent&&r.kind==='lead'&&r.snapshot.territory===agent.territory&&<>
           <form onSubmit={submit('follow',{lead:r.id})}>
