@@ -383,3 +383,7 @@ Open **Staff & approvals → Agent bonus settings** to propose a target, fixed a
 In the API build, open Staff & approvals at `/admin.html?access&outlet=hq#collection-policy`. A Business Owner enters a decision reason and proposes local and cross-outlet pickup, capacity, delegate authorization and timing. A different authorized administrator approves. Existing pickup orders keep their original rules.
 
 On the dispatch board, pick and pack the order. For another outlet, send it and record receipt at that desk. When ready, the customer opens Bag → Orders and requests a one-time pickup code. For delegated pickup, share the chosen non-personal reference with the collector separately. Refresh dispatch after code issuance. Enter the code, the matching delegate reference if applicable and a separate proof reference. Never put a code into evidence or notes. Expired orders require review and inspection.
+
+### D13 referral settings
+
+Open Staff & approvals at `/admin.html?access&outlet=hq#referral-policy`. Choose the correct outlet and enter a decision reason. The Business Owner proposes channel eligibility, minimum spend, customer points, percentage and delay. A separate administrator approves. Review completed sales in the same panel. Compare the buyer, source, partner and supporting evidence. Hold suspicious matches for another reviewer. Register users can scan an agreement URL and identify the buyer. Offline receipts qualify at sync.

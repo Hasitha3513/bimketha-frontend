@@ -321,8 +321,8 @@ function RegisterApp(){
           <h2>LKR {total.toFixed(2)}</h2>
           <form onSubmit={e=>{e.preventDefault();void charge()}}>
             {shop?.referrals && <>
-              <label>Agent code or QR URL<input value={ref} onChange={e=>setRef(e.target.value)}/></label>
-              <label>Buyer ID, if known<input value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
+              <label>Agent code or QR URL · customer referrals accepted<input value={ref} onChange={e=>setRef(e.target.value)}/></label>
+              <label>Buyer ID for referral credit<input value={buyer} onChange={e=>setBuyer(e.target.value)}/></label>
             </>}
             <label>Cash tendered<input type="number" min="0" step=".01" value={cash} onChange={e=>setCash(e.target.value)}/></label>
             <label>Payment channel<select disabled={!online} value={method} onChange={e=>payBy(e.target.value)}><option value="card">Test card</option><option value="qr">Test QR</option>{till.store_credit&&<option value="store_credit">Store credit</option>}<option value="decline">Simulate decline</option></select></label>
@@ -366,7 +366,7 @@ function RegisterApp(){
         {till.receipts.map(r=><details key={r.id}><summary>{r.device} · LKR {r.total} · {r.id}</summary>
           {r.lines.map(l=><p key={l.slug+l.sku}>{l.sku} · {l.units} × {l.price}</p>)}
           <p>Net cash {r.cash} · {r.method==='store_credit'?'Store credit':'Electronic'} {r.electronic} · Change {r.change}</p>
-          {r.estimate && <p>Agent estimate · LKR {r.estimate} · No commission posted</p>}
+          {r.estimate && <p>Referral estimate · points or LKR {r.estimate} · Subject to review</p>}
           <p>{r.method?.toUpperCase()} · Discount {r.saving} · Points {r.points}</p>
           <ReceiptCopy sale={r}/>
           {till.exchanges&&shift&&permits('request_reversal')&&<form aria-label="Exchange or return" onSubmit={e=>{
