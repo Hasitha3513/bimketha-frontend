@@ -1,3 +1,4 @@
+import {RoyaltySummary,type Ledger} from './RoyaltySummary'
 import {CommissionBalance,type Balance} from './CommissionBalance'
 import type {Cycles} from '../identity/SettlementPolicy'
 import {LoyaltySummary,type Programme} from './LoyaltySummary'
@@ -11,7 +12,7 @@ import './portal.css'
 type User={id:string;name:string;memberships:{outlet:string;role:string;access?:Record<string,string>}[]}
 type Contract={territory:string;visible:boolean;publication:string|null;liability:string|null;id:string;owner:string;kind:string;version:number;active:boolean;terms:Record<string,string>}
 type Proposal={parent:string|null;id:string;owner:string;maker:string;kind:string;state:string;amount:string;due:string|null;snapshot:Record<string,string>}
-type Desk={payout?:Balance;cycles?:Cycles;loyalty?:Programme;
+type Desk={royalty?:Ledger;payout?:Balance;cycles?:Cycles;loyalty?:Programme;
   sales:{order:string;partner:string;total:string;benefit:string;created:string;state:string}[]
   available:string;pending:string;points:string
   agreements:Contract[];requests:Proposal[]
@@ -94,6 +95,7 @@ function Portal(){
         <section key={label}><small>{label}</small><h2>{value}</h2></section>)}</div>
       {desk.loyalty&&<LoyaltySummary data={desk.loyalty}/>}
       {Number(desk.points)>0 && (!desk.loyalty?.active||desk.loyalty.active.rules.redeem&&!desk.loyalty.review) && <form onSubmit={submit('redeem')}>{desk.loyalty?.active?<label>Points to reserve<input type="number" name="amount" min={desk.loyalty.active.rules.minimum} max={desk.points} step="1" required/></label>:amount}{reason}<button>Redeem points</button></form>}
+      {desk.royalty&&<RoyaltySummary data={desk.royalty}/>}
       {desk.payout&&<CommissionBalance data={desk.payout}/>}
       {(desk.payout?Number(desk.payout.requestable)>=Number(desk.payout.rules.minimum):Number(desk.available)>0)&&<form aria-label="Request withdrawal" onSubmit={submit('withdraw')}>
         {desk.payout?<label>Amount<input required name="amount" type="number" min={desk.payout.rules.minimum} max={desk.payout.requestable} step=".01"/></label>:amount}
@@ -130,7 +132,7 @@ function Portal(){
       <h2>{a.terms.name}</h2>
       <p>{a.terms.starts} – {a.terms.ends}</p>
       {staff && <p>Owner · {a.owner}</p>}
-      {['agent','franchise'].includes(a.kind) && <p>Rate · {a.terms.rate}%</p>}
+      {['agent','franchise'].includes(a.kind) && <p> {a.kind==='franchise'?'Agreement rate (monthly policy takes priority)':'Rate'} · {a.terms.rate}%</p>}
       <p>Partner ID · {a.id} · Territory · {a.territory}</p>
       {a.liability!=null&&<p>Net liability · LKR {a.liability}</p>}
       {!staff && ['agent','referrer'].includes(a.kind)&&<details><summary>Storefront moderation</summary>

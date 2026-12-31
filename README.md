@@ -369,3 +369,7 @@ Finance uses Operations → Commission payout review. Use synthetic PAYEE- refer
 ### D03 sandbox tax
 
 Open **Staff & approvals → Tax settings**. The owner proposes an outlet schedule and another administrator approves. Tax starts disabled. Use sample evidence only. Taxed carts require a matching merchandise rule and an online register. Quotes, invoices, POS receipts and refunds show the amounts from their saved revision. This build does not issue statutory invoices or file taxes.
+
+### D02 sandbox royalties
+
+Under **Staff & approvals → Franchise royalty settings**, the owner links the current franchise agreement, enters a signed reference and proposes the terms. A different administrator reviews the proposal. **Operations → Franchise royalty review** handles completed monthly statements, credit offsets and payment records. Finance prepares and posts each entry with separate Business Owner approval. The franchise portal displays posted balances and credits. These screens use test references and initiate no transfers.
