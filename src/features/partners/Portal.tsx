@@ -19,7 +19,7 @@ type Desk={monthly_bonus:boolean;bonus_months:Month[];royalty?:Ledger;payout?:Ba
   agreements:Contract[];requests:Proposal[]
   entries:{id:string;owner:string;kind:string;amount:string;source:string;created:string}[]
   settlements:{statement:string;deadline?:string;unresolved:string;original:string;adjustment:string;net:string}[]
-  credit:{owner:string;remaining:string;outstanding:string;committed:string;aging:{invoice:string;outstanding:string;days_overdue:number;due:string}[]}[]
+  credit:{limit:string;controlled:boolean;days:number;blocked:boolean;review_due:boolean;partial:boolean;owner:string;remaining:string;outstanding:string;committed:string;aging:{invoice:string;outstanding:string;days_overdue:number;bucket:string;notices:string[];reminder:string|null;due:string}[]}[]
 }
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
@@ -125,7 +125,7 @@ function Portal(){
         <label>Display name<input required name="name" defaultValue={selected?.snapshot.name} maxLength={80}/></label>
         <label>Current version<input name="version" required type="number" min="0" readOnly={!!selected} defaultValue={selected?.snapshot.version||0}/></label>
         {dates}
-        {kind==='trade'?<>{pack}{['minimum','price','credit','days'].map(x=><label key={x}>{x}<input required name={x} type="number" min="1" step={numeric.includes(x)?1:0.01}/></label>)}</>
+        {kind==='trade'?<>{pack}{['minimum','price','credit','days'].map(x=><label key={x}>{x}<input required name={x} type="number" min={x==="credit"?0:1} step={numeric.includes(x)?1:0.01}/></label>)}</>
           :kind!=='referrer' && <label>Rate %<input required type="number" name="rate" min="0" max="100" step=".01"/></label>}
         {reason}<button>Submit for review</button>
       </form></details></section>}
@@ -163,8 +163,9 @@ function Portal(){
       </div>}
     </section>)}
     {desk.credit.map(c=><section key={c.owner}><h2>Trade credit</h2>
+      {c.controlled&&<p>Limit LKR {c.limit} · Net {c.days} days · {c.partial?'Partial payments accepted':'Full payment required'} · {c.blocked?'Request a quote to prepay or obtain an exception':'Credit available'}</p>}
       <p>{c.owner}</p><p>Remaining {c.remaining} · Committed {c.committed} · Outstanding {c.outstanding}</p>
-      {c.aging.map(i=><p key={i.invoice}>{i.invoice} · {i.outstanding} due {i.due} · {i.days_overdue} days overdue</p>)}
+      {c.aging.map(i=><p key={i.invoice}>{i.invoice} · {i.outstanding} due {i.due} · {i.days_overdue} days overdue · {i.bucket} · {i.reminder}{i.notices?.map(n=><small key={n}>{n}</small>)}</p>)}
     </section>)}
     {staff && <section><details><summary>Policy preview</summary><form onSubmit={submit('preview')}>
       <label>Mode<select name="mode">{['royalty','threshold','progressive','inclusive','exclusive','exempt'].map(x=><option key={x}>{x}</option>)}</select></label>
@@ -201,6 +202,7 @@ function Portal(){
         </>}
         {!staff&&agent&&r.kind==='sample'&&r.state==='posted'&&<button onClick={()=>send('sample_return',{sample:r.id})}>Return sample for review</button>}
         {!staff&&r.kind==='quote'&&r.state==='posted'&&!desk.requests.some(c=>c.parent===r.id&&c.state!=='rejected')&&<button onClick={()=>send('commit',{quote:r.id,version:Number(r.snapshot.revision),units:Number(r.snapshot.units)})}>Place distributor order</button>}
+        {!staff&&desk.credit.some(c=>c.controlled)&&r.kind==='quote'&&r.state==='posted'&&!desk.requests.some(c=>c.parent===r.id&&c.state!=='rejected')&&<button onClick={()=>send('commit',{prepaid:true,quote:r.id,version:Number(r.snapshot.revision),units:Number(r.snapshot.units)})}>Use verified prepayment</button>}
         {r.due&&<p>Due · {r.due}</p>}
         {manager && r.kind==='commit' && r.state==='posted' && <div className="bar"><button onClick={()=>send('invoice',{commitment:r.id})}>Prepare invoice</button><button onClick={()=>send('cancel',{commitment:r.id})}>Propose cancellation</button></div>}
         {manager && r.kind==='invoice' && r.state==='posted' && <form onSubmit={submit('payment',{invoice:r.id})}>{amount}{reason}<button>Allocate payment</button></form>}

@@ -387,3 +387,9 @@ On the dispatch board, pick and pack the order. For another outlet, send it and 
 ### D13 referral settings
 
 Open Staff & approvals at `/admin.html?access&outlet=hq#referral-policy`. Choose the correct outlet and enter a decision reason. The Business Owner proposes channel eligibility, minimum spend, customer points, percentage and delay. A separate administrator approves. Review completed sales in the same panel. Compare the buyer, source, partner and supporting evidence. Hold suspicious matches for another reviewer. Register users can scan an agreement URL and identify the buyer. Offline receipts qualify at sync.
+
+### D14 wholesale credit
+
+Open Staff & approvals → Wholesale settings at `/admin.html?access&outlet=hq#wholesale-policy`. Select the outlet. The Business Owner proposes terms and a different administrator approves. In Wholesale credit review at `#wholesale-review`, Finance enters an evidence reference and decision reason. The Business Owner independently approves or declines the request. A zero account limit suspends new credit.
+
+A buyer signs in to `/partners.html?outlet=hq` to check balances, request a quote and place an order. For a prepaid sale, Finance verifies a full receipt against the posted quote before the Owner approves it. Use the prepaid option on that quote. Review invoice reminders in Trade credit. Staff prepare invoices and allocate payments to the original invoice ID. Use synthetic references during testing.

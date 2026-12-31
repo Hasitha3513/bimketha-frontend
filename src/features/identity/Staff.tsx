@@ -1,5 +1,6 @@
 import {BonusPolicy,type BonusPanel} from './BonusPolicy'
 import {CollectionPolicy,type CollectionPanel} from './CollectionPolicy'
+import {WholesalePolicy,WholesaleReview,type WholesalePanel,type Account} from './WholesalePolicy'
 import {ReferralPolicy,type ReferralPanel} from './ReferralPolicy'
 import {RoyaltyPolicy,type RoyaltyPanel} from './RoyaltyPolicy'
 import {TaxPolicy,type TaxPanel} from './TaxPolicy'
@@ -21,7 +22,7 @@ import '../records/operations.css'
 import {ScopeFields,Boundaries,readScope,type Staff} from './Boundaries'
 type Event={id:string;actor:string;target:string;action:string;reason:string;at:string}
 type Revision={id:string;author:string;version:number;content:string;reviewer:string|null;approved_by:string|null;deadline:string|null}
-type View={referral?:ReferralPanel;collection?:CollectionPanel;bonus?:BonusPanel;royalty?:RoyaltyPanel;tax?:TaxPanel;payout?:PayoutPanel;settlement?:SettlementPanel;provenance?:ProvenancePanel;loyalty?:LoyaltyPanel;refunds?:RefundPanel;matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
+type View={wholesale?:WholesalePanel;accounts?:Account[];referral?:ReferralPanel;collection?:CollectionPanel;bonus?:BonusPanel;royalty?:RoyaltyPanel;tax?:TaxPanel;payout?:PayoutPanel;settlement?:SettlementPanel;provenance?:ProvenancePanel;loyalty?:LoyaltyPanel;refunds?:RefundPanel;matrix?:Matrix;assigned:string[];admin:boolean;canPolicy:boolean;canAudit:boolean;canReview:boolean;user:Profile;role:string;team:Staff[];events:Event[];history:Revision[];cases:Ticket[]}
 const params=new URLSearchParams(location.search)
 const outlet=params.get('outlet')||'hq'
 const key=params.get('policy')||'access'
@@ -37,12 +38,14 @@ async function load():Promise<View>{
   const canPolicy=member.access?!!member.access.policies:['manager','editor','reviewer'].includes(member.role)
   const canAudit=member.access?!!member.access.audit:manager
   const canReview=member.access?!!member.access.identity:manager||member.role==='reviewer'
-  const [history,team,events,cases,matrix,refunds,loyalty,provenance,settlement,payout,tax,royalty,bonus,collection,referral]=await Promise.all([
+  const [history,team,events,cases,matrix,refunds,loyalty,provenance,settlement,payout,tax,royalty,bonus,collection,referral,wholesale,accounts]=await Promise.all([
     canPolicy?request<Revision[]>(policy):[],manager?request<Staff[]>(base+'staff'):[],
     canAudit?request<Event[]>(base+'audit'):[],canReview?request<Ticket[]>(queue):[],
-    admin?request<Matrix>(base+'roles'):undefined,admin?request<RefundPanel>(base+'refund-policy'):undefined,admin?request<LoyaltyPanel>(base+'loyalty-policy'):undefined,admin?request<ProvenancePanel>(base+'provenance-policy'):undefined,admin?request<SettlementPanel>(base+'settlement-policy'):undefined,admin?request<PayoutPanel>(base+'payout-policy'):undefined,admin?request<TaxPanel>(base+'tax-policy'):undefined,admin?request<RoyaltyPanel>(base+'royalty-policy'):undefined,admin?request<BonusPanel>(base+'bonus-policy'):undefined,admin?request<CollectionPanel>(base+'collection-policy'):undefined,admin?request<ReferralPanel>(base+'referral-policy'):undefined
+    admin?request<Matrix>(base+'roles'):undefined,admin?request<RefundPanel>(base+'refund-policy'):undefined,admin?request<LoyaltyPanel>(base+'loyalty-policy'):undefined,admin?request<ProvenancePanel>(base+'provenance-policy'):undefined,admin?request<SettlementPanel>(base+'settlement-policy'):undefined,admin?request<PayoutPanel>(base+'payout-policy'):undefined,admin?request<TaxPanel>(base+'tax-policy'):undefined,admin?request<RoyaltyPanel>(base+'royalty-policy'):undefined,admin?request<BonusPanel>(base+'bonus-policy'):undefined,admin?request<CollectionPanel>(base+'collection-policy'):undefined,admin?request<ReferralPanel>(base+'referral-policy'):undefined,
+    admin?request<WholesalePanel>(base+'wholesale-policy'):undefined,
+    admin||member.access?.finance==='manager'||(!member.access&&member.role==='finance_officer')?request<Account[]>(base+'wholesale-review').catch(e=>{if(e.status===403)return undefined;throw e}):undefined
   ])
-  return {referral,collection,bonus,royalty,tax,payout,settlement,provenance,loyalty,refunds,user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
+  return {wholesale,accounts,referral,collection,bonus,royalty,tax,payout,settlement,provenance,loyalty,refunds,user,role:member.role,team,events,history,cases,matrix,admin,assigned:member.assigned||[member.role],canPolicy,canReview,canAudit}
 }
 function StaffAccess(){
   const [view,setView]=useState<View>()
@@ -99,6 +102,8 @@ function StaffAccess(){
       {view.bonus&&<BonusPolicy key={"bonus"+view.bonus.version+'-'+!!view.bonus.pending} panel={view.bonus} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'bonus-policy',body)}/>}
       {view.collection&&<CollectionPolicy key={"collection"+view.collection.version+'-'+!!view.collection.pending} panel={view.collection} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'collection-policy',body)}/>}
       {view.referral&&<ReferralPolicy key={"referral"+view.referral.version+'-'+!!view.referral.pending} panel={view.referral} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} review={body=>save(base+'referral-review',body)} save={body=>save(base+'referral-policy',body)}/>}
+      {view.wholesale&&<WholesalePolicy key={"wholesale"+view.wholesale.version+'-'+!!view.wholesale.pending} panel={view.wholesale} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'wholesale-policy',body)}/>}
+      {view.accounts&&<WholesaleReview accounts={view.accounts} owner={view.role==='business_owner'} finance={!view.admin} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'wholesale-review',body)}/>}
       {view.royalty&&<RoyaltyPolicy key={"royalty"+view.royalty.version+'-'+!!view.royalty.pending} panel={view.royalty} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'royalty-policy',body)}/>}
       {view.tax&&<TaxPolicy key={"tax"+view.tax.version+'-'+!!view.tax.pending} panel={view.tax} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'tax-policy',body)}/>}
       {view.payout&&<PayoutPolicy key={"payout"+view.payout.version+'-'+!!view.payout.pending} panel={view.payout} owner={view.role==='business_owner'} me={view.user.id} disabled={busy||!reason.trim()} save={body=>save(base+'payout-policy',body)}/>}
